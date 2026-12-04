@@ -126,7 +126,7 @@ export default function NotificationsPage({ role }: Props) {
       case 'lease_signed':
         return { icon: FileCheck, color: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.12)', label: 'Lease' }
       default:
-        return { icon: Bell, color: '#2563EB', bg: 'rgba(37, 99, 235, 0.12)', label: 'Notice' }
+        return { icon: Bell, color: 'rgb(var(--info-foreground))', bg: 'rgba(37, 99, 235, 0.12)', label: 'Notice' }
     }
   }
 
@@ -286,7 +286,7 @@ export default function NotificationsPage({ role }: Props) {
       ) : filteredNotifications.length === 0 ? (
         <EmptyState
           icon={<Bell size={36} />}
-          title={filter === 'unread' ? 'No unread notifications' : 'All caught up! 🎉'}
+          title={filter === 'unread' ? 'No unread notifications' : 'All caught up!'}
           description={
             filter === 'unread'
               ? 'You have reviewed all incoming notifications.'
@@ -368,7 +368,7 @@ export default function NotificationsPage({ role }: Props) {
                             width: 8,
                             height: 8,
                             borderRadius: '50%',
-                            background: '#2563EB',
+                            background: 'rgb(var(--primary))',
                             boxShadow: '0 0 0 3px rgba(37,99,235,0.2)',
                           }}
                         />
@@ -415,7 +415,7 @@ export default function NotificationsPage({ role }: Props) {
                         style={{
                           fontSize: '0.75rem',
                           fontWeight: 700,
-                          color: '#2563EB',
+                          color: 'rgb(var(--info-foreground))',
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.25rem',

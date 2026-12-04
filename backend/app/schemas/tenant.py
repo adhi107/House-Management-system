@@ -1,5 +1,5 @@
 from typing import Optional
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator
 from datetime import datetime, date
 
 
@@ -20,8 +20,8 @@ class TenantCreate(BaseModel):
 
 
 class TenantUpdate(BaseModel):
-    full_name: Optional[str] = None
-    phone: Optional[str] = None
+    full_name: Optional[str] = Field(default=None, min_length=2, max_length=100)
+    phone: Optional[str] = Field(default=None, min_length=10, max_length=15)
     email: Optional[EmailStr] = None
     permanent_address: Optional[str] = None
     emergency_contact_name: Optional[str] = None
@@ -31,7 +31,18 @@ class TenantUpdate(BaseModel):
     occupation: Optional[str] = None
     notes: Optional[str] = None
     profile_photo: Optional[str] = None
-    monthly_rent: Optional[float] = None
+    monthly_rent: Optional[float] = Field(default=None, ge=0)
+
+    @field_validator("full_name", "phone", mode="before")
+    @classmethod
+    def require_nonblank_profile_fields(cls, value: Optional[str]) -> str:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("This field cannot be blank")
+        return value.strip()
+
+
+class TenantPortalAccess(BaseModel):
+    temporary_password: str
 
 
 class TenantAssignmentCreate(BaseModel):

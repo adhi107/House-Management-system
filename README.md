@@ -147,7 +147,7 @@ House-Management-system/
 
 ### 📋 Prerequisites
 Ensure you have the following installed on your machine:
-- **Node.js**: v18.0 or higher ([Download Node.js](https://nodejs.org/))
+- **Node.js**: 20.19+ or 22.12+ ([Download Node.js](https://nodejs.org/))
 - **Python**: v3.11 or higher ([Download Python](https://www.python.org/))
 - **MongoDB**: Community or Atlas cluster ([MongoDB Community](https://www.mongodb.com/try/download/community))
 - **Git**: For version control
@@ -221,7 +221,7 @@ cd House-Management-system
    npm install
    ```
 
-3. Configure frontend environment variables (optional if using default `http://localhost:8000/api/v1`):
+3. The Vite development server proxies `/api/v1` to `http://localhost:8000`. To use a different API, set `VITE_API_BASE_URL` in `frontend/.env`.
    Create a `.env` file in `frontend/`:
    ```env
    VITE_API_BASE_URL=http://localhost:8000/api/v1
@@ -238,15 +238,23 @@ cd House-Management-system
 
 ## 🔑 Demo & Test Credentials
 
-After running `python seed.py`, the following demo accounts are available:
+In a development database, run `python seed.py` to create demo data. Existing demo accounts can be updated in place with `python seed.py --demo-logins-only`.
 
-| Role | Email | Password | Description |
+| Role | Sign-in ID | Password | Description |
 | :--- | :--- | :--- | :--- |
-| **Super Admin** | `superadmin@propertyhub.dev` | `ChangeMe123!` | Platform administration, all organizations & logs |
-| **Property Owner A** | `owner@propertyhub.dev` | `ChangeMe123!` | Active Landlord (Apex Living Organization) |
-| **Property Owner B** | `owner2@propertyhub.dev` | `ChangeMe123!` | Active Landlord (BlueHorizon Estates) |
-| **Tenant A** | `tenant@propertyhub.dev` | `ChangeMe123!` | Tenant in Apex Living (Building 1) |
-| **Tenant B** | `tenant2@propertyhub.dev` | `ChangeMe123!` | Tenant in BlueHorizon Estates |
+| **Super Admin** | `superadmin` | `12345` | Platform administration, all organizations & logs |
+| **Property Owner A** | `owner` | `12345` | Active Landlord (Apex Living Organization) |
+| **Property Owner B** | `owner2` | `12345` | Active Landlord (BlueHorizon Estates) |
+| **Tenant A** | `tenant` | `12345` | Tenant in Apex Living (Building 1) |
+| **Tenant B** | `tenant2` | `12345` | Tenant in BlueHorizon Estates |
+
+---
+
+### Automatic account setup on startup
+
+Set `BOOTSTRAP_ACCOUNTS=true` in the backend environment to create the missing `superadmin`, `owner`, and `tenant` accounts the next time the API starts. Startup also creates the organization and tenant profile needed to sign in. Existing passwords and property data are preserved on subsequent starts.
+
+For a development or test database, the default password is `12345` for each account. For a production deployment, set `APP_ENV=production` and provide `BOOTSTRAP_SUPERADMIN_PASSWORD`, `BOOTSTRAP_OWNER_PASSWORD`, and `BOOTSTRAP_TENANT_PASSWORD` through the server's environment or secret manager. Use the corresponding `BOOTSTRAP_*_EMAIL` variables to override the contact addresses if needed.
 
 ---
 

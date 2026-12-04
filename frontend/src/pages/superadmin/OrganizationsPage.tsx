@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { superAdminApi } from '../../api/client'
+import { getApiErrorMessage, superAdminApi } from '../../api/client'
 import { Organization, OrganizationStatus, OrganizationPlan } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
+import { LogoUpload } from '../../components/branding/LogoUpload'
 import { formatDate, EmptyState, ErrorState, SkeletonCard, Modal } from '../../components/ui'
 import { useToast } from '../../contexts/ToastContext'
 import {
@@ -21,8 +22,7 @@ import {
   Building2,
   Users,
   Home,
-  ExternalLink,
-} from 'lucide-react'
+  ExternalLink, UserRound, MessageCircle, Phone, Zap } from 'lucide-react'
 import { AxiosError } from 'axios'
 
 const STATUS_FILTERS = [
@@ -57,6 +57,7 @@ export default function OrganizationsPage() {
   const [ownerEmail, setOwnerEmail] = useState('')
   const [ownerPhone, setOwnerPhone] = useState('')
   const [ownerPassword, setOwnerPassword] = useState('')
+  const [logo, setLogo] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const loadData = async () => {
@@ -96,6 +97,7 @@ export default function OrganizationsPage() {
         owner_email: ownerEmail || undefined,
         owner_phone: ownerPhone || undefined,
         owner_password: ownerPassword || undefined,
+        logo_image: logo,
       })
       success('Organization created successfully!')
       setShowCreateModal(false)
@@ -104,9 +106,10 @@ export default function OrganizationsPage() {
       setOwnerName('')
       setOwnerEmail('')
       setOwnerPassword('')
+      setLogo(null)
       loadData()
     } catch (err: any) {
-      error(err.response?.data?.detail || 'Failed to create organization')
+      error(getApiErrorMessage(err, 'Failed to create organization'))
     } finally {
       setIsSubmitting(false)
     }
@@ -193,7 +196,7 @@ export default function OrganizationsPage() {
         <input
           type="search"
           className="input"
-          style={{ paddingLeft: 42, background: '#FFFFFF', borderRadius: 'var(--radius-full)' }}
+          style={{ paddingLeft: 42, background: 'rgb(var(--card))', borderRadius: 'var(--radius-full)' }}
           placeholder="Search by name, organization code, or owner..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -249,7 +252,7 @@ export default function OrganizationsPage() {
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   gap: '0.625rem',
-                  background: '#FFFFFF',
+                  background: 'rgb(var(--card))',
                 }}
               >
                 {/* Header Row */}
@@ -257,7 +260,7 @@ export default function OrganizationsPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.375rem' }}>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', flexWrap: 'wrap' }}>
-                        <h3 style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, color: '#0F172A', letterSpacing: '-0.01em' }}>
+                        <h3 style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, color: 'rgb(var(--foreground))', letterSpacing: '-0.01em' }}>
                           {org.name}
                         </h3>
                         <span
@@ -276,8 +279,8 @@ export default function OrganizationsPage() {
                         </span>
                       </div>
 
-                      <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.15rem 0 0' }}>
-                        Code: <strong style={{ color: '#0F172A' }}>{org.organization_code}</strong> • {formatDate(org.created_at)}
+                      <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
+                        Code: <strong style={{ color: 'rgb(var(--foreground))' }}>{org.organization_code}</strong> • {formatDate(org.created_at)}
                       </p>
                     </div>
 
@@ -296,8 +299,8 @@ export default function OrganizationsPage() {
                           fontWeight: 700,
                           borderRadius: 4,
                           gap: '0.2rem',
-                          color: '#2563EB',
-                          background: '#EFF6FF',
+                          color: 'rgb(var(--info-foreground))',
+                          background: 'rgb(var(--info-light))',
                           border: '1px solid #DBEAFE',
                         }}
                         title="Edit organization"
@@ -327,7 +330,7 @@ export default function OrganizationsPage() {
                   </div>
 
                   {/* Owner info capsule */}
-                  <div style={{ background: '#F8FAFC', padding: '0.375rem 0.5rem', borderRadius: 'var(--radius-xs)', border: '1px solid #F1F5F9', marginTop: '0.5rem' }}>
+                  <div style={{ background: 'rgb(var(--background))', padding: '0.375rem 0.5rem', borderRadius: 'var(--radius-xs)', border: '1px solid rgb(var(--border))', marginTop: '0.5rem' }}>
                     <p style={{ fontSize: '0.6875rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.375rem', color: '#334155', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       <User size={12} color="#64748B" style={{ flexShrink: 0 }} />
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -339,22 +342,22 @@ export default function OrganizationsPage() {
 
                 {/* Metric Counts Grid */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.375rem', textAlign: 'center' }}>
-                  <div style={{ background: '#F8FAFC', border: '1px solid #F1F5F9', borderRadius: 'var(--radius-sm)', padding: '0.375rem 0.25rem' }}>
-                    <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{org.buildings_count || 0}</p>
-                    <p style={{ fontSize: '0.625rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Buildings</p>
+                  <div style={{ background: 'rgb(var(--background))', border: '1px solid rgb(var(--border))', borderRadius: 'var(--radius-sm)', padding: '0.375rem 0.25rem' }}>
+                    <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>{org.buildings_count || 0}</p>
+                    <p style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Buildings</p>
                   </div>
-                  <div style={{ background: '#F8FAFC', border: '1px solid #F1F5F9', borderRadius: 'var(--radius-sm)', padding: '0.375rem 0.25rem' }}>
-                    <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{org.units_count || 0}</p>
-                    <p style={{ fontSize: '0.625rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Units</p>
+                  <div style={{ background: 'rgb(var(--background))', border: '1px solid rgb(var(--border))', borderRadius: 'var(--radius-sm)', padding: '0.375rem 0.25rem' }}>
+                    <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>{org.units_count || 0}</p>
+                    <p style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Units</p>
                   </div>
-                  <div style={{ background: '#F8FAFC', border: '1px solid #F1F5F9', borderRadius: 'var(--radius-sm)', padding: '0.375rem 0.25rem' }}>
-                    <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{org.tenants_count || 0}</p>
-                    <p style={{ fontSize: '0.625rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Tenants</p>
+                  <div style={{ background: 'rgb(var(--background))', border: '1px solid rgb(var(--border))', borderRadius: 'var(--radius-sm)', padding: '0.375rem 0.25rem' }}>
+                    <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>{org.tenants_count || 0}</p>
+                    <p style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Tenants</p>
                   </div>
                 </div>
 
                 {/* Actions Row */}
-                <div style={{ display: 'flex', gap: '0.375rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.5rem', alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: '0.375rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '0.5rem', alignItems: 'center' }}>
                   <button
                     className="btn btn-secondary btn-sm"
                     style={{ flex: 1, gap: '0.25rem', height: 28, fontSize: '0.75rem' }}
@@ -430,8 +433,10 @@ export default function OrganizationsPage() {
             </div>
           </div>
 
-          <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '0.875rem', marginTop: '0.5rem' }}>
-            <p style={{ fontWeight: 700, fontSize: '0.8125rem', color: '#0F172A', marginBottom: '0.5rem' }}>
+          <LogoUpload label="Organization logo (optional)" value={logo} onChange={setLogo} />
+
+          <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '0.875rem', marginTop: '0.5rem' }}>
+            <p style={{ fontWeight: 700, fontSize: '0.8125rem', color: 'rgb(var(--foreground))', marginBottom: '0.5rem' }}>
               Primary Owner Account (Optional)
             </p>
             <div className="form-group">
@@ -501,7 +506,7 @@ export default function OrganizationsPage() {
         }}
         title={`${statusChangeOrg?.status === 'active' ? 'Suspend' : 'Activate'} Organization`}
       >
-        <p style={{ color: '#64748B', lineHeight: 1.6 }}>
+        <p style={{ color: 'rgb(var(--muted-foreground))', lineHeight: 1.6 }}>
           {statusChangeOrg?.status === 'active'
             ? `Suspending ${statusChangeOrg?.name} will prevent all owners, property managers, and tenants in this organization from logging in.`
             : `Re-activating ${statusChangeOrg?.name} will restore login access for all users in this organization.`}
@@ -642,7 +647,7 @@ function EditOrganizationModal({
             alignItems: 'center',
             padding: '0.875rem 1rem',
             borderRadius: '0.625rem',
-            background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+            background: 'linear-gradient(135deg, #14243a 0%, #27415c 100%)',
             color: '#FFFFFF',
           }}
         >
@@ -676,9 +681,9 @@ function EditOrganizationModal({
                 cursor: 'pointer',
               }}
             >
-              <option value="active">🟢 Active</option>
-              <option value="suspended">🔴 Suspended</option>
-              <option value="inactive">⚪ Inactive</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="inactive">Inactive</option>
             </select>
           </div>
         </div>
@@ -703,7 +708,7 @@ function EditOrganizationModal({
               className="input"
               value={org.organization_code}
               disabled
-              style={{ background: '#F1F5F9', color: '#64748B', fontWeight: 700 }}
+              style={{ background: 'rgb(var(--secondary))', color: 'rgb(var(--muted-foreground))', fontWeight: 700 }}
             />
           </div>
         </div>
@@ -740,7 +745,7 @@ function EditOrganizationModal({
                   <p style={{ fontSize: '0.6875rem', fontWeight: 700, color: isSelected ? '#2563EB' : '#059669', margin: '0.1rem 0' }}>
                     {p.price}
                   </p>
-                  <p style={{ fontSize: '0.625rem', color: '#64748B', margin: 0 }}>
+                  <p style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                     {p.desc}
                   </p>
                 </div>
@@ -750,7 +755,7 @@ function EditOrganizationModal({
         </div>
 
         {/* Quota Limits: Max Properties & Max Units */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', background: '#F8FAFC', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #E2E8F0' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', background: 'rgb(var(--background))', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))' }}>
           <div className="form-group">
             <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8125rem' }}>Max Buildings / Properties</label>
             <input
@@ -774,9 +779,9 @@ function EditOrganizationModal({
         </div>
 
         {/* Owner Contact Information & Communication */}
-        <div style={{ background: '#FFFFFF', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #E2E8F0' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0F172A', display: 'block', marginBottom: '0.5rem' }}>
-            👤 Assigned Landlord / Organization Owner
+        <div style={{ background: 'rgb(var(--card))', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'rgb(var(--foreground))', display: 'block', marginBottom: '0.5rem' }}>
+            <UserRound className="inline-icon" size={16} aria-hidden="true" />Organization owner
           </span>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: '0.5rem' }}>
             <div className="form-group">
@@ -810,14 +815,14 @@ function EditOrganizationModal({
                 className="btn btn-ghost btn-sm"
                 style={{ flex: 1, background: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0', fontSize: '0.6875rem', textDecoration: 'none', justifyContent: 'center' }}
               >
-                💬 WhatsApp Owner
+                <MessageCircle size={15} aria-hidden="true" /> WhatsApp owner
               </a>
               <a
                 href={`tel:${ownerPhone}`}
                 className="btn btn-ghost btn-sm"
-                style={{ flex: 1, background: '#F8FAFC', color: '#334155', border: '1px solid #E2E8F0', fontSize: '0.6875rem', textDecoration: 'none', justifyContent: 'center' }}
+                style={{ flex: 1, background: 'rgb(var(--background))', color: '#334155', border: '1px solid rgb(var(--border))', fontSize: '0.6875rem', textDecoration: 'none', justifyContent: 'center' }}
               >
-                📞 Direct Call
+                <Phone size={15} aria-hidden="true" /> Call owner
               </a>
             </div>
           )}
@@ -825,23 +830,23 @@ function EditOrganizationModal({
 
         {/* Feature Entitlements Toggles */}
         <div>
-          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0F172A', display: 'block', marginBottom: '0.35rem' }}>
-            ⚡ Platform Feature Entitlements
+          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'rgb(var(--foreground))', display: 'block', marginBottom: '0.35rem' }}>
+            <Zap className="inline-icon" size={16} aria-hidden="true" />Platform entitlements
           </span>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.75rem' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: '#F8FAFC', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid #E2E8F0' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: 'rgb(var(--background))', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid rgb(var(--border))' }}>
               <input type="checkbox" checked={featureWhatsApp} onChange={(e) => setFeatureWhatsApp(e.target.checked)} />
               <span>WhatsApp Alerts</span>
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: '#F8FAFC', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid #E2E8F0' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: 'rgb(var(--background))', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid rgb(var(--border))' }}>
               <input type="checkbox" checked={featureUPI} onChange={(e) => setFeatureUPI(e.target.checked)} />
               <span>UPI Payment Gateway</span>
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: '#F8FAFC', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid #E2E8F0' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: 'rgb(var(--background))', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid rgb(var(--border))' }}>
               <input type="checkbox" checked={featureAgreements} onChange={(e) => setFeatureAgreements(e.target.checked)} />
               <span>Digital Lease & E-Sign</span>
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: '#F8FAFC', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid #E2E8F0' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: 'rgb(var(--background))', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid rgb(var(--border))' }}>
               <input type="checkbox" checked={featureBIReports} onChange={(e) => setFeatureBIReports(e.target.checked)} />
               <span>BI Analytics & CSV</span>
             </label>
@@ -860,7 +865,7 @@ function EditOrganizationModal({
               onChange={(e) => setSubdomain(e.target.value)}
               style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
             />
-            <span style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', borderLeft: 'none', padding: '0.5rem 0.65rem', fontSize: '0.75rem', color: '#64748B', fontWeight: 600, borderTopRightRadius: '0.375rem', borderBottomRightRadius: '0.375rem' }}>
+            <span style={{ background: 'rgb(var(--secondary))', border: '1px solid rgb(var(--border))', borderLeft: 'none', padding: '0.5rem 0.65rem', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', fontWeight: 600, borderTopRightRadius: '0.375rem', borderBottomRightRadius: '0.375rem' }}>
               .propertyhub.app
             </span>
           </div>
@@ -880,11 +885,11 @@ function EditOrganizationModal({
         </div>
 
         {/* Action Buttons */}
-        <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '0.75rem' }}>
           <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={onClose} disabled={isLoading}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" style={{ flex: 1.5, gap: '0.375rem', background: '#0F172A', borderColor: '#0F172A', fontWeight: 800 }} disabled={isLoading}>
+          <button type="submit" className="btn btn-primary" style={{ flex: 1.5, gap: '0.375rem', background: 'rgb(var(--primary))', borderColor: 'rgb(var(--primary))', fontWeight: 800 }} disabled={isLoading}>
             <Save size={15} />
             {isLoading ? 'Saving Changes...' : 'Save Changes'}
           </button>

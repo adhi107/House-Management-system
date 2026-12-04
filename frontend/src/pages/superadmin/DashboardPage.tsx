@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { superAdminApi } from '../../api/client'
 import { SuperAdminDashboard } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
-import { MobileHeader } from '../../components/navigation'
 import { formatCurrency, formatDate, ErrorState, SkeletonCard } from '../../components/ui'
 import {
   Building,
@@ -51,12 +50,12 @@ export default function SuperAdminDashboardPage() {
   }, [])
 
   const categoryChips = [
-    { label: '🔥 All Overview', active: activeChip === 'all', onClick: () => setActiveChip('all') },
-    { label: '🟢 Active Orgs', active: activeChip === 'active', onClick: () => setActiveChip('active') },
-    { label: '🔴 Suspended', active: activeChip === 'suspended', onClick: () => setActiveChip('suspended') },
-    { label: '🏢 Manage Orgs', active: false, onClick: () => navigate('/super-admin/organizations') },
-    { label: '👥 Landlords', active: false, onClick: () => navigate('/super-admin/owners') },
-    { label: '🛡️ Audit Logs', active: false, onClick: () => navigate('/super-admin/audit-logs') },
+    { label: 'Overview', active: activeChip === 'all', onClick: () => setActiveChip('all') },
+    { label: 'Active orgs', active: activeChip === 'active', onClick: () => setActiveChip('active') },
+    { label: 'Suspended', active: activeChip === 'suspended', onClick: () => setActiveChip('suspended') },
+    { label: 'Organizations', onClick: () => navigate('/super-admin/organizations') },
+    { label: 'Owners', onClick: () => navigate('/super-admin/owners') },
+    { label: 'Audit logs', onClick: () => navigate('/super-admin/audit-logs') },
   ]
 
   const filteredOrgs = data?.recent_organizations.filter((org) => {
@@ -69,28 +68,22 @@ export default function SuperAdminDashboardPage() {
     <MobilePage
       role="super_admin"
       header={
-        <MobileHeader
-          searchPlaceholder="Search organizations, owners, logs..."
-          chips={categoryChips}
-          rightAction={
-            <button
-              className="btn btn-primary btn-sm"
-              onClick={() => navigate('/super-admin/organizations?new=true')}
-              style={{ gap: '0.25rem', boxShadow: 'none' }}
-            >
-              <Plus size={16} /> New Org
+        <div className="mobile-only mobile-shortcuts" role="group" aria-label="Dashboard shortcuts">
+          {categoryChips.map(({ label, active, onClick }) => (
+            <button key={label} type="button" className="mobile-shortcut" aria-pressed={active} onClick={onClick}>
+              {label}
             </button>
-          }
-        />
+          ))}
+        </div>
       }
     >
       {/* Top Header Row */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', width: '100%' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem 1rem', marginBottom: '1rem', width: '100%' }}>
         <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: '#0F172A', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: 'clamp(1.625rem, 3.5vw, 2.125rem)', fontFamily: 'Georgia, serif', fontWeight: 500, lineHeight: 1.08, margin: 0, color: 'rgb(var(--foreground))', letterSpacing: '-0.02em' }}>
             Super Admin Mission Control
           </h1>
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
             Multi-Tenant Telemetry, Platform Revenue & System Health
           </p>
         </div>
@@ -100,7 +93,7 @@ export default function SuperAdminDashboardPage() {
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={loadData}
-            style={{ gap: '0.25rem', color: '#64748B', background: '#FFFFFF', border: '1px solid #E2E8F0' }}
+            style={{ gap: '0.25rem', color: 'rgb(var(--muted-foreground))', background: 'rgb(var(--card))', border: '1px solid rgb(var(--card-border))' }}
             title="Refresh dashboard telemetry"
           >
             <RefreshCw size={13} />
@@ -121,7 +114,7 @@ export default function SuperAdminDashboardPage() {
         className="card"
         style={{
           padding: '0.625rem 1rem',
-          background: 'linear-gradient(90deg, #0F172A 0%, #1E293B 100%)',
+          background: 'linear-gradient(90deg, #14243a, #253951)',
           color: '#FFFFFF',
           borderRadius: '0.625rem',
           marginBottom: '1rem',
@@ -132,23 +125,23 @@ export default function SuperAdminDashboardPage() {
           gap: '0.75rem',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.375rem 0.75rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981', boxShadow: '0 0 8px #10B981' }}></span>
             <span style={{ fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.04em' }}>SYSTEMS NOMINAL</span>
           </div>
-          <span style={{ color: '#64748B', fontSize: '0.75rem' }}>|</span>
-          <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>DB Latency: <strong style={{ color: '#38BDF8' }}>8ms</strong></span>
-          <span style={{ color: '#64748B', fontSize: '0.75rem' }}>|</span>
-          <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>Uptime: <strong style={{ color: '#34D399' }}>99.98%</strong></span>
+          <span style={{ color: 'rgb(var(--muted-foreground))', fontSize: '0.75rem' }}>|</span>
+          <span style={{ fontSize: '0.75rem', color: '#e6d9ca' }}>DB Latency: <strong style={{ color: '#f0d4a7' }}>8ms</strong></span>
+          <span style={{ color: 'rgb(var(--muted-foreground))', fontSize: '0.75rem' }}>|</span>
+          <span style={{ fontSize: '0.75rem', color: '#e6d9ca' }}>Uptime: <strong style={{ color: '#34D399' }}>99.98%</strong></span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.6875rem' }}>
-          <span style={{ background: 'rgba(255,255,255,0.1)', padding: '0.2rem 0.5rem', borderRadius: 4, color: '#BAE6FD', fontWeight: 600 }}>
-            ⚡ Fast API v0.111
+          <span style={{ background: 'rgba(255,255,255,0.1)', padding: '0.2rem 0.5rem', borderRadius: 4, color: '#f0d4a7', fontWeight: 600 }}>
+            Fast API v0.111
           </span>
           <span style={{ background: 'rgba(255,255,255,0.1)', padding: '0.2rem 0.5rem', borderRadius: 4, color: '#A7F3D0', fontWeight: 600 }}>
-            🛡️ SSL / JWT Secure
+            SSL / JWT Secure
           </span>
         </div>
       </div>
@@ -164,7 +157,7 @@ export default function SuperAdminDashboardPage() {
         <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }}>
           
           {/* Executive Overview: Split Hero Banner (Left) + 4 Stat Tiles (Right) */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem', alignItems: 'stretch' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1rem', alignItems: 'stretch' }}>
             
             {/* Left: Compact Hero Financial Card */}
             <div
@@ -175,28 +168,28 @@ export default function SuperAdminDashboardPage() {
                 justifyContent: 'space-between',
                 minHeight: 180,
                 padding: '1.25rem 1.5rem',
-                background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 60%, #1D4ED8 100%)',
+                background: 'radial-gradient(ellipse at 100% 0%, rgba(182, 145, 95, 0.24), transparent 52%), linear-gradient(135deg, #14243a, #253951)',
                 color: '#FFFFFF',
                 borderRadius: '0.875rem',
                 boxShadow: '0 8px 24px -4px rgba(15, 23, 42, 0.25)',
               }}
             >
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.375rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.375rem 0.75rem', flexWrap: 'wrap', marginBottom: '0.375rem' }}>
                   <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', opacity: 0.9, display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
                     <Sparkles size={14} /> Total Platform Processed Revenue
                   </span>
-                  <span style={{ background: 'rgba(255, 255, 255, 0.2)', padding: '0.2rem 0.5rem', borderRadius: '999px', fontSize: '0.6875rem', fontWeight: 800 }}>
+                  <span style={{ background: 'rgba(240, 212, 167, 0.12)', color: '#f0d4a7', padding: '0.2rem 0.5rem', borderRadius: '999px', fontSize: '0.6875rem', fontWeight: 800 }}>
                     LIVE METRIC
                   </span>
                 </div>
 
-                <h1 style={{ fontWeight: 900, fontSize: '2.125rem', margin: '0 0 0.5rem', letterSpacing: '-0.025em', fontVariantNumeric: 'tabular-nums' }}>
+                <h1 style={{ fontFamily: 'Georgia, serif', fontWeight: 500, lineHeight: 1.08, fontSize: 'clamp(2rem, 5vw, 2.75rem)', margin: '0 0 0.5rem', letterSpacing: '-0.025em', fontVariantNumeric: 'tabular-nums' }}>
                   {formatCurrency(data.stats.platform_collected_revenue)}
                 </h1>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8125rem', opacity: 0.95, paddingTop: '0.75rem', borderTop: '1px solid rgba(255, 255, 255, 0.15)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.25rem 0.5rem', fontSize: '0.8125rem', opacity: 0.95, paddingTop: '0.75rem', borderTop: '1px solid rgba(255, 255, 255, 0.15)' }}>
                 <span>{data.stats.total_organizations} Organizations</span>
                 <span>•</span>
                 <span>{data.stats.total_properties} Properties</span>
@@ -206,21 +199,21 @@ export default function SuperAdminDashboardPage() {
             </div>
 
             {/* Right: 4 Sleek KPI Tiles */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', overflowWrap: 'anywhere', gap: '0.75rem' }}>
               
               {/* Organizations */}
               <div
                 className="card card-hover"
                 onClick={() => navigate('/super-admin/organizations')}
-                style={{ padding: '0.875rem 1rem', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: '#FFFFFF', border: '1px solid #E2E8F0', borderLeft: '4px solid #3B82F6' }}
+                style={{ padding: '0.875rem 1rem', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: 'rgb(var(--card))', border: '1px solid rgb(var(--card-border))' }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>Organizations</span>
-                  <div style={{ width: 28, height: 28, borderRadius: 8, background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1E3A8A' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))' }}>Organizations</span>
+                  <div style={{ width: 28, height: 28, borderRadius: 8, background: 'rgb(var(--accent))', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgb(var(--accent-foreground))' }}>
                     <Building size={15} />
                   </div>
                 </div>
-                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: '#0F172A' }}>
+                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: 'rgb(var(--foreground))' }}>
                   {data.stats.total_organizations}
                 </p>
                 <div style={{ display: 'flex', gap: '0.5rem', fontSize: '0.6875rem', fontWeight: 700 }}>
@@ -235,50 +228,50 @@ export default function SuperAdminDashboardPage() {
               <div
                 className="card card-hover"
                 onClick={() => navigate('/super-admin/owners')}
-                style={{ padding: '0.875rem 1rem', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: '#FFFFFF', border: '1px solid #E2E8F0', borderLeft: '4px solid #10B981' }}
+                style={{ padding: '0.875rem 1rem', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: 'rgb(var(--card))', border: '1px solid rgb(var(--card-border))' }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>Landlords</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))' }}>Landlords</span>
                   <div style={{ width: 28, height: 28, borderRadius: 8, background: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#059669' }}>
                     <Users size={15} />
                   </div>
                 </div>
-                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: '#0F172A' }}>
+                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: 'rgb(var(--foreground))' }}>
                   {data.stats.total_owners}
                 </p>
-                <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0 }}>
+                <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                   Registered Owners
                 </p>
               </div>
 
               {/* Units */}
-              <div className="card" style={{ padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: '#FFFFFF', border: '1px solid #E2E8F0', borderLeft: '4px solid #8B5CF6' }}>
+              <div className="card" style={{ padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: 'rgb(var(--card))', border: '1px solid rgb(var(--card-border))' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>Total Flats</span>
-                  <div style={{ width: 28, height: 28, borderRadius: 8, background: '#F5F3FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7C3AED' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))' }}>Total Flats</span>
+                  <div style={{ width: 28, height: 28, borderRadius: 8, background: 'rgb(var(--muted))', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgb(var(--foreground))' }}>
                     <TrendingUp size={15} />
                   </div>
                 </div>
-                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: '#0F172A' }}>
+                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: 'rgb(var(--foreground))' }}>
                   {data.stats.total_units}
                 </p>
-                <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0 }}>
+                <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                   {data.stats.occupied_units} Occupied ({data.stats.total_units > 0 ? Math.round((data.stats.occupied_units / data.stats.total_units) * 100) : 0}%)
                 </p>
               </div>
 
               {/* Tenants */}
-              <div className="card" style={{ padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: '#FFFFFF', border: '1px solid #E2E8F0', borderLeft: '4px solid #F59E0B' }}>
+              <div className="card" style={{ padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: 'rgb(var(--card))', border: '1px solid rgb(var(--card-border))' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>Active Residents</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))' }}>Active Residents</span>
                   <div style={{ width: 28, height: 28, borderRadius: 8, background: '#FEF3C7', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#D97706' }}>
                     <Users size={15} />
                   </div>
                 </div>
-                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: '#0F172A' }}>
+                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: 'rgb(var(--foreground))' }}>
                   {data.stats.total_tenants}
                 </p>
-                <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0 }}>
+                <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                   Active Tenants
                 </p>
               </div>
@@ -288,9 +281,9 @@ export default function SuperAdminDashboardPage() {
           </div>
 
           {/* Quick Action Hub for Super Admin */}
-          <div className="card" style={{ padding: '1rem', background: '#FFFFFF', borderRadius: '0.75rem', border: '1px solid #E2E8F0' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.625rem' }}>
-              ⚡ Super Admin Quick Command Center
+          <div className="card" style={{ padding: '1rem', background: 'rgb(var(--card))', borderRadius: '0.75rem', border: '1px solid rgb(var(--card-border))' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.625rem' }}>
+              Super Admin Quick Command Center
             </span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.625rem' }}>
               <button
@@ -299,7 +292,7 @@ export default function SuperAdminDashboardPage() {
                 className="btn btn-secondary btn-sm"
                 style={{ justifyContent: 'flex-start', gap: '0.5rem', fontWeight: 700 }}
               >
-                <Building size={14} color="#2563EB" /> Provision New Org
+                <Building size={14} color="rgb(var(--accent-foreground))" /> Provision New Org
               </button>
 
               <button
@@ -317,7 +310,7 @@ export default function SuperAdminDashboardPage() {
                 className="btn btn-secondary btn-sm"
                 style={{ justifyContent: 'flex-start', gap: '0.5rem', fontWeight: 700 }}
               >
-                <ScrollText size={14} color="#7C3AED" /> Inspect Security Logs
+                <ScrollText size={14} color="rgb(var(--accent-foreground))" /> Inspect Security Logs
               </button>
 
               <button
@@ -337,12 +330,12 @@ export default function SuperAdminDashboardPage() {
             {/* Organizations App List */}
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.625rem', padding: '0 0.25rem' }}>
-                <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, letterSpacing: '-0.01em', color: '#0F172A' }}>
+                <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, letterSpacing: '-0.01em', color: 'rgb(var(--foreground))' }}>
                   Organizations ({filteredOrgs.length})
                 </h2>
                 <button
                   onClick={() => navigate('/super-admin/organizations')}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2563EB', fontSize: '0.8125rem', fontWeight: 700 }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgb(var(--accent-foreground))', fontSize: '0.8125rem', fontWeight: 700 }}
                 >
                   Manage All →
                 </button>
@@ -362,15 +355,15 @@ export default function SuperAdminDashboardPage() {
                         alignItems: 'center',
                         gap: '0.875rem',
                         cursor: 'pointer',
-                        background: '#FFFFFF',
-                        border: '1px solid #E2E8F0',
+                        background: 'rgb(var(--card))',
+                        border: '1px solid rgb(var(--card-border))',
                       }}
                     >
                       <div style={{
                         width: 40,
                         height: 40,
                         borderRadius: 12,
-                        background: isActive ? '#0F172A' : '#F1F5F9',
+                        background: isActive ? 'rgb(var(--primary))' : 'rgb(var(--muted))',
                         color: isActive ? 'white' : '#64748B',
                         display: 'flex',
                         alignItems: 'center',
@@ -382,17 +375,17 @@ export default function SuperAdminDashboardPage() {
 
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <h3 style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#0F172A' }}>
+                          <h3 style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'rgb(var(--foreground))' }}>
                             {org.name}
                           </h3>
                           <span className={`badge badge-${isActive ? 'active' : 'suspended'}`}>
                             {org.status}
                           </span>
-                          <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '0.1rem 0.35rem', borderRadius: 4, background: '#F1F5F9', color: '#475569', textTransform: 'uppercase' }}>
+                          <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '0.1rem 0.35rem', borderRadius: 4, background: 'rgb(var(--muted))', color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>
                             {org.plan}
                           </span>
                         </div>
-                        <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+                        <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
                           Code: <strong>{org.organization_code}</strong> • Owner: {org.owner_name || 'Assigned'}
                         </p>
                       </div>
@@ -407,12 +400,12 @@ export default function SuperAdminDashboardPage() {
             {/* Audit Logs */}
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.625rem', padding: '0 0.25rem' }}>
-                <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, letterSpacing: '-0.01em', color: '#0F172A' }}>
+                <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, letterSpacing: '-0.01em', color: 'rgb(var(--foreground))' }}>
                   Live Platform Audit Trail
                 </h2>
                 <button
                   onClick={() => navigate('/super-admin/audit-logs')}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2563EB', fontSize: '0.8125rem', fontWeight: 700 }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgb(var(--accent-foreground))', fontSize: '0.8125rem', fontWeight: 700 }}
                 >
                   View All Logs →
                 </button>
@@ -420,16 +413,16 @@ export default function SuperAdminDashboardPage() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {data.recent_audit_logs.map((log) => (
-                  <div key={log.id} className="card" style={{ padding: '0.75rem 1rem', background: '#FFFFFF', border: '1px solid #E2E8F0' }}>
+                  <div key={log.id} className="card" style={{ padding: '0.75rem 1rem', background: 'rgb(var(--card))', border: '1px solid rgb(var(--card-border))' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.125rem' }}>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0F172A' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'rgb(var(--foreground))' }}>
                         {log.action.replace(/_/g, ' ').toUpperCase()}
                       </span>
-                      <span style={{ fontSize: '0.6875rem', color: '#64748B' }}>
+                      <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))' }}>
                         {formatDate(log.created_at)}
                       </span>
                     </div>
-                    <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0 }}>
+                    <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                       By {log.actor_email || 'System Super Admin'}
                     </p>
                   </div>

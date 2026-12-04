@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react'
-import { superAdminApi } from '../../api/client'
+import { getApiErrorMessage, superAdminApi } from '../../api/client'
 import { User, Organization } from '../../types'
+import { LogoUpload } from '../../components/branding/LogoUpload'
+import { PortalBrandMark } from '../../components/branding/PortalBrandMark'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
 import { formatDate, EmptyState, ErrorState, SkeletonCard, Modal } from '../../components/ui'
 import { useToast } from '../../contexts/ToastContext'
-import { Users, Plus, Key, Search, Mail, Phone, Building2, Edit3, Save, CheckCircle2 } from 'lucide-react'
-import { AxiosError } from 'axios'
+import { Users, Plus, Key, Search, Mail, Phone, Building2, Edit3, Save, CheckCircle2, MessageCircle, KeyRound, Copy, ExternalLink, Link2 } from 'lucide-react'
 
 export default function OwnersPage() {
   const { success, error } = useToast()
@@ -19,12 +20,15 @@ export default function OwnersPage() {
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [editingOwner, setEditingOwner] = useState<User | null>(null)
+  const [brandingOwner, setBrandingOwner] = useState<OwnerSignInBrand | null>(null)
   const [resetOwner, setResetOwner] = useState<User | null>(null)
   const [newPassword, setNewPassword] = useState('')
 
   // Create Form State
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
+  const [createLogo, setCreateLogo] = useState<string | null>(null)
+  const [createLogoPending, setCreateLogoPending] = useState(false)
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [selectedOrgId, setSelectedOrgId] = useState('')
@@ -51,8 +55,15 @@ export default function OwnersPage() {
     loadData()
   }, [searchTerm])
 
+  const closeCreateModal = () => {
+    setCreateLogo(null)
+    setCreateLogoPending(false)
+    setShowCreateModal(false)
+  }
+
   const handleCreateOwner = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (createLogoPending || isSubmitting) return
     if (!fullName || !email || !password || !selectedOrgId) {
       error('Please fill in all required fields')
       return
@@ -60,22 +71,25 @@ export default function OwnersPage() {
 
     setIsSubmitting(true)
     try {
-      await superAdminApi.createOwner({
+      const { data } = await superAdminApi.createOwner({
         full_name: fullName,
         email,
         phone,
         password,
         organization_id: selectedOrgId,
+        logo_image: createLogo,
       })
       success('Owner account created successfully!')
       setShowCreateModal(false)
+      if (createLogo) setBrandingOwner({ id: data.data.id, full_name: fullName.trim(), logo_image: createLogo })
+      setCreateLogo(null)
       setFullName('')
       setEmail('')
       setPhone('')
       setPassword('')
       loadData()
     } catch (err: any) {
-      error(err.response?.data?.detail || 'Failed to create owner account')
+      error(getApiErrorMessage(err, 'Failed to create owner account'))
     } finally {
       setIsSubmitting(false)
     }
@@ -144,7 +158,7 @@ export default function OwnersPage() {
         <input
           type="search"
           className="input"
-          style={{ paddingLeft: 42, background: '#FFFFFF', borderRadius: 'var(--radius-full)' }}
+          style={{ paddingLeft: 42, background: 'rgb(var(--card))', borderRadius: 'var(--radius-full)' }}
           placeholder="Search owners by name, email, or phone..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -176,23 +190,29 @@ export default function OwnersPage() {
               key={owner.id}
               className="card card-hover"
               style={{
+                minWidth: 0,
                 padding: '0.875rem 1rem',
                 borderLeft: '3.5px solid #10B981',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 gap: '0.625rem',
-                background: '#FFFFFF',
+                background: 'rgb(var(--card))',
               }}
             >
               {/* Header */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.375rem' }}>
+                  {owner.logo_image && (
+                    <span className="portal-brand-logo" aria-hidden="true">
+                      <img src={owner.logo_image} alt="" />
+                    </span>
+                  )}
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <h4 style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, color: '#0F172A', letterSpacing: '-0.01em' }}>
+                    <h4 style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, color: 'rgb(var(--foreground))', letterSpacing: '-0.01em' }}>
                       {owner.full_name}
                     </h4>
-                    <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.15rem 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {owner.email}
                     </p>
                   </div>
@@ -212,8 +232,8 @@ export default function OwnersPage() {
                         fontWeight: 700,
                         borderRadius: 4,
                         gap: '0.2rem',
-                        color: '#2563EB',
-                        background: '#EFF6FF',
+                        color: 'rgb(var(--info-foreground))',
+                        background: 'rgb(var(--info-light))',
                         border: '1px solid #DBEAFE',
                       }}
                       title="Edit owner details"
@@ -248,7 +268,7 @@ export default function OwnersPage() {
                   </div>
 
                   {owner.phone && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.6875rem', color: '#64748B' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))' }}>
                       <Phone size={12} color="#94A3B8" style={{ flexShrink: 0 }} />
                       <span>{owner.phone}</span>
                     </div>
@@ -257,13 +277,25 @@ export default function OwnersPage() {
               </div>
 
               {/* Actions Row */}
-              <div style={{ display: 'flex', gap: '0.375rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.5rem', alignItems: 'center' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '0.625rem' }}>
+                {owner.is_active !== false && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ flex: 1, minHeight: 44 }}
+                    onClick={() => setBrandingOwner(owner)}
+                    aria-label={`Sign-in link for ${owner.full_name}`}
+                  >
+                    <Link2 size={15} aria-hidden="true" /> Sign-in link
+                  </button>
+                )}
                 <button
+                  type="button"
                   className="btn btn-secondary btn-sm"
-                  style={{ flex: 1, gap: '0.3rem', height: 28, fontSize: '0.75rem' }}
+                  style={{ flex: 1, minHeight: 44 }}
                   onClick={() => setResetOwner(owner)}
                 >
-                  <Key size={12} /> Reset Password
+                  <Key size={14} aria-hidden="true" /> Reset Password
                 </button>
               </div>
             </div>
@@ -272,11 +304,12 @@ export default function OwnersPage() {
       </div>
 
       {/* Create Owner Modal */}
-      <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} title="Create Owner Account">
+      <Modal isOpen={showCreateModal} onClose={closeCreateModal} title="Create Owner Account">
         <form onSubmit={handleCreateOwner}>
           <div className="form-group">
-            <label className="input-label">Assign to Organization</label>
+            <label className="input-label" htmlFor="create-owner-organization">Assign to Organization</label>
             <select
+              id="create-owner-organization"
               className="input"
               value={selectedOrgId}
               onChange={(e) => setSelectedOrgId(e.target.value)}
@@ -292,8 +325,9 @@ export default function OwnersPage() {
           </div>
 
           <div className="form-group">
-            <label className="input-label">Full Name</label>
+            <label className="input-label" htmlFor="create-owner-name">Full Name</label>
             <input
+              id="create-owner-name"
               type="text"
               className="input"
               placeholder="e.g. Vikramaditya Rao"
@@ -305,8 +339,9 @@ export default function OwnersPage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div className="form-group">
-              <label className="input-label">Email Address</label>
+              <label className="input-label" htmlFor="create-owner-email">Email Address</label>
               <input
+                id="create-owner-email"
                 type="email"
                 className="input"
                 placeholder="owner@company.com"
@@ -316,8 +351,9 @@ export default function OwnersPage() {
               />
             </div>
             <div className="form-group">
-              <label className="input-label">Phone Number</label>
+              <label className="input-label" htmlFor="create-owner-phone">Phone Number</label>
               <input
+                id="create-owner-phone"
                 type="tel"
                 className="input"
                 placeholder="+91 98765 43210"
@@ -328,8 +364,9 @@ export default function OwnersPage() {
           </div>
 
           <div className="form-group">
-            <label className="input-label">Initial Password</label>
+            <label className="input-label" htmlFor="create-owner-password">Initial Password</label>
             <input
+              id="create-owner-password"
               type="password"
               className="input"
               placeholder="Min. 8 characters"
@@ -340,12 +377,14 @@ export default function OwnersPage() {
             />
           </div>
 
+          <LogoUpload label="Owner sign-in logo (optional)" value={createLogo} onChange={setCreateLogo} onPendingChange={setCreateLogoPending} />
+
           <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem' }}>
-            <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowCreateModal(false)}>
+            <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={closeCreateModal}>
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={isSubmitting}>
-              {isSubmitting ? 'Creating...' : 'Create Account'}
+            <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={isSubmitting || createLogoPending}>
+              {isSubmitting ? 'Creating...' : createLogoPending ? 'Preparing logo…' : 'Create Account'}
             </button>
           </div>
         </form>
@@ -365,6 +404,17 @@ export default function OwnersPage() {
         />
       )}
 
+      {brandingOwner && (
+        <OwnerSignInLinkModal
+          key={brandingOwner.id}
+          owner={brandingOwner}
+          onClose={() => setBrandingOwner(null)}
+          onLinkCreated={key => setOwners(current => current.map(owner =>
+            owner.id === brandingOwner.id ? { ...owner, portal_link_key: key } : owner
+          ))}
+        />
+      )}
+
       {/* Reset Password Modal */}
       <Modal
         isOpen={!!resetOwner}
@@ -375,7 +425,7 @@ export default function OwnersPage() {
         title={`Reset Password — ${resetOwner?.full_name}`}
       >
         <form onSubmit={handleResetPassword}>
-          <p style={{ color: '#64748B', fontSize: '0.8125rem', margin: '0 0 1rem' }}>
+          <p style={{ color: 'rgb(var(--muted-foreground))', fontSize: '0.8125rem', margin: '0 0 1rem' }}>
             Enter a new password for <strong>{resetOwner?.email}</strong>.
           </p>
 
@@ -414,6 +464,94 @@ export default function OwnersPage() {
   )
 }
 
+type OwnerSignInBrand = Pick<User, 'id' | 'full_name' | 'logo_image' | 'portal_link_key'>
+
+function OwnerSignInLinkModal({
+  owner,
+  onClose,
+  onLinkCreated,
+}: {
+  owner: OwnerSignInBrand
+  onClose: () => void
+  onLinkCreated: (key: string) => void
+}) {
+  const inputId = React.useId()
+  const linkInput = React.useRef<HTMLInputElement>(null)
+  const [portalKey, setPortalKey] = useState(owner.portal_link_key || '')
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [linkError, setLinkError] = useState('')
+  const [copyStatus, setCopyStatus] = useState('')
+  const signInUrl = new URL('/login', window.location.origin)
+  if (portalKey) signInUrl.searchParams.set('owner', portalKey)
+
+  const createLink = async () => {
+    setIsGenerating(true)
+    setLinkError('')
+    try {
+      const { data } = await superAdminApi.getOrCreateOwnerPortalLink(owner.id)
+      setPortalKey(data.data.portal_link_key)
+      onLinkCreated(data.data.portal_link_key)
+    } catch (err) {
+      setLinkError(getApiErrorMessage(err, 'Could not create the sign-in link.'))
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(signInUrl.href)
+      setCopyStatus('Sign-in link copied.')
+    } catch {
+      linkInput.current?.focus()
+      linkInput.current?.select()
+      setCopyStatus('The URL is selected. Copy it from the field above.')
+    }
+  }
+
+  return (
+    <Modal isOpen onClose={onClose} title="Owner sign-in link">
+      <div className="account-form">
+        <div style={{ padding: '1rem', border: '1px solid rgb(var(--border))', borderRadius: 'var(--radius-md)', background: 'rgb(var(--background))' }}>
+          <PortalBrandMark brand={{ name: owner.full_name, logo_image: owner.logo_image }} />
+        </div>
+        {portalKey ? (
+          <>
+            <div className="account-field">
+              <label className="input-label" htmlFor={inputId}>Sign-in URL</label>
+              <input
+                id={inputId}
+                ref={linkInput}
+                className="input"
+                readOnly
+                value={signInUrl.href}
+                onFocus={event => event.currentTarget.select()}
+              />
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <button type="button" className="btn btn-primary" onClick={copyLink}>
+                <Copy size={16} aria-hidden="true" /> Copy link
+              </button>
+              <a className="btn btn-secondary" href={signInUrl.href} target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={16} aria-hidden="true" /> Preview sign-in
+              </a>
+            </div>
+            {copyStatus && <p className="text-muted text-sm" role="status">{copyStatus}</p>}
+          </>
+        ) : (
+          <>
+            <p className="text-muted text-sm">Create a shareable sign-in link that displays this owner’s branding.</p>
+            {linkError && <p className="account-error" role="alert">{linkError}</p>}
+            <button type="button" className="btn btn-primary" onClick={createLink} disabled={isGenerating}>
+              <Link2 size={16} aria-hidden="true" /> {isGenerating ? 'Creating link…' : 'Create link'}
+            </button>
+          </>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
 function EditOwnerModal({
   owner,
   organizations,
@@ -429,6 +567,8 @@ function EditOwnerModal({
 }) {
   const { success, error } = useToast()
   const [fullName, setFullName] = useState(owner.full_name || '')
+  const [ownerLogo, setOwnerLogo] = useState<string | null>(owner.logo_image ?? null)
+  const [ownerLogoPending, setOwnerLogoPending] = useState(false)
   const [email, setEmail] = useState(owner.email || '')
   const [phone, setPhone] = useState(owner.phone || '')
   const [organizationId, setOrganizationId] = useState(owner.organization_id || '')
@@ -442,6 +582,7 @@ function EditOwnerModal({
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (ownerLogoPending || isLoading) return
     if (!fullName.trim() || !email.trim()) {
       error('Full name and email are required')
       return
@@ -455,6 +596,7 @@ function EditOwnerModal({
         phone: phone.trim() || undefined,
         organization_id: organizationId || undefined,
         is_active: status === 'active',
+        ...(ownerLogo !== (owner.logo_image ?? null) ? { logo_image: ownerLogo } : {}),
       }
 
       await superAdminApi.updateOwner(owner.id, payload)
@@ -472,8 +614,7 @@ function EditOwnerModal({
       onSuccess()
       onClose()
     } catch (err) {
-      const axiosErr = err as AxiosError<{ detail: string }>
-      error(axiosErr.response?.data?.detail || 'Failed to update owner')
+      error(getApiErrorMessage(err, 'Failed to update owner'))
     } finally {
       setIsLoading(false)
     }
@@ -502,7 +643,7 @@ function EditOwnerModal({
             alignItems: 'center',
             padding: '0.875rem 1rem',
             borderRadius: '0.625rem',
-            background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+            background: 'linear-gradient(135deg, #14243a 0%, #27415c 100%)',
             color: '#FFFFFF',
           }}
         >
@@ -553,8 +694,8 @@ function EditOwnerModal({
                 cursor: 'pointer',
               }}
             >
-              <option value="active">🟢 Active</option>
-              <option value="suspended">🔴 Suspended</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
             </select>
           </div>
         </div>
@@ -598,7 +739,7 @@ function EditOwnerModal({
 
         {/* Direct Contact Shortcuts */}
         {(phone || email) && (
-          <div style={{ display: 'flex', gap: '0.5rem', background: '#F8FAFC', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #E2E8F0' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', background: 'rgb(var(--background))', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))' }}>
             {phone && (
               <a
                 href={`https://wa.me/${cleanPhone(phone)}`}
@@ -607,25 +748,25 @@ function EditOwnerModal({
                 className="btn btn-ghost btn-sm"
                 style={{ flex: 1, background: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0', fontSize: '0.75rem', textDecoration: 'none', justifyContent: 'center' }}
               >
-                💬 WhatsApp Owner
+                <MessageCircle size={15} aria-hidden="true" /> WhatsApp owner
               </a>
             )}
             {phone && (
               <a
                 href={`tel:${phone}`}
                 className="btn btn-ghost btn-sm"
-                style={{ flex: 1, background: '#FFFFFF', color: '#334155', border: '1px solid #CBD5E1', fontSize: '0.75rem', textDecoration: 'none', justifyContent: 'center' }}
+                style={{ flex: 1, background: 'rgb(var(--card))', color: '#334155', border: '1px solid rgb(var(--border))', fontSize: '0.75rem', textDecoration: 'none', justifyContent: 'center' }}
               >
-                📞 Call Landlord
+                <Phone size={15} aria-hidden="true" /> Call owner
               </a>
             )}
             {email && (
               <a
                 href={`mailto:${email}`}
                 className="btn btn-ghost btn-sm"
-                style={{ flex: 1, background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE', fontSize: '0.75rem', textDecoration: 'none', justifyContent: 'center' }}
+                style={{ flex: 1, background: 'rgb(var(--info-light))', color: 'rgb(var(--info-foreground))', border: '1px solid #BFDBFE', fontSize: '0.75rem', textDecoration: 'none', justifyContent: 'center' }}
               >
-                ✉️ Send Email
+                <Mail size={15} aria-hidden="true" /> Email owner
               </a>
             )}
           </div>
@@ -648,11 +789,13 @@ function EditOwnerModal({
           </select>
         </div>
 
+        <LogoUpload label="Owner sign-in logo (optional)" value={ownerLogo} onChange={setOwnerLogo} onPendingChange={setOwnerLogoPending} />
+
         {/* Security & Password Reset Section */}
-        <div style={{ background: '#F8FAFC', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #E2E8F0' }}>
+        <div style={{ background: 'rgb(var(--background))', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0F172A' }}>
-              🔑 Security & Credentials
+            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'rgb(var(--foreground))' }}>
+              <KeyRound className="inline-icon" size={16} aria-hidden="true" />Security and credentials
             </span>
             <button
               type="button"
@@ -663,7 +806,7 @@ function EditOwnerModal({
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#2563EB',
+                color: 'rgb(var(--info-foreground))',
                 fontWeight: 700,
                 fontSize: '0.75rem',
                 cursor: 'pointer',
@@ -696,13 +839,13 @@ function EditOwnerModal({
         </div>
 
         {/* Action Buttons */}
-        <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '0.75rem' }}>
           <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={onClose} disabled={isLoading}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" style={{ flex: 1.5, gap: '0.375rem', background: '#0F172A', borderColor: '#0F172A', fontWeight: 800 }} disabled={isLoading}>
+          <button type="submit" className="btn btn-primary" style={{ flex: 1.5, gap: '0.375rem', background: 'rgb(var(--primary))', borderColor: 'rgb(var(--primary))', fontWeight: 800 }} disabled={isLoading || ownerLogoPending}>
             <Save size={15} />
-            {isLoading ? 'Saving...' : 'Save Changes'}
+            {isLoading ? 'Saving...' : ownerLogoPending ? 'Preparing logo…' : 'Save Changes'}
           </button>
         </div>
       </form>

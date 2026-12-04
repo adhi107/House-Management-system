@@ -20,8 +20,7 @@ import {
   Share2,
   Sparkles,
   Layers,
-  Filter
-} from 'lucide-react'
+  Filter, Zap, Droplets, Snowflake, BrushCleaning, Wifi, Tv, Hammer, TriangleAlert, CreditCard } from 'lucide-react'
 import { maintenanceApi, propertyApi, unitApi, expenseApi } from '../../api/client'
 import { MaintenanceRequest, Property, Unit } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
@@ -32,25 +31,25 @@ import { AxiosError } from 'axios'
 
 const STATUS_TABS = [
   { key: '', label: 'All Tickets' },
-  { key: 'open', label: '🔴 Open' },
-  { key: 'in_progress', label: '🟡 In Progress' },
-  { key: 'resolved', label: '🟢 Resolved' },
+  { key: 'open', label: 'Open' },
+  { key: 'in_progress', label: 'In Progress' },
+  { key: 'resolved', label: 'Resolved' },
   { key: 'closed', label: 'Closed' },
 ]
 
 const CATEGORIES = [
-  { key: 'plumbing', label: 'Plumbing', icon: '🔧' },
-  { key: 'electrical', label: 'Electrical', icon: '⚡' },
-  { key: 'water', label: 'Water Supply', icon: '💧' },
-  { key: 'ac', label: 'AC / HVAC', icon: '❄️' },
-  { key: 'cleaning', label: 'Cleaning', icon: '🧹' },
-  { key: 'internet', label: 'Internet / Wi-Fi', icon: '🌐' },
-  { key: 'appliance', label: 'Appliance', icon: '📺' },
-  { key: 'other', label: 'General Repair', icon: '🔨' },
+  { key: 'plumbing', label: 'Plumbing', icon: <Wrench size={18} aria-hidden="true" /> },
+  { key: 'electrical', label: 'Electrical', icon: <Zap size={18} aria-hidden="true" /> },
+  { key: 'water', label: 'Water Supply', icon: <Droplets size={18} aria-hidden="true" /> },
+  { key: 'ac', label: 'AC / HVAC', icon: <Snowflake size={18} aria-hidden="true" /> },
+  { key: 'cleaning', label: 'Cleaning', icon: <BrushCleaning size={18} aria-hidden="true" /> },
+  { key: 'internet', label: 'Internet / Wi-Fi', icon: <Wifi size={18} aria-hidden="true" /> },
+  { key: 'appliance', label: 'Appliance', icon: <Tv size={18} aria-hidden="true" /> },
+  { key: 'other', label: 'General Repair', icon: <Hammer size={18} aria-hidden="true" /> },
 ]
 
 const PRIORITIES = [
-  { key: 'low', label: 'Low', color: '#64748B', bg: '#F1F5F9' },
+  { key: 'low', label: 'Low', color: 'rgb(var(--muted-foreground))', bg: '#F1F5F9' },
   { key: 'medium', label: 'Medium', color: '#0EA5E9', bg: '#E0F2FE' },
   { key: 'high', label: 'High', color: '#F59E0B', bg: '#FEF3C7' },
   { key: 'urgent', label: 'Urgent', color: '#EF4444', bg: '#FEE2E2' },
@@ -153,7 +152,7 @@ export default function MaintenancePage() {
           <button
             className="btn btn-primary"
             onClick={() => setShowAddModal(true)}
-            style={{ gap: '0.375rem', backgroundColor: '#2563EB', borderColor: '#2563EB', fontWeight: 700 }}
+            style={{ gap: '0.375rem', backgroundColor: 'rgb(var(--primary))', borderColor: 'rgb(var(--primary))', fontWeight: 700 }}
           >
             <Plus size={16} /> Log Repair Ticket
           </button>
@@ -174,7 +173,7 @@ export default function MaintenancePage() {
           }}
         >
           <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#EF4444', textTransform: 'uppercase' }}>Open Tickets</span>
-          <p style={{ fontSize: '1.375rem', fontWeight: 900, margin: '0.15rem 0 0', color: '#0F172A' }}>{openCount}</p>
+          <p style={{ fontSize: '1.375rem', fontWeight: 900, margin: '0.15rem 0 0', color: 'rgb(var(--foreground))' }}>{openCount}</p>
         </div>
 
         <div
@@ -188,7 +187,7 @@ export default function MaintenancePage() {
           }}
         >
           <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#D97706', textTransform: 'uppercase' }}>In Progress</span>
-          <p style={{ fontSize: '1.375rem', fontWeight: 900, margin: '0.15rem 0 0', color: '#0F172A' }}>{inProgressCount}</p>
+          <p style={{ fontSize: '1.375rem', fontWeight: 900, margin: '0.15rem 0 0', color: 'rgb(var(--foreground))' }}>{inProgressCount}</p>
         </div>
 
         <div
@@ -202,7 +201,7 @@ export default function MaintenancePage() {
           }}
         >
           <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase' }}>Resolved</span>
-          <p style={{ fontSize: '1.375rem', fontWeight: 900, margin: '0.15rem 0 0', color: '#0F172A' }}>{resolvedCount}</p>
+          <p style={{ fontSize: '1.375rem', fontWeight: 900, margin: '0.15rem 0 0', color: 'rgb(var(--foreground))' }}>{resolvedCount}</p>
         </div>
 
         {urgentCount > 0 && (
@@ -215,7 +214,7 @@ export default function MaintenancePage() {
               border: '1.5px solid #FCA5A5',
             }}
           >
-            <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: '#991B1B', textTransform: 'uppercase' }}>⚠️ Urgent Attention</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: '#991B1B', textTransform: 'uppercase' }}><TriangleAlert className="inline-icon" size={14} aria-hidden="true" />Urgent attention</span>
             <p style={{ fontSize: '1.375rem', fontWeight: 900, margin: '0.15rem 0 0', color: '#991B1B' }}>{urgentCount}</p>
           </div>
         )}
@@ -233,7 +232,7 @@ export default function MaintenancePage() {
           gap: '0.625rem',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: '#FFFFFF',
+          background: 'rgb(var(--card))',
         }}
       >
         <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
@@ -253,7 +252,7 @@ export default function MaintenancePage() {
           value={selectedPropertyFilter}
           onChange={(e) => setSelectedPropertyFilter(e.target.value)}
         >
-          <option value="">🏢 All Buildings</option>
+          <option value="">All Buildings</option>
           {properties.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
@@ -282,7 +281,7 @@ export default function MaintenancePage() {
         ) : filteredRequests.length === 0 ? (
           <EmptyState
             icon={<Wrench size={36} />}
-            title={activeTab === 'resolved' ? 'No resolved tickets' : activeTab ? `No ${activeTab.replace('_', ' ')} requests` : 'Everything is working smoothly! 🎉'}
+            title={activeTab === 'resolved' ? 'No resolved tickets' : activeTab ? `No ${activeTab.replace('_', ' ')} requests` : 'Everything is working smoothly!'}
             description="No maintenance tickets found for this filter."
             action={
               <button className="btn btn-primary" onClick={() => setShowAddModal(true)}>
@@ -337,7 +336,7 @@ function EnhancedMaintenanceCard({ request, onClick }: { request: MaintenanceReq
         padding: '1.125rem',
         textAlign: 'left',
         cursor: 'pointer',
-        background: '#FFFFFF',
+        background: 'rgb(var(--card))',
         borderLeft: `4px solid ${priorityInfo.color}`,
       }}
     >
@@ -355,13 +354,13 @@ function EnhancedMaintenanceCard({ request, onClick }: { request: MaintenanceReq
             flexShrink: 0,
           }}
         >
-          {categoryItem?.icon || '🔨'}
+          {categoryItem?.icon || <Hammer size={18} aria-hidden="true" />}
         </div>
 
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-              <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: '#2563EB', background: '#EFF6FF', padding: '0.1rem 0.35rem', borderRadius: 4 }}>
+              <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: 'rgb(var(--info-foreground))', background: 'rgb(var(--info-light))', padding: '0.1rem 0.35rem', borderRadius: 4 }}>
                 #{request.request_number}
               </span>
               <span style={{ fontSize: '0.6875rem', fontWeight: 800, textTransform: 'uppercase', color: priorityInfo.color }}>
@@ -371,17 +370,17 @@ function EnhancedMaintenanceCard({ request, onClick }: { request: MaintenanceReq
             <StatusBadge status={request.status} />
           </div>
 
-          <h3 style={{ fontWeight: 800, fontSize: '1rem', margin: '0 0 0.2rem', color: '#0F172A' }}>
+          <h3 style={{ fontWeight: 800, fontSize: '1rem', margin: '0 0 0.2rem', color: 'rgb(var(--foreground))' }}>
             {request.title}
           </h3>
 
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0 0 0.5rem', lineHeight: 1.4 }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0 0 0.5rem', lineHeight: 1.4 }}>
             Flat {request.unit_number} • {request.property_name}
           </p>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #F1F5F9', paddingTop: '0.5rem', fontSize: '0.75rem' }}>
-            <span style={{ color: '#64748B' }}>
-              Reported by: <strong style={{ color: '#0F172A' }}>{request.tenant_name || 'Resident'}</strong>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgb(var(--border))', paddingTop: '0.5rem', fontSize: '0.75rem' }}>
+            <span style={{ color: 'rgb(var(--muted-foreground))' }}>
+              Reported by: <strong style={{ color: 'rgb(var(--foreground))' }}>{request.tenant_name || 'Resident'}</strong>
             </span>
             <span style={{ color: '#94A3B8' }}>{formatDate(request.created_at)}</span>
           </div>
@@ -464,24 +463,24 @@ function MaintenanceDetailModal({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         
         {/* Ticket Header Card */}
-        <div style={{ background: '#F8FAFC', padding: '1rem', borderRadius: '0.75rem', border: '1px solid #E2E8F0' }}>
+        <div style={{ background: 'rgb(var(--background))', padding: '1rem', borderRadius: '0.75rem', border: '1px solid rgb(var(--border))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.35rem' }}>
             <div>
-              <span style={{ fontSize: '0.6875rem', fontWeight: 800, textTransform: 'uppercase', color: '#2563EB', background: '#EFF6FF', padding: '0.1rem 0.4rem', borderRadius: 4 }}>
+              <span style={{ fontSize: '0.6875rem', fontWeight: 800, textTransform: 'uppercase', color: 'rgb(var(--info-foreground))', background: 'rgb(var(--info-light))', padding: '0.1rem 0.4rem', borderRadius: 4 }}>
                 {ticket.category.toUpperCase()}
               </span>
-              <h3 style={{ fontSize: '1.125rem', fontWeight: 800, margin: '0.25rem 0 0.1rem', color: '#0F172A' }}>
+              <h3 style={{ fontSize: '1.125rem', fontWeight: 800, margin: '0.25rem 0 0.1rem', color: 'rgb(var(--foreground))' }}>
                 {ticket.title}
               </h3>
-              <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: 0 }}>
+              <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                 Flat {ticket.unit_number} • {ticket.property_name}
               </p>
             </div>
             <StatusBadge status={ticket.status} />
           </div>
 
-          <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid #E2E8F0', fontSize: '0.8125rem', color: '#334155', lineHeight: 1.5 }}>
-            <p style={{ margin: '0 0 0.25rem', fontWeight: 700, color: '#0F172A' }}>Description:</p>
+          <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid rgb(var(--border))', fontSize: '0.8125rem', color: '#334155', lineHeight: 1.5 }}>
+            <p style={{ margin: '0 0 0.25rem', fontWeight: 700, color: 'rgb(var(--foreground))' }}>Description:</p>
             {ticket.description}
           </div>
         </div>
@@ -495,12 +494,12 @@ function MaintenanceDetailModal({
               value={status}
               onChange={(e) => setStatus(e.target.value as any)}
             >
-              <option value="open">🔴 Open (Pending Action)</option>
-              <option value="in_progress">🟡 In Progress (Assigned)</option>
-              <option value="on_hold">⏸️ On Hold</option>
-              <option value="resolved">🟢 Resolved (Work Complete)</option>
-              <option value="closed">✔️ Closed</option>
-              <option value="rejected">❌ Rejected</option>
+              <option value="open">Open (Pending Action)</option>
+              <option value="in_progress">In Progress (Assigned)</option>
+              <option value="on_hold">On Hold</option>
+              <option value="resolved">Resolved (Work Complete)</option>
+              <option value="closed">Closed</option>
+              <option value="rejected">Rejected</option>
             </select>
           </div>
 
@@ -534,7 +533,7 @@ function MaintenanceDetailModal({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
             <div>
               <p style={{ fontWeight: 800, fontSize: '0.8125rem', margin: 0, color: '#065F46' }}>
-                💳 Log Repair Cost to Property Expenses
+                <CreditCard className="inline-icon" size={16} aria-hidden="true" />Log repair cost
               </p>
               <p style={{ fontSize: '0.6875rem', color: '#047857', margin: 0 }}>
                 Directly writes this repair bill into your operating expense ledger
@@ -565,7 +564,7 @@ function MaintenanceDetailModal({
         </div>
 
         {/* Footer Actions */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', borderTop: '1px solid #F1F5F9', paddingTop: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '1rem' }}>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isUpdating}>
             Cancel
           </button>
@@ -768,7 +767,7 @@ function AddMaintenanceModal({
           {errors.description && <p className="input-hint input-hint-error">{errors.description}</p>}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem', borderTop: '1px solid #F1F5F9', paddingTop: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '1rem' }}>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isLoading}>
             Cancel
           </button>

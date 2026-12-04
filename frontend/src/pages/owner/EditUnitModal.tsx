@@ -12,8 +12,7 @@ import {
   CheckCircle2,
   DollarSign,
   Phone,
-  MessageSquare,
-} from 'lucide-react'
+  MessageSquare, UserRound } from 'lucide-react'
 import { Unit } from '../../types'
 import { unitApi } from '../../api/client'
 import { Modal, formatCurrency } from '../../components/ui'
@@ -81,7 +80,7 @@ export default function EditUnitModal({
     try {
       const payload: any = {
         unit_number: unitNumber.trim(),
-        floor_number: parseInt(floorNumber) || 1,
+        floor_number: Number(floorNumber),
         unit_type: unitType,
         monthly_rent: parseFloat(monthlyRent) || 0,
         security_deposit: parseFloat(securityDeposit) || 0,
@@ -145,7 +144,7 @@ export default function EditUnitModal({
             alignItems: 'center',
             padding: '0.75rem 1rem',
             borderRadius: '0.625rem',
-            background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+            background: 'linear-gradient(135deg, #14243a 0%, #27415c 100%)',
             color: '#FFFFFF',
           }}
         >
@@ -169,7 +168,7 @@ export default function EditUnitModal({
               </span>
             </div>
             <p style={{ fontSize: '0.75rem', color: '#94A3B8', margin: '0.15rem 0 0' }}>
-              {unit.property_name || 'Building Property'} • Floor {floorNumber}
+              {unit.property_name || 'Building Property'} • {floorNumber === '0' ? 'Ground floor' : `Floor ${floorNumber}`}
             </p>
           </div>
 
@@ -189,9 +188,9 @@ export default function EditUnitModal({
                 outline: 'none',
               }}
             >
-              <option value="vacant">🟢 Vacant (Available)</option>
-              <option value="occupied">🔵 Occupied</option>
-              <option value="maintenance">🟠 Under Maintenance</option>
+              <option value="vacant">Vacant (Available)</option>
+              <option value="occupied">Occupied</option>
+              <option value="maintenance">Under Maintenance</option>
             </select>
           </div>
         </div>
@@ -214,7 +213,7 @@ export default function EditUnitModal({
                 Current Resident
               </span>
               <p style={{ fontWeight: 800, fontSize: '0.875rem', color: '#065F46', margin: '0.1rem 0 0' }}>
-                👤 {unit.tenant_name}
+                <UserRound className="inline-icon" size={15} aria-hidden="true" />{unit.tenant_name}
               </p>
             </div>
 
@@ -259,7 +258,7 @@ export default function EditUnitModal({
 
           <div className="form-group">
             <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8125rem' }}>
-              Floor Number *
+              Floor (0 for ground floor)
             </label>
             <input
               type="number"
@@ -306,7 +305,7 @@ export default function EditUnitModal({
         </div>
 
         {/* Financial Section with Quick Multipliers */}
-        <div style={{ background: '#F8FAFC', padding: '0.875rem', borderRadius: '0.625rem', border: '1px solid #E2E8F0' }}>
+        <div style={{ background: 'rgb(var(--background))', padding: '0.875rem', borderRadius: '0.625rem', border: '1px solid rgb(var(--border))' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.5rem' }}>
             <div className="form-group">
               <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8125rem' }}>
@@ -341,7 +340,7 @@ export default function EditUnitModal({
 
           {/* Quick Deposit Multipliers */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.6875rem' }}>
-            <span style={{ color: '#64748B', fontWeight: 600 }}>Deposit Multiplier:</span>
+            <span style={{ color: 'rgb(var(--muted-foreground))', fontWeight: 600 }}>Deposit Multiplier:</span>
             {[
               { label: '1x Rent', mul: 1 },
               { label: '2x Rent', mul: 2 },
@@ -360,8 +359,8 @@ export default function EditUnitModal({
                   padding: '0.15rem 0.45rem',
                   borderRadius: '0.25rem',
                   fontSize: '0.6875rem',
-                  background: '#FFFFFF',
-                  border: '1px solid #CBD5E1',
+                  background: 'rgb(var(--card))',
+                  border: '1px solid rgb(var(--border))',
                   color: '#334155',
                   cursor: 'pointer',
                   fontWeight: 600,
@@ -480,7 +479,7 @@ export default function EditUnitModal({
             justifyContent: 'space-between',
             alignItems: 'center',
             marginTop: '0.5rem',
-            borderTop: '1px solid #F1F5F9',
+            borderTop: '1px solid rgb(var(--border))',
             paddingTop: '0.75rem',
           }}
         >
@@ -520,8 +519,8 @@ export default function EditUnitModal({
               style={{
                 fontWeight: 800,
                 padding: '0.5rem 1.25rem',
-                background: '#0F172A',
-                borderColor: '#0F172A',
+                background: 'rgb(var(--primary))',
+                borderColor: 'rgb(var(--primary))',
                 gap: '0.375rem',
               }}
             >

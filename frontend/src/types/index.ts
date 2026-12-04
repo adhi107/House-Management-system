@@ -1,6 +1,11 @@
 // User Roles
 export type UserRole = 'super_admin' | 'owner' | 'tenant'
 
+export interface PortalBrand {
+  name: string
+  logo_image?: string | null
+}
+
 export interface User {
   id: string
   email: string
@@ -8,10 +13,14 @@ export interface User {
   phone?: string
   role: UserRole
   profile_photo?: string
+  logo_image?: string | null
+  portal_link_key?: string | null
   is_active: boolean
   organization_id?: string
   organization_name?: string
   organization_code?: string
+  must_change_password?: boolean
+  portal_brand?: PortalBrand
   organization_status?: OrganizationStatus
   created_at?: string
 }
@@ -20,6 +29,7 @@ export type OrganizationStatus = 'active' | 'suspended' | 'inactive'
 export type OrganizationPlan = 'starter' | 'growth' | 'enterprise'
 
 export interface Organization {
+  logo_image?: string | null
   id: string
   name: string
   organization_code: string
@@ -81,6 +91,7 @@ export interface SuperAdminDashboard {
 }
 
 export interface Property {
+  logo_image?: string | null
   id: string
   name: string
   address: string
@@ -141,6 +152,8 @@ export interface Tenant {
   notes?: string
   profile_photo?: string
   has_portal_access: boolean
+  portal_login_id?: string | null
+  portal_link_key?: string | null
   user_id?: string
   organization_id?: string
   owner_id?: string
@@ -252,6 +265,21 @@ export interface MaintenanceRequest {
   created_at: string
 }
 
+export interface SharedDocument {
+  id: string
+  name: string
+  filename: string
+  original_filename?: string | null
+  entity_type: string
+  entity_id: string
+  tenant_id?: string | null
+  tenant_name?: string | null
+  uploaded_by_role?: UserRole | null
+  content_type: string
+  size: number
+  created_at: string
+}
+
 export interface Expense {
   id: string
   property_id: string
@@ -306,6 +334,7 @@ export interface TenantDashboard {
     unit_number: string
     unit_type: string
     monthly_rent: number
+    floor_number?: number
   }
   property?: {
     id: string

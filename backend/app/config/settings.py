@@ -1,4 +1,5 @@
 from pydantic_settings import BaseSettings
+from pydantic import EmailStr, SecretStr
 from typing import List
 import os
 
@@ -19,6 +20,15 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_EXPIRE_MINUTES: int = 30
     JWT_REFRESH_EXPIRE_DAYS: int = 7
+
+    # Startup account provisioning
+    BOOTSTRAP_ACCOUNTS: bool = False
+    BOOTSTRAP_SUPERADMIN_EMAIL: EmailStr = "superadmin@propertyhub.dev"
+    BOOTSTRAP_OWNER_EMAIL: EmailStr = "owner@propertyhub.dev"
+    BOOTSTRAP_TENANT_EMAIL: EmailStr = "tenant@propertyhub.dev"
+    BOOTSTRAP_SUPERADMIN_PASSWORD: SecretStr | None = None
+    BOOTSTRAP_OWNER_PASSWORD: SecretStr | None = None
+    BOOTSTRAP_TENANT_PASSWORD: SecretStr | None = None
 
     # MongoDB
     MONGODB_URL: str = "mongodb://localhost:27017"

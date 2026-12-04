@@ -264,7 +264,7 @@ export default function SuperAdminSmtpPage() {
               <div className="card" style={{ padding: '1.5rem', borderRadius: '16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.75rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <div style={{ width: 34, height: 34, borderRadius: '10px', background: 'rgba(37,99,235,0.12)', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: 34, height: 34, borderRadius: '10px', background: 'rgba(37,99,235,0.12)', color: 'rgb(var(--info-foreground))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Server size={18} />
                     </div>
                     <div>
@@ -429,7 +429,7 @@ export default function SuperAdminSmtpPage() {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <span style={{ fontWeight: 800, fontSize: '0.95rem', color: 'rgb(var(--foreground))' }}>{org.name}</span>
-                        <span style={{ fontSize: '0.65rem', fontWeight: 800, padding: '1px 6px', borderRadius: '4px', background: 'rgba(37,99,235,0.12)', color: '#2563eb', textTransform: 'uppercase' }}>
+                        <span style={{ fontSize: '0.65rem', fontWeight: 800, padding: '1px 6px', borderRadius: '4px', background: 'rgba(37,99,235,0.12)', color: 'rgb(var(--info-foreground))', textTransform: 'uppercase' }}>
                           {org.plan}
                         </span>
                         <span style={{ fontSize: '0.65rem', color: 'rgb(var(--muted-foreground))', fontFamily: 'monospace' }}>
@@ -451,7 +451,7 @@ export default function SuperAdminSmtpPage() {
                           style={{ width: 17, height: 17, cursor: 'pointer' }}
                         />
                         <span style={{ fontSize: '0.78rem', fontWeight: 700, color: org.smtp_granted ? '#10b981' : 'rgb(var(--muted-foreground))' }}>
-                          {org.smtp_granted ? '✓ Sidebar Visible' : 'Hidden from Sidebar'}
+                          {org.smtp_granted ? 'Sidebar Visible' : 'Hidden from Sidebar'}
                         </span>
                       </label>
 

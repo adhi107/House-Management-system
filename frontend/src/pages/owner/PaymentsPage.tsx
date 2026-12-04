@@ -129,10 +129,10 @@ export default function PaymentsPage() {
       {/* Desktop Header Row */}
       <div className="hidden-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 900, margin: 0, color: '#0F172A', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 900, margin: 0, color: 'rgb(var(--foreground))', letterSpacing: '-0.02em' }}>
             Payment Records & Digital Receipts
           </h1>
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
             Audit transaction logs, print GST-ready rent receipts, record offline collections, and export statements
           </p>
         </div>
@@ -148,7 +148,7 @@ export default function PaymentsPage() {
           <button
             className="btn btn-primary btn-sm"
             onClick={() => setShowRecordModal(true)}
-            style={{ gap: '0.375rem', backgroundColor: '#2563EB', borderColor: '#2563EB', fontWeight: 700 }}
+            style={{ gap: '0.375rem', backgroundColor: 'rgb(var(--primary))', borderColor: 'rgb(var(--primary))', fontWeight: 700 }}
           >
             <Plus size={15} /> Record Payment
           </button>
@@ -254,7 +254,7 @@ export default function PaymentsPage() {
           gap: '0.625rem',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: '#FFFFFF',
+          background: 'rgb(var(--card))',
         }}
       >
         <div style={{ position: 'relative', flex: 1, minWidth: 220 }}>
@@ -277,11 +277,11 @@ export default function PaymentsPage() {
             onChange={(e) => setSelectedMethod(e.target.value)}
           >
             <option value="">All Payment Modes</option>
-            <option value="upi">📱 UPI / QR</option>
-            <option value="cash">💵 Cash</option>
-            <option value="bank_transfer">🏦 Bank Transfer</option>
-            <option value="card">💳 Card</option>
-            <option value="cheque">📝 Cheque</option>
+            <option value="upi">UPI / QR</option>
+            <option value="cash">Cash</option>
+            <option value="bank_transfer">Bank Transfer</option>
+            <option value="card">Card</option>
+            <option value="cheque">Cheque</option>
           </select>
 
           <input
@@ -305,7 +305,7 @@ export default function PaymentsPage() {
       </div>
 
       {/* STATS STRIP */}
-      <div style={{ marginBottom: '0.625rem', fontSize: '0.8125rem', color: '#64748B', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ marginBottom: '0.625rem', fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>Showing {filtered.length} receipt{filtered.length !== 1 ? 's' : ''}</span>
         <button
           className="btn btn-secondary btn-sm mobile-only"
@@ -340,7 +340,7 @@ export default function PaymentsPage() {
               style={{
                 padding: '1rem 1.125rem',
                 cursor: 'pointer',
-                background: '#FFFFFF',
+                background: 'rgb(var(--card))',
                 borderLeft: '4px solid #10B981',
               }}
             >
@@ -350,15 +350,15 @@ export default function PaymentsPage() {
                     <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: '#059669', background: '#ECFDF5', padding: '0.125rem 0.4rem', borderRadius: 4, border: '1px solid #A7F3D0' }}>
                       {p.receipt_number}
                     </span>
-                    <span style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                    <span style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                       {new Date(p.billing_month + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })} Rent
                     </span>
                   </div>
 
-                  <h3 style={{ fontWeight: 800, fontSize: '1rem', margin: '0 0 0.125rem', color: '#0F172A' }}>
+                  <h3 style={{ fontWeight: 800, fontSize: '1rem', margin: '0 0 0.125rem', color: 'rgb(var(--foreground))' }}>
                     {p.tenant_name || 'Resident'}
                   </h3>
-                  <p style={{ fontSize: '0.75rem', color: '#64748B', margin: 0 }}>
+                  <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                     Flat {p.unit_number} • {p.property_name}
                   </p>
                 </div>
@@ -367,14 +367,14 @@ export default function PaymentsPage() {
                   <p style={{ fontWeight: 900, fontSize: '1.125rem', margin: '0 0 0.125rem', color: '#059669', fontVariantNumeric: 'tabular-nums' }}>
                     {formatCurrency(p.amount)}
                   </p>
-                  <span style={{ fontSize: '0.6875rem', textTransform: 'uppercase', color: '#334155', fontWeight: 700, background: '#F1F5F9', padding: '0.1rem 0.35rem', borderRadius: 4 }}>
+                  <span style={{ fontSize: '0.6875rem', textTransform: 'uppercase', color: '#334155', fontWeight: 700, background: 'rgb(var(--secondary))', padding: '0.1rem 0.35rem', borderRadius: 4 }}>
                     {p.payment_method}
                   </span>
                 </div>
               </div>
 
               {/* Transaction details & Download button */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.625rem', paddingTop: '0.5rem', borderTop: '1px solid #F1F5F9', fontSize: '0.75rem', color: '#64748B' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.625rem', paddingTop: '0.5rem', borderTop: '1px solid rgb(var(--border))', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                 <span>
                   Paid on {formatDate(p.payment_date)} {p.transaction_reference ? `• Ref: ${p.transaction_reference}` : ''}
                 </span>
@@ -384,7 +384,7 @@ export default function PaymentsPage() {
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => generateRentReceiptPDF(p)}
-                    style={{ gap: '0.25rem', padding: '0.25rem 0.5rem', height: 28, fontSize: '0.75rem', color: '#2563EB' }}
+                    style={{ gap: '0.25rem', padding: '0.25rem 0.5rem', height: 28, fontSize: '0.75rem', color: 'rgb(var(--info-foreground))' }}
                   >
                     <Download size={13} /> PDF Receipt
                   </button>
@@ -413,43 +413,43 @@ export default function PaymentsPage() {
           title={`Official Rent Receipt #${selectedReceipt.receipt_number}`}
           maxWidth="480px"
         >
-          <div style={{ border: '1.5px dashed #CBD5E1', borderRadius: '0.75rem', padding: '1.25rem', background: '#F8FAFC' }}>
-            <div style={{ textAlign: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.875rem', marginBottom: '0.875rem' }}>
+          <div style={{ border: '1.5px dashed #CBD5E1', borderRadius: '0.75rem', padding: '1.25rem', background: 'rgb(var(--background))' }}>
+            <div style={{ textAlign: 'center', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.875rem', marginBottom: '0.875rem' }}>
               <div style={{ width: 44, height: 44, borderRadius: '50%', background: '#ECFDF5', color: '#059669', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: '0.5rem' }}>
                 <CheckCircle2 size={24} />
               </div>
-              <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.125rem', color: '#0F172A' }}>
+              <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.125rem', color: 'rgb(var(--foreground))' }}>
                 Payment Confirmed & Verified
               </h3>
-              <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: '#64748B' }}>
+              <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                 Receipt #{selectedReceipt.receipt_number} • {selectedReceipt.property_name}
               </p>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.8125rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748B' }}>Tenant Name:</span>
-                <strong style={{ color: '#0F172A' }}>{selectedReceipt.tenant_name} (Flat {selectedReceipt.unit_number})</strong>
+                <span style={{ color: 'rgb(var(--muted-foreground))' }}>Tenant Name:</span>
+                <strong style={{ color: 'rgb(var(--foreground))' }}>{selectedReceipt.tenant_name} (Flat {selectedReceipt.unit_number})</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748B' }}>Billing Month:</span>
-                <strong style={{ color: '#0F172A' }}>{new Date(selectedReceipt.billing_month + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</strong>
+                <span style={{ color: 'rgb(var(--muted-foreground))' }}>Billing Month:</span>
+                <strong style={{ color: 'rgb(var(--foreground))' }}>{new Date(selectedReceipt.billing_month + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748B' }}>Amount Cleared:</span>
+                <span style={{ color: 'rgb(var(--muted-foreground))' }}>Amount Cleared:</span>
                 <strong style={{ color: '#059669', fontSize: '1.125rem', fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(selectedReceipt.amount)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748B' }}>Payment Mode:</span>
-                <strong style={{ textTransform: 'uppercase', color: '#0F172A' }}>{selectedReceipt.payment_method}</strong>
+                <span style={{ color: 'rgb(var(--muted-foreground))' }}>Payment Mode:</span>
+                <strong style={{ textTransform: 'uppercase', color: 'rgb(var(--foreground))' }}>{selectedReceipt.payment_method}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748B' }}>Payment Date:</span>
-                <span style={{ color: '#0F172A', fontWeight: 600 }}>{formatDate(selectedReceipt.payment_date)}</span>
+                <span style={{ color: 'rgb(var(--muted-foreground))' }}>Payment Date:</span>
+                <span style={{ color: 'rgb(var(--foreground))', fontWeight: 600 }}>{formatDate(selectedReceipt.payment_date)}</span>
               </div>
               {selectedReceipt.transaction_reference && (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64748B' }}>Transaction Ref / UTR:</span>
+                  <span style={{ color: 'rgb(var(--muted-foreground))' }}>Transaction Ref / UTR:</span>
                   <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1E40AF' }}>{selectedReceipt.transaction_reference}</span>
                 </div>
               )}
@@ -585,7 +585,7 @@ function RecordPaymentModal({
         </div>
 
         {selectedInvoice && (
-          <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '0.75rem', borderRadius: 8, marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
+          <div style={{ background: 'rgb(var(--background))', border: '1px solid rgb(var(--border))', padding: '0.75rem', borderRadius: 8, marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
             <span>Total: <strong>{formatCurrency(selectedInvoice.total_amount)}</strong></span>
             <span>Paid: <strong style={{ color: '#059669' }}>{formatCurrency(selectedInvoice.paid_amount)}</strong></span>
             <span>Due: <strong style={{ color: '#DC2626' }}>{formatCurrency(selectedInvoice.pending_amount)}</strong></span>
@@ -616,11 +616,11 @@ function RecordPaymentModal({
               value={method}
               onChange={(e) => setMethod(e.target.value as PaymentMethod)}
             >
-              <option value="upi">📱 UPI / QR</option>
-              <option value="cash">💵 Cash</option>
-              <option value="bank_transfer">🏦 Bank Transfer</option>
-              <option value="card">💳 Card</option>
-              <option value="cheque">📝 Cheque</option>
+              <option value="upi">UPI / QR</option>
+              <option value="cash">Cash</option>
+              <option value="bank_transfer">Bank Transfer</option>
+              <option value="card">Card</option>
+              <option value="cheque">Cheque</option>
             </select>
           </div>
         </div>
@@ -659,7 +659,7 @@ function RecordPaymentModal({
           />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem', borderTop: '1px solid #F1F5F9', paddingTop: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '1rem' }}>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isLoading}>
             Cancel
           </button>

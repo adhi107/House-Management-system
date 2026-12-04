@@ -17,7 +17,7 @@ class UnitCreate(BaseModel):
 
 class UnitUpdate(BaseModel):
     unit_number: Optional[str] = None
-    floor_number: Optional[int] = None
+    floor_number: Optional[int] = Field(default=None, ge=0, le=100)
     unit_type: Optional[str] = None
     area_sqft: Optional[float] = None
     monthly_rent: Optional[float] = None

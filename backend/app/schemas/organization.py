@@ -1,3 +1,4 @@
+from app.schemas.branding import LogoImage
 from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, List, Dict, Any
 from app.models.enums import OrganizationStatus, OrganizationPlan
@@ -13,6 +14,7 @@ class ContactDetails(BaseModel):
 
 
 class OrganizationCreate(BaseModel):
+    logo_image: Optional[LogoImage] = None
     name: str = Field(..., min_length=2, max_length=100)
     organization_code: str = Field(..., min_length=2, max_length=20)
     contact_details: Optional[ContactDetails] = None
@@ -24,6 +26,7 @@ class OrganizationCreate(BaseModel):
 
 
 class OrganizationUpdate(BaseModel):
+    logo_image: Optional[LogoImage] = None
     name: Optional[str] = None
     contact_details: Optional[ContactDetails] = None
     plan: Optional[OrganizationPlan] = None
@@ -36,6 +39,7 @@ class OrganizationStatusUpdate(BaseModel):
 
 
 class OwnerCreate(BaseModel):
+    logo_image: Optional[LogoImage] = None
     full_name: str = Field(..., min_length=2, max_length=100)
     email: EmailStr
     phone: str
@@ -48,6 +52,7 @@ class OwnerPasswordReset(BaseModel):
 
 
 class OwnerUpdate(BaseModel):
+    logo_image: Optional[LogoImage] = None
     full_name: Optional[str] = None
     email: Optional[EmailStr] = None
     phone: Optional[str] = None

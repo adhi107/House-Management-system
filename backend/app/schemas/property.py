@@ -1,9 +1,11 @@
+from app.schemas.branding import LogoImage
 from typing import Optional, List
 from pydantic import BaseModel, Field
 from datetime import datetime
 
 
 class PropertyCreate(BaseModel):
+    logo_image: Optional[LogoImage] = None
     name: str = Field(min_length=2, max_length=100)
     address: str = Field(min_length=5, max_length=500)
     city: str
@@ -15,6 +17,7 @@ class PropertyCreate(BaseModel):
 
 
 class PropertyUpdate(BaseModel):
+    logo_image: Optional[LogoImage] = None
     name: Optional[str] = None
     address: Optional[str] = None
     city: Optional[str] = None

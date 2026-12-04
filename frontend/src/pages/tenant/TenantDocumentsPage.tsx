@@ -1,26 +1,25 @@
 import React, { useState, useEffect } from 'react'
-import { FileText, Upload, Download, Trash2, Plus, ShieldCheck, Clock, File } from 'lucide-react'
-import { documentApi } from '../../api/client'
+import { FileText, Upload, Trash2, Plus } from 'lucide-react'
+import { documentApi, getApiErrorMessage } from '../../api/client'
+import { DocumentDownloadButton } from '../../components/documents/DocumentDownloadButton'
+import type { SharedDocument } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
-import { EmptyState, ErrorState, SkeletonCard, formatDate } from '../../components/ui'
+import { EmptyState, ErrorState, Modal, SkeletonCard, formatDate } from '../../components/ui'
 
-interface DocItem {
-  id: string
-  name: string
-  filename: string
-  entity_type: string
-  entity_id: string
-  content_type: string
-  size: number
-  created_at: string
+const DOCUMENT_CATEGORIES: Record<string, string> = {
+  kyc: 'Identity proof',
+  agreement: 'Rental agreement',
+  payment: 'Payment proof',
+  receipt: 'Payment receipt',
+  tenant: 'Tenant document',
+  other: 'Other',
 }
 
 export default function TenantDocumentsPage() {
-  const [documents, setDocuments] = useState<DocItem[]>([])
+  const [documents, setDocuments] = useState<SharedDocument[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [isUploading, setIsUploading] = useState(false)
   const [showUploadModal, setShowUploadModal] = useState(false)
 
   const load = async () => {
@@ -116,7 +115,7 @@ export default function TenantDocumentsPage() {
   )
 }
 
-function DocumentCard({ doc, onDeleted }: { doc: DocItem; onDeleted: () => void }) {
+function DocumentCard({ doc, onDeleted }: { doc: SharedDocument; onDeleted: () => void }) {
   const [isDeleting, setIsDeleting] = useState(false)
 
   const handleDelete = async () => {
@@ -158,8 +157,8 @@ function DocumentCard({ doc, onDeleted }: { doc: DocItem; onDeleted: () => void 
               width: 40,
               height: 40,
               borderRadius: '0.5rem',
-              backgroundColor: '#EFF6FF',
-              color: '#2563EB',
+              backgroundColor: 'rgb(var(--info-light))',
+              color: 'rgb(var(--info-foreground))',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -174,7 +173,7 @@ function DocumentCard({ doc, onDeleted }: { doc: DocItem; onDeleted: () => void 
                 fontWeight: 700,
                 fontSize: '0.9375rem',
                 margin: 0,
-                color: '#0F172A',
+                color: 'rgb(var(--foreground))',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -187,7 +186,7 @@ function DocumentCard({ doc, onDeleted }: { doc: DocItem; onDeleted: () => void 
               style={{
                 fontSize: '0.6875rem',
                 padding: '0.125rem 0.375rem',
-                backgroundColor: '#F1F5F9',
+                backgroundColor: 'rgb(var(--secondary))',
                 color: '#475569',
                 borderRadius: '0.25rem',
                 textTransform: 'uppercase',
@@ -197,12 +196,12 @@ function DocumentCard({ doc, onDeleted }: { doc: DocItem; onDeleted: () => void 
                 marginTop: '0.25rem',
               }}
             >
-              {doc.entity_type}
+              {DOCUMENT_CATEGORIES[doc.entity_type] ?? doc.entity_type.replace(/_/g, ' ')}
             </span>
           </div>
         </div>
 
-        <div style={{ fontSize: '0.75rem', color: '#64748B', display: 'flex', gap: '0.875rem', marginBottom: '0.75rem' }}>
+        <div style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', display: 'flex', gap: '0.875rem', marginBottom: '0.75rem' }}>
           <span>{formatSize(doc.size)}</span>
           <span>•</span>
           <span>{formatDate(doc.created_at)}</span>
@@ -211,31 +210,25 @@ function DocumentCard({ doc, onDeleted }: { doc: DocItem; onDeleted: () => void 
 
       <div
         style={{
-          borderTop: '1px solid #F1F5F9',
+          borderTop: '1px solid rgb(var(--border))',
           paddingTop: '0.625rem',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
         }}
       >
-        <a
-          href={`/uploads/${doc.entity_type}/${doc.filename}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn btn-secondary btn-sm"
-          style={{ fontSize: '0.75rem', padding: '0.3rem 0.625rem', gap: '0.25rem' }}
-        >
-          <Download size={13} /> View / Download
-        </a>
-        <button
-          onClick={handleDelete}
-          disabled={isDeleting}
-          className="btn btn-secondary btn-sm"
-          style={{ color: '#EF4444', padding: '0.3rem 0.5rem' }}
-          title="Delete document"
-        >
-          <Trash2 size={13} />
-        </button>
+        <DocumentDownloadButton id={doc.id} name={doc.name} filename={doc.original_filename || doc.filename} />
+        {doc.uploaded_by_role === 'tenant' && (
+          <button
+            onClick={handleDelete}
+            disabled={isDeleting}
+            className="btn btn-secondary btn-sm"
+            style={{ color: '#EF4444', padding: '0.3rem 0.5rem' }}
+            title="Delete document"
+          >
+            <Trash2 size={13} />
+          </button>
+        )}
       </div>
     </div>
   )
@@ -254,16 +247,12 @@ function UploadDocumentModal({
   const [isUploading, setIsUploading] = useState(false)
   const [error, setError] = useState('')
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!file) {
-      setError('Please select a file to upload')
-      return
-    }
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!file) return
 
     setIsUploading(true)
     setError('')
-
     const formData = new FormData()
     formData.append('file', file)
     formData.append('name', name.trim() || file.name)
@@ -273,110 +262,64 @@ function UploadDocumentModal({
     try {
       await documentApi.upload(formData)
       onUploaded()
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Failed to upload document')
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not upload this document. Try again.'))
     } finally {
       setIsUploading(false)
     }
   }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.6)',
-        backdropFilter: 'blur(4px)',
-        zIndex: 9999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1rem',
-      }}
-      onClick={onClose}
-    >
-      <div
-        className="card"
-        style={{
-          width: '100%',
-          maxWidth: '480px',
-          backgroundColor: '#ffffff',
-          borderRadius: '1rem',
-          padding: '1.5rem',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 style={{ fontSize: '1.125rem', fontWeight: 700, margin: '0 0 0.25rem 0', color: '#0F172A' }}>
-          Upload Document
-        </h2>
-        <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0 0 1.25rem 0' }}>
-          Upload identity proof, salary slips, or utility bills (PDF, JPG, PNG)
-        </p>
-
-        {error && (
-          <div style={{ padding: '0.75rem', backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', borderRadius: '0.5rem', fontSize: '0.8125rem', marginBottom: '1rem' }}>
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div>
-            <label className="label" style={{ fontWeight: 600, fontSize: '0.8125rem', marginBottom: '0.25rem', display: 'block' }}>
-              Document Name
-            </label>
-            <input
-              type="text"
-              className="input"
-              placeholder="e.g. Aadhaar Card Front & Back"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className="label" style={{ fontWeight: 600, fontSize: '0.8125rem', marginBottom: '0.25rem', display: 'block' }}>
-              Document Category
-            </label>
-            <select
-              className="input"
-              value={docType}
-              onChange={(e) => setDocType(e.target.value)}
-            >
-              <option value="kyc">KYC / Identity Proof</option>
-              <option value="agreement">Rental Agreement</option>
-              <option value="receipt">Payment Receipt</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="label" style={{ fontWeight: 600, fontSize: '0.8125rem', marginBottom: '0.25rem', display: 'block' }}>
-              File * (Max 10MB)
-            </label>
-            <input
-              type="file"
-              className="input"
-              required
-              accept=".pdf,.jpg,.jpeg,.png,.docx"
-              onChange={(e) => {
-                if (e.target.files?.[0]) {
-                  setFile(e.target.files[0])
-                  if (!name) setName(e.target.files[0].name.replace(/\.[^/.]+$/, ''))
-                }
-              }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
-            <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isUploading}>
-              Cancel
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={isUploading} style={{ gap: '0.375rem' }}>
-              {isUploading ? 'Uploading...' : <><Upload size={16} /> Upload</>}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Modal isOpen onClose={() => { if (!isUploading) onClose() }} title="Upload a document">
+      <form onSubmit={handleSubmit} className="account-form">
+        <p className="account-note">Your property owner can view the files you upload here.</p>
+        <div className="account-field">
+          <label className="input-label" htmlFor="tenant-document-name">Document name (optional)</label>
+          <input
+            id="tenant-document-name"
+            className="input"
+            type="text"
+            placeholder="e.g. Identity proof"
+            value={name}
+            onChange={event => setName(event.target.value)}
+          />
+        </div>
+        <div className="account-field">
+          <label className="input-label" htmlFor="tenant-document-category">Document category</label>
+          <select
+            id="tenant-document-category"
+            className="input"
+            value={docType}
+            onChange={event => setDocType(event.target.value)}
+          >
+            <option value="kyc">Identity proof</option>
+            <option value="agreement">Rental agreement</option>
+            <option value="receipt">Payment receipt</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div className="account-field">
+          <label className="input-label" htmlFor="tenant-document-file">File</label>
+          <input
+            id="tenant-document-file"
+            className="input"
+            type="file"
+            required
+            accept=".pdf,.jpg,.jpeg,.png,.docx"
+            aria-describedby="tenant-document-file-types"
+            onChange={event => setFile(event.target.files?.[0] ?? null)}
+          />
+          <p id="tenant-document-file-types" className="input-hint">PDF, JPG, PNG, or DOCX up to 10 MB.</p>
+        </div>
+        {error && <p className="account-error" role="alert">{error}</p>}
+        <div className="tenant-dialog-actions">
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isUploading}>Cancel</button>
+          <button type="submit" className="btn btn-primary" disabled={isUploading || !file}>
+            <Upload size={16} aria-hidden="true" />
+            {isUploading ? 'Uploading…' : 'Upload'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }

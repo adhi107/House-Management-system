@@ -134,7 +134,10 @@ async def update_property(
     if not prop:
         raise HTTPException(status_code=404, detail="Property not found")
 
-    updates = {k: v for k, v in data.model_dump().items() if v is not None}
+    updates = {
+        k: v for k, v in data.model_dump(exclude_unset=True).items()
+        if v is not None or k == "logo_image"
+    }
     updates["updated_at"] = utcnow()
 
     await db.properties.update_one(

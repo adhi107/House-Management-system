@@ -145,10 +145,10 @@ export default function AgreementsPage() {
       {/* Desktop Header Row */}
       <div className="hidden-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
             Rental Agreements & Lease Lifecycles
           </h1>
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
             Manage lease terms, escalation rates, security deposit escrow, and renewals
           </p>
         </div>
@@ -171,12 +171,12 @@ export default function AgreementsPage() {
           marginBottom: '1.25rem',
         }}
       >
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #10B981', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #10B981', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Active Leases</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Active Leases</span>
             <FileCheck size={16} color="#10B981" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
             {biMetrics.activeCount}
           </div>
           <p style={{ fontSize: '0.6875rem', color: '#059669', margin: '0.15rem 0 0', fontWeight: 600 }}>
@@ -208,22 +208,22 @@ export default function AgreementsPage() {
           </p>
         </div>
 
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #3B82F6', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #3B82F6', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Security Deposits Held</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Security Deposits Held</span>
             <ShieldCheck size={16} color="#3B82F6" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
             {formatCurrency(biMetrics.totalDeposits)}
           </div>
-          <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+          <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
             Safely held in refundable escrow
           </p>
         </div>
       </div>
 
       {/* FILTER & SEARCH BAR */}
-      <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1rem', background: '#FFFFFF' }}>
+      <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1rem', background: 'rgb(var(--card))' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
           {/* Search Box */}
           <div style={{ position: 'relative', flex: '1 1 220px' }}>
@@ -296,8 +296,8 @@ export default function AgreementsPage() {
                 style={{
                   padding: '1rem',
                   borderRadius: '0.75rem',
-                  background: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
+                  background: 'rgb(var(--card))',
+                  border: '1px solid rgb(var(--border))',
                   borderLeft: `4px solid ${borderCol}`,
                   display: 'flex',
                   flexDirection: 'column',
@@ -309,10 +309,10 @@ export default function AgreementsPage() {
                   {/* Top Header */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
                     <div>
-                      <h3 style={{ fontSize: '0.9375rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+                      <h3 style={{ fontSize: '0.9375rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
                         {a.tenant_name || 'Resident'}
                       </h3>
-                      <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+                      <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
                         Flat {a.unit_number} • {a.property_name}
                       </p>
                     </div>
@@ -325,21 +325,21 @@ export default function AgreementsPage() {
                       display: 'grid',
                       gridTemplateColumns: '1fr 1fr',
                       gap: '0.5rem',
-                      background: '#F8FAFC',
+                      background: 'rgb(var(--background))',
                       padding: '0.5rem 0.625rem',
                       borderRadius: '0.5rem',
-                      border: '1px solid #F1F5F9',
+                      border: '1px solid rgb(var(--border))',
                       marginBottom: '0.625rem',
                     }}
                   >
                     <div>
-                      <span style={{ fontSize: '0.625rem', color: '#64748B', fontWeight: 600, textTransform: 'uppercase' }}>Monthly Rent</span>
-                      <p style={{ fontWeight: 900, fontSize: '1rem', margin: 0, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+                      <span style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', fontWeight: 600, textTransform: 'uppercase' }}>Monthly Rent</span>
+                      <p style={{ fontWeight: 900, fontSize: '1rem', margin: 0, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
                         {formatCurrency(a.monthly_rent)}
                       </p>
                     </div>
                     <div>
-                      <span style={{ fontSize: '0.625rem', color: '#64748B', fontWeight: 600, textTransform: 'uppercase' }}>Security Deposit</span>
+                      <span style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', fontWeight: 600, textTransform: 'uppercase' }}>Security Deposit</span>
                       <p style={{ fontWeight: 800, fontSize: '1rem', margin: 0, color: '#059669', fontVariantNumeric: 'tabular-nums' }}>
                         {formatCurrency(a.security_deposit)}
                       </p>
@@ -347,7 +347,7 @@ export default function AgreementsPage() {
                   </div>
 
                   {/* Period & Notice Tag */}
-                  <div style={{ fontSize: '0.6875rem', color: '#64748B', display: 'flex', flexDirection: 'column', gap: '0.2rem', marginBottom: '0.75rem' }}>
+                  <div style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', display: 'flex', flexDirection: 'column', gap: '0.2rem', marginBottom: '0.75rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                       <Calendar size={12} color="#94A3B8" />
                       <span>Term: <strong>{formatDate(a.start_date)}</strong> → <strong style={{ color: isExpiring ? '#D97706' : '#0F172A' }}>{formatDate(a.end_date)}</strong></span>
@@ -366,7 +366,7 @@ export default function AgreementsPage() {
                   style={{
                     display: 'flex',
                     gap: '0.375rem',
-                    borderTop: '1px solid #F1F5F9',
+                    borderTop: '1px solid rgb(var(--border))',
                     paddingTop: '0.5rem',
                     marginTop: '0.25rem',
                   }}
@@ -384,7 +384,7 @@ export default function AgreementsPage() {
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => setRenewingAgreement(a)}
-                    style={{ flex: 1, fontSize: '0.75rem', padding: '0.35rem 0.5rem', gap: '0.25rem', color: '#1D4ED8', borderColor: '#BFDBFE', background: '#EFF6FF' }}
+                    style={{ flex: 1, fontSize: '0.75rem', padding: '0.35rem 0.5rem', gap: '0.25rem', color: 'rgb(var(--info-foreground))', borderColor: 'rgb(var(--border))', background: 'rgb(var(--info-light))' }}
                   >
                     <RefreshCw size={13} /> Renew Lease
                   </button>
@@ -504,11 +504,11 @@ function RenewAgreementModal({
   return (
     <Modal isOpen={true} onClose={onClose} title="Renew Rental Lease Agreement" maxWidth="480px">
       <form onSubmit={handleRenew} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <div style={{ background: '#F8FAFC', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #E2E8F0' }}>
-          <p style={{ margin: 0, fontWeight: 800, fontSize: '0.9375rem', color: '#0F172A' }}>
+        <div style={{ background: 'rgb(var(--background))', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))' }}>
+          <p style={{ margin: 0, fontWeight: 800, fontSize: '0.9375rem', color: 'rgb(var(--foreground))' }}>
             {agreement.tenant_name} • Flat {agreement.unit_number}
           </p>
-          <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: '#64748B' }}>
+          <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
             Current Contract: {formatCurrency(agreement.monthly_rent)}/mo (Expires {formatDate(agreement.end_date)})
           </p>
         </div>
@@ -607,11 +607,11 @@ function DepositSettlementModal({
   return (
     <Modal isOpen={true} onClose={onClose} title="Move-Out Settlement & Refund" maxWidth="480px">
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <div style={{ background: '#F8FAFC', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #E2E8F0' }}>
-          <p style={{ margin: 0, fontWeight: 800, fontSize: '0.9375rem', color: '#0F172A' }}>
+        <div style={{ background: 'rgb(var(--background))', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))' }}>
+          <p style={{ margin: 0, fontWeight: 800, fontSize: '0.9375rem', color: 'rgb(var(--foreground))' }}>
             {agreement.tenant_name} • Flat {agreement.unit_number}
           </p>
-          <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: '#64748B' }}>
+          <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
             Total Security Deposit Held: <strong>{formatCurrency(totalDeposit)}</strong>
           </p>
         </div>
@@ -706,12 +706,12 @@ function ViewAgreementModal({
         <div
           id="printable-agreement"
           style={{
-            background: '#FFFFFF',
+            background: 'rgb(var(--card))',
             padding: '1.5rem',
-            border: '1px solid #E2E8F0',
+            border: '1px solid rgb(var(--border))',
             borderRadius: '0.5rem',
             fontFamily: 'serif',
-            color: '#0F172A',
+            color: 'rgb(var(--foreground))',
             lineHeight: 1.6,
           }}
         >
@@ -719,7 +719,7 @@ function ViewAgreementModal({
             <h2 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Residential Rental Lease Agreement
             </h2>
-            <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.25rem 0 0' }}>
+            <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.25rem 0 0' }}>
               Executed in accordance with standard tenancy laws
             </p>
           </div>
@@ -728,7 +728,7 @@ function ViewAgreementModal({
             This Agreement is made on <strong>{formatDate(agreement.start_date)}</strong> between the Property Owner / Landlord and the Tenant named below:
           </p>
 
-          <div style={{ background: '#F8FAFC', padding: '0.875rem', borderRadius: '0.375rem', border: '1px solid #E2E8F0', marginBottom: '1rem', fontSize: '0.8125rem' }}>
+          <div style={{ background: 'rgb(var(--background))', padding: '0.875rem', borderRadius: '0.375rem', border: '1px solid rgb(var(--border))', marginBottom: '1rem', fontSize: '0.8125rem' }}>
             <p style={{ margin: '0 0 0.35rem' }}><strong>Tenant Name:</strong> {agreement.tenant_name || 'Resident'}</p>
             <p style={{ margin: '0 0 0.35rem' }}><strong>Premises:</strong> Flat {agreement.unit_number}, {agreement.property_name}</p>
             <p style={{ margin: '0 0 0.35rem' }}><strong>Tenancy Term:</strong> {formatDate(agreement.start_date)} to {formatDate(agreement.end_date)}</p>
@@ -745,7 +745,7 @@ function ViewAgreementModal({
             <li>Either party may terminate this agreement by providing written notice as stated in the notice period.</li>
           </ol>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid #CBD5E1' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid rgb(var(--border))' }}>
             <div style={{ textAlign: 'center' }}>
               <div style={{ height: 40, borderBottom: '1px solid #0F172A', marginBottom: '0.35rem' }}></div>
               <p style={{ fontSize: '0.75rem', fontWeight: 700, margin: 0 }}>Landlord / Authorized Signatory</p>
@@ -981,7 +981,7 @@ function AddAgreementModal({
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '0.75rem' }}>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isLoading}>
             Cancel
           </button>

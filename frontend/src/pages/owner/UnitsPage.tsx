@@ -21,8 +21,7 @@ import {
   ShieldCheck,
   Zap,
   Phone,
-  MessageSquare,
-} from 'lucide-react'
+  MessageSquare, UserRound } from 'lucide-react'
 import { unitApi, propertyApi, tenantApi } from '../../api/client'
 import { Unit, Property, Tenant } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
@@ -165,7 +164,7 @@ export default function UnitsPage() {
       await unitApi.create({
         property_id: propId,
         unit_number: newUnitNumber,
-        floor_number: parseInt(newFloorNumber) || 1,
+        floor_number: Number(newFloorNumber),
         unit_type: newUnitType,
         monthly_rent: parseFloat(newMonthlyRent),
         maintenance_charge: parseFloat(newMaintenance) || 0,
@@ -251,10 +250,10 @@ export default function UnitsPage() {
       {/* Desktop Header Row */}
       <div className="hidden-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
             Units & Flats Portfolio ({units.length})
           </h1>
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
             Interactive floor stacking matrix, vacancy loss analytics, and instant occupant assignment
           </p>
         </div>
@@ -277,12 +276,12 @@ export default function UnitsPage() {
           marginBottom: '1.25rem',
         }}
       >
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #10B981', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #10B981', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Portfolio Occupancy</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Portfolio Occupancy</span>
             <CheckCircle2 size={16} color="#10B981" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
             {biMetrics.occRate}%
           </div>
           <p style={{ fontSize: '0.6875rem', color: '#059669', margin: '0.15rem 0 0', fontWeight: 600 }}>
@@ -312,22 +311,22 @@ export default function UnitsPage() {
           </p>
         </div>
 
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #3B82F6', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #3B82F6', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Gross Rent Potential</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Gross Rent Potential</span>
             <DollarSign size={16} color="#3B82F6" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
             {formatCurrency(biMetrics.totalPotentialRent)}
           </div>
-          <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+          <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
             100% capacity monthly yield
           </p>
         </div>
       </div>
 
       {/* FILTER, SEARCH & VIEW SWITCHER BAR */}
-      <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1rem', background: '#FFFFFF' }}>
+      <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1rem', background: 'rgb(var(--card))' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
           {/* Search Box */}
           <div style={{ position: 'relative', flex: '1 1 200px' }}>
@@ -354,7 +353,7 @@ export default function UnitsPage() {
                   setSearchParams(e.target.value ? { property_id: e.target.value } : {})
                 }}
               >
-                <option value="">🏢 All Buildings ({properties.length})</option>
+                <option value="">All Buildings ({properties.length})</option>
                 {properties.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
@@ -378,7 +377,7 @@ export default function UnitsPage() {
           </div>
 
           {/* View Mode Switcher */}
-          <div style={{ display: 'flex', gap: '0.25rem', background: '#F1F5F9', padding: '0.2rem', borderRadius: '0.5rem' }}>
+          <div style={{ display: 'flex', gap: '0.25rem', background: 'rgb(var(--secondary))', padding: '0.2rem', borderRadius: '0.5rem' }}>
             <button
               type="button"
               className={`btn btn-sm ${viewMode === 'grid' ? 'btn-primary' : 'btn-ghost'}`}
@@ -428,14 +427,14 @@ export default function UnitsPage() {
               <div
                 key={floor}
                 className="card"
-                style={{ padding: '1rem', background: '#FFFFFF', borderRadius: '0.75rem', border: '1px solid #E2E8F0' }}
+                style={{ padding: '1rem', background: 'rgb(var(--card))', borderRadius: '0.75rem', border: '1px solid rgb(var(--border))' }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid #F1F5F9', paddingBottom: '0.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span style={{ fontWeight: 800, fontSize: '0.9375rem', color: '#0F172A' }}>
+                    <span style={{ fontWeight: 800, fontSize: '0.9375rem', color: 'rgb(var(--foreground))' }}>
                       Floor {floor}
                     </span>
-                    <span style={{ fontSize: '0.6875rem', color: '#64748B' }}>
+                    <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))' }}>
                       ({floorUnits.length} Flats • {floorUnits.filter((u) => u.status === 'occupied').length} Occupied)
                     </span>
                   </div>
@@ -460,18 +459,18 @@ export default function UnitsPage() {
                       >
                         <div>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                            <span style={{ fontWeight: 900, fontSize: '0.9375rem', color: '#0F172A' }}>
+                            <span style={{ fontWeight: 900, fontSize: '0.9375rem', color: 'rgb(var(--foreground))' }}>
                               Flat {u.unit_number}
                             </span>
-                            <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '0.1rem 0.3rem', borderRadius: 4, background: '#FFFFFF' }}>
+                            <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '0.1rem 0.3rem', borderRadius: 4, background: 'rgb(var(--card))' }}>
                               {u.unit_type}
                             </span>
                           </div>
                           <p style={{ fontSize: '0.75rem', fontWeight: 800, color: isOcc ? '#065F46' : '#1E40AF', margin: 0, fontVariantNumeric: 'tabular-nums' }}>
                             {formatCurrency(u.monthly_rent)}/mo
                           </p>
-                          <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.15rem 0 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {u.tenant_name ? `👤 ${u.tenant_name}` : 'Vacant'}
+                          <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {u.tenant_name ? <><UserRound className="inline-icon" size={13} aria-hidden="true" />{u.tenant_name}</> : 'Vacant'}
                           </p>
                         </div>
 
@@ -480,7 +479,7 @@ export default function UnitsPage() {
                             type="button"
                             className="btn btn-ghost btn-sm"
                             onClick={() => setEditingUnit(u)}
-                            style={{ flex: 1, fontSize: '0.6875rem', padding: '0.25rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#2563EB', fontWeight: 700 }}
+                            style={{ flex: 1, fontSize: '0.6875rem', padding: '0.25rem', background: 'rgb(var(--card))', border: '1px solid rgb(var(--border))', color: 'rgb(var(--info-foreground))', fontWeight: 700 }}
                             title="Edit flat details"
                           >
                             <Edit3 size={11} /> Edit
@@ -530,8 +529,8 @@ export default function UnitsPage() {
                 style={{
                   padding: '0.875rem 1rem',
                   borderRadius: '0.75rem',
-                  background: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
+                  background: 'rgb(var(--card))',
+                  border: '1px solid rgb(var(--border))',
                   borderLeft: `4px solid ${unit.status === 'occupied' ? '#10B981' : unit.status === 'vacant' ? '#3B82F6' : '#F59E0B'}`,
                   display: 'flex',
                   flexDirection: 'column',
@@ -544,20 +543,20 @@ export default function UnitsPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-                        <h3 style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, color: '#0F172A' }}>
+                        <h3 style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, color: 'rgb(var(--foreground))' }}>
                           Flat {unit.unit_number}
                         </h3>
-                        <span style={{ fontSize: '0.6875rem', fontWeight: 700, padding: '0.1rem 0.375rem', borderRadius: 4, background: '#F1F5F9', color: '#475569' }}>
+                        <span style={{ fontSize: '0.6875rem', fontWeight: 700, padding: '0.1rem 0.375rem', borderRadius: 4, background: 'rgb(var(--secondary))', color: '#475569' }}>
                           {unit.unit_type}
                         </span>
                         {unit.area_sqft ? (
-                          <span style={{ fontSize: '0.625rem', fontWeight: 600, padding: '0.1rem 0.3rem', borderRadius: 4, background: '#F8FAFC', color: '#64748B', border: '1px solid #E2E8F0' }}>
+                          <span style={{ fontSize: '0.625rem', fontWeight: 600, padding: '0.1rem 0.3rem', borderRadius: 4, background: 'rgb(var(--background))', color: 'rgb(var(--muted-foreground))', border: '1px solid rgb(var(--border))' }}>
                             {unit.area_sqft} sqft
                           </span>
                         ) : null}
                       </div>
-                      <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.125rem 0 0' }}>
-                        Floor {unit.floor_number} • {unit.property_name || 'Building'}
+                      <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
+                        {unit.floor_number === 0 ? 'Ground floor' : `Floor ${unit.floor_number}`} • {unit.property_name || 'Building'}
                       </p>
                     </div>
 
@@ -576,8 +575,8 @@ export default function UnitsPage() {
                           fontWeight: 700,
                           borderRadius: 6,
                           gap: '0.25rem',
-                          color: '#2563EB',
-                          background: '#EFF6FF',
+                          color: 'rgb(var(--info-foreground))',
+                          background: 'rgb(var(--info-light))',
                           border: '1px solid #DBEAFE',
                         }}
                         title="Edit flat details"
@@ -591,13 +590,13 @@ export default function UnitsPage() {
                   </div>
 
                   {/* Financial & Rent Details */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.375rem', background: '#F8FAFC', padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid #F1F5F9', marginBottom: '0.625rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.375rem', background: 'rgb(var(--background))', padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))', marginBottom: '0.625rem' }}>
                     <div>
-                      <p style={{ fontSize: '0.625rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Monthly Rent</p>
-                      <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(unit.monthly_rent)}</p>
+                      <p style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Monthly Rent</p>
+                      <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(unit.monthly_rent)}</p>
                     </div>
                     <div>
-                      <p style={{ fontSize: '0.625rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Deposit</p>
+                      <p style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Deposit</p>
                       <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: '#059669', fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(unit.security_deposit || 0)}</p>
                     </div>
                   </div>
@@ -606,11 +605,11 @@ export default function UnitsPage() {
                 {/* Footer Tenant Info or Assign Action */}
                 <div>
                   {unit.tenant_name ? (
-                    <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '0.5rem' }}>
+                    <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '0.5rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                         <div>
-                          <p style={{ fontSize: '0.625rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Resident</p>
-                          <p style={{ fontWeight: 700, fontSize: '0.8125rem', margin: 0, color: '#0F172A' }}>{unit.tenant_name}</p>
+                          <p style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Resident</p>
+                          <p style={{ fontWeight: 700, fontSize: '0.8125rem', margin: 0, color: 'rgb(var(--foreground))' }}>{unit.tenant_name}</p>
                         </div>
                         <button
                           type="button"
@@ -636,7 +635,7 @@ export default function UnitsPage() {
                           <a
                             href={`tel:${unit.tenant_phone}`}
                             className="btn btn-ghost btn-sm"
-                            style={{ flex: 1, padding: '0.2rem', fontSize: '0.6875rem', background: '#F8FAFC', color: '#334155', border: '1px solid #E2E8F0', textDecoration: 'none', justifyContent: 'center' }}
+                            style={{ flex: 1, padding: '0.2rem', fontSize: '0.6875rem', background: 'rgb(var(--background))', color: '#334155', border: '1px solid rgb(var(--border))', textDecoration: 'none', justifyContent: 'center' }}
                           >
                             <Phone size={12} /> Call
                           </a>
@@ -644,7 +643,7 @@ export default function UnitsPage() {
                       )}
                     </div>
                   ) : (
-                    <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '0.5rem' }}>
+                    <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '0.5rem' }}>
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
@@ -693,12 +692,12 @@ export default function UnitsPage() {
               />
             </div>
             <div className="form-group">
-              <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8125rem' }}>Floor Number *</label>
+              <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8125rem' }}>Floor (0 for ground floor)</label>
               <input
                 type="number"
                 className="input"
                 min={0}
-                max={50}
+                max={100}
                 value={newFloorNumber}
                 onChange={(e) => setNewFloorNumber(e.target.value)}
                 required
@@ -736,7 +735,7 @@ export default function UnitsPage() {
           </div>
 
           {/* Financials: Monthly Rent + Quick Multipliers */}
-          <div style={{ background: '#F8FAFC', padding: '0.75rem', borderRadius: '0.625rem', border: '1px solid #E2E8F0' }}>
+          <div style={{ background: 'rgb(var(--background))', padding: '0.75rem', borderRadius: '0.625rem', border: '1px solid rgb(var(--border))' }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.5rem' }}>
               <div className="form-group">
                 <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8125rem' }}>Monthly Rent (₹) *</label>
@@ -769,7 +768,7 @@ export default function UnitsPage() {
 
             {/* Quick Deposit Multipliers */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.6875rem' }}>
-              <span style={{ color: '#64748B', fontWeight: 600 }}>Quick Deposit:</span>
+              <span style={{ color: 'rgb(var(--muted-foreground))', fontWeight: 600 }}>Quick Deposit:</span>
               {[
                 { label: '1x Rent', mul: 1 },
                 { label: '2x Rent', mul: 2 },
@@ -788,8 +787,8 @@ export default function UnitsPage() {
                     padding: '0.15rem 0.45rem',
                     borderRadius: '0.25rem',
                     fontSize: '0.6875rem',
-                    background: '#FFFFFF',
-                    border: '1px solid #CBD5E1',
+                    background: 'rgb(var(--card))',
+                    border: '1px solid rgb(var(--border))',
                     color: '#334155',
                     cursor: 'pointer',
                     fontWeight: 600,
@@ -822,11 +821,11 @@ export default function UnitsPage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '0.75rem' }}>
             <button type="button" className="btn btn-secondary" onClick={() => setShowAddUnit(false)}>
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary" disabled={isSubmitting} style={{ fontWeight: 800, padding: '0.5rem 1.25rem', background: '#0F172A', borderColor: '#0F172A' }}>
+            <button type="submit" className="btn btn-primary" disabled={isSubmitting} style={{ fontWeight: 800, padding: '0.5rem 1.25rem', background: 'rgb(var(--primary))', borderColor: 'rgb(var(--primary))' }}>
               {isSubmitting ? 'Creating...' : 'Create Flat'}
             </button>
           </div>
@@ -895,7 +894,7 @@ export default function UnitsPage() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.75rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.75rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '0.75rem' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setAssigningUnit(null)}>
                 Cancel
               </button>

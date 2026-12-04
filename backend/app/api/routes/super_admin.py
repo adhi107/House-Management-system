@@ -14,7 +14,9 @@ from app.models.enums import UserRole, OrganizationStatus, OrganizationPlan, Aud
 from app.core.security import hash_password
 from app.utils.helpers import utcnow, serialize_doc
 from bson import ObjectId
+from pymongo import ReturnDocument
 from typing import Optional
+import secrets
 
 router = APIRouter(prefix="/super-admin", tags=["Super Admin"])
 
@@ -179,6 +181,7 @@ async def create_organization(
         "contact_details": data.contact_details.model_dump() if data.contact_details else {},
         "status": OrganizationStatus.ACTIVE,
         "plan": data.plan,
+        "logo_image": data.logo_image,
         "settings": {
             "allow_tenant_portal": True,
             "rent_grace_period_days": 5,
@@ -266,7 +269,10 @@ async def update_organization(
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
 
-    updates = {k: v for k, v in data.model_dump().items() if v is not None}
+    updates = {
+        k: v for k, v in data.model_dump(exclude_unset=True).items()
+        if v is not None or k == "logo_image"
+    }
     if updates:
         updates["updated_at"] = utcnow()
         await db.organizations.update_one({"_id": ObjectId(org_id)}, {"$set": updates})
@@ -348,20 +354,32 @@ async def list_owners(
         ]
 
     total = await db.users.count_documents(flt)
-    owners_raw = await db.users.find(flt).sort("created_at", -1).skip((page - 1) * per_page).limit(per_page).to_list(None)
+    owner_fields = {
+        "email": 1, "username": 1, "full_name": 1, "phone": 1, "role": 1,
+        "organization_id": 1, "is_active": 1, "profile_photo": 1,
+        "created_at": 1, "updated_at": 1, "last_login": 1,
+        "logo_image": 1, "portal_link_key": 1,
+    }
+    owners_raw = await (
+        db.users.find(flt, owner_fields)
+        .sort("created_at", -1)
+        .skip((page - 1) * per_page)
+        .limit(per_page)
+        .to_list(None)
+    )
 
     result = []
     for u in owners_raw:
         data = serialize_doc(u)
-        data.pop("hashed_password", None)
         data["id"] = data.pop("_id", data.get("id"))
-        if data.get("organization_id"):
-            try:
-                org = await db.organizations.find_one({"_id": ObjectId(data["organization_id"])})
-                data["organization_name"] = org.get("name") if org else None
-                data["organization_status"] = org.get("status") if org else None
-            except Exception:
-                pass
+        organization_id = data.get("organization_id")
+        if ObjectId.is_valid(organization_id):
+            org = await db.organizations.find_one(
+                {"_id": ObjectId(organization_id)},
+                {"name": 1, "status": 1},
+            )
+            data["organization_name"] = org.get("name") if org else None
+            data["organization_status"] = org.get("status") if org else None
         result.append(data)
 
     return {"success": True, "data": result, "total": total, "page": page, "per_page": per_page}
@@ -392,6 +410,7 @@ async def create_owner(
         "email": data.email.lower().strip(),
         "hashed_password": hash_password(data.password),
         "full_name": data.full_name,
+        "logo_image": data.logo_image,
         "phone": data.phone,
         "role": UserRole.OWNER,
         "organization_id": data.organization_id,
@@ -422,6 +441,27 @@ async def create_owner(
     )
 
     return {"success": True, "message": "Owner user provisioned successfully", "data": {"id": owner_id}}
+
+
+@router.post("/owners/{owner_id}/portal-link")
+async def get_or_create_owner_portal_link(
+    owner_id: str,
+    current_admin=Depends(require_super_admin),
+    db=Depends(get_db),
+):
+    if not ObjectId.is_valid(owner_id):
+        raise HTTPException(status_code=404, detail="Active owner not found")
+
+    owner = await db.users.find_one_and_update(
+        {"_id": ObjectId(owner_id), "role": UserRole.OWNER, "is_active": {"$ne": False}},
+        [{"$set": {"portal_link_key": {"$ifNull": ["$portal_link_key", secrets.token_urlsafe(24)]}}}],
+        projection={"portal_link_key": 1},
+        return_document=ReturnDocument.AFTER,
+    )
+    if not owner:
+        raise HTTPException(status_code=404, detail="Active owner not found")
+
+    return {"success": True, "data": {"portal_link_key": owner["portal_link_key"]}}
 
 
 @router.put("/owners/{owner_id}/reset-password")
@@ -476,7 +516,10 @@ async def update_owner(
     if not user:
         raise HTTPException(status_code=404, detail="Owner not found")
 
-    updates = {k: v for k, v in data.model_dump().items() if v is not None}
+    updates = {
+        k: v for k, v in data.model_dump(exclude_unset=True).items()
+        if v is not None or k == "logo_image"
+    }
     if "email" in updates:
         updates["email"] = updates["email"].lower().strip()
         existing = await db.users.find_one({"email": updates["email"], "_id": {"$ne": ObjectId(owner_id)}})

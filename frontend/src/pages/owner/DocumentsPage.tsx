@@ -1,27 +1,42 @@
 import React, { useState, useEffect } from 'react'
-import { FileText, Upload, Download, Trash2, Plus, Search, Filter, Folder, ExternalLink } from 'lucide-react'
-import { documentApi } from '../../api/client'
+import { FileText, Upload, Trash2, Plus, Search, Folder } from 'lucide-react'
+import { documentApi, getApiErrorMessage } from '../../api/client'
+import { DocumentDownloadButton } from '../../components/documents/DocumentDownloadButton'
+import { useToast } from '../../contexts/ToastContext'
+import type { SharedDocument } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
-import { EmptyState, ErrorState, SkeletonCard, formatDate } from '../../components/ui'
+import { ConfirmDialog, EmptyState, ErrorState, SkeletonCard, formatDate } from '../../components/ui'
 
-interface DocItem {
-  id: string
-  name: string
-  filename: string
-  entity_type: string
-  entity_id: string
-  content_type: string
-  size: number
-  created_at: string
+const DOCUMENT_FILTERS = [
+  { value: 'all', label: 'All files' },
+  { value: 'tenant-uploads', label: 'Tenant uploads' },
+  { value: 'agreement', label: 'Agreements' },
+  { value: 'kyc', label: 'Tenant KYC' },
+  { value: 'property', label: 'Property deeds' },
+  { value: 'invoice', label: 'Bills & invoices' },
+] as const
+
+const CATEGORY_LABELS: Record<string, string> = {
+  agreement: 'Agreement',
+  invoice: 'Invoice',
+  kyc: 'Tenant KYC',
+  other: 'General file',
+  payment: 'Payment document',
+  property: 'Property document',
+  tenant: 'Tenant document',
+}
+
+function categoryLabel(type: string) {
+  return (CATEGORY_LABELS[type] ?? type.replace(/[_-]/g, ' ')) || 'Document'
 }
 
 export default function OwnerDocumentsPage() {
-  const [documents, setDocuments] = useState<DocItem[]>([])
+  const [documents, setDocuments] = useState<SharedDocument[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(false)
   const [search, setSearch] = useState('')
-  const [selectedType, setSelectedType] = useState<string>('all')
+  const [selectedType, setSelectedType] = useState<typeof DOCUMENT_FILTERS[number]['value']>('all')
   const [showUploadModal, setShowUploadModal] = useState(false)
 
   const load = async () => {
@@ -41,10 +56,13 @@ export default function OwnerDocumentsPage() {
     load()
   }, [])
 
-  const filteredDocs = documents.filter((d) => {
-    const matchesSearch = d.name?.toLowerCase().includes(search.toLowerCase()) || d.entity_type?.toLowerCase().includes(search.toLowerCase())
-    const matchesType = selectedType === 'all' || d.entity_type === selectedType
-    return matchesSearch && matchesType
+  const query = search.trim().toLowerCase()
+  const filteredDocs = documents.filter(document => {
+    const matchesType = selectedType === 'all' || (
+      selectedType === 'tenant-uploads' ? document.uploaded_by_role === 'tenant' : document.entity_type === selectedType
+    )
+    return matchesType && [document.name, document.original_filename, document.tenant_name, categoryLabel(document.entity_type)]
+      .some(value => value?.toLowerCase().includes(query))
   })
 
   return (
@@ -71,7 +89,7 @@ export default function OwnerDocumentsPage() {
         <div className="module-header-info">
           <h1 className="module-header-title">Document Repository ({documents.length})</h1>
           <p className="module-header-subtitle">
-            Store and manage lease agreements, tenant KYC proofs, property deeds, and tax receipts
+            Manage property files and review documents submitted by tenants.
           </p>
         </div>
         <div className="module-header-action">
@@ -87,7 +105,7 @@ export default function OwnerDocumentsPage() {
 
       {/* Filter and Search Bar */}
       <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: 240 }}>
+        <div style={{ position: 'relative', flex: '1 1 16rem', minWidth: 0 }}>
           <Search
             size={18}
             style={{
@@ -103,22 +121,19 @@ export default function OwnerDocumentsPage() {
             type="search"
             className="input"
             style={{ paddingLeft: 44 }}
-            placeholder="Search documents by name or category..."
+            aria-label="Search documents"
+            placeholder="Search by document or tenant…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.25rem' }}>
-          {[
-            { value: 'all', label: 'All Files' },
-            { value: 'agreement', label: 'Agreements' },
-            { value: 'kyc', label: 'Tenant KYC' },
-            { value: 'property', label: 'Property Deeds' },
-            { value: 'invoice', label: 'Bills & Invoices' },
-          ].map((cat) => (
+        <div role="group" aria-label="Document filters" style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.25rem' }}>
+          {DOCUMENT_FILTERS.map(cat => (
             <button
               key={cat.value}
+              type="button"
+              aria-pressed={selectedType === cat.value}
               onClick={() => setSelectedType(cat.value)}
               className={`btn btn-sm ${selectedType === cat.value ? 'btn-primary' : 'btn-secondary'}`}
               style={{ fontSize: '0.8125rem', whiteSpace: 'nowrap' }}
@@ -143,12 +158,14 @@ export default function OwnerDocumentsPage() {
         <EmptyState
           icon={<Folder size={36} />}
           title="No documents found"
-          description={search ? `No files matched "${search}"` : 'Upload your first property or tenant document.'}
-          action={
+          description={query ? 'Try a different document or tenant name.' : selectedType === 'tenant-uploads'
+            ? 'Documents submitted by tenants will appear here.'
+            : 'No files are available in this view.'}
+          action={selectedType === 'all' && !query && (
             <button className="btn btn-primary" onClick={() => setShowUploadModal(true)}>
-              <Upload size={16} /> Upload Document
+              <Upload size={16} aria-hidden="true" /> Upload Document
             </button>
-          }
+          )}
         />
       ) : (
         <div className="cards-grid">
@@ -171,128 +188,91 @@ export default function OwnerDocumentsPage() {
   )
 }
 
-function OwnerDocumentCard({ doc, onDeleted }: { doc: DocItem; onDeleted: () => void }) {
+function OwnerDocumentCard({ doc, onDeleted }: { doc: SharedDocument; onDeleted: () => void }) {
+  const { error, success } = useToast()
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const tenantUpload = doc.uploaded_by_role === 'tenant'
+  const kb = (doc.size || 0) / 1024
+  const fileSize = kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb.toFixed(1)} KB`
 
   const handleDelete = async () => {
-    if (!confirm(`Are you sure you want to delete "${doc.name}"?`)) return
     setIsDeleting(true)
     try {
       await documentApi.delete(doc.id)
+      setConfirmDelete(false)
+      success('Document deleted')
       onDeleted()
-    } catch {
-      alert('Failed to delete document')
+    } catch (err) {
+      error(getApiErrorMessage(err, 'Could not delete this document.'))
     } finally {
       setIsDeleting(false)
     }
   }
 
-  const formatSize = (bytes: number) => {
-    if (!bytes) return '0 KB'
-    const kb = bytes / 1024
-    if (kb < 1024) return `${kb.toFixed(1)} KB`
-    return `${(kb / 1024).toFixed(1)} MB`
-  }
-
   return (
-    <div
-      className="card card-hover"
-      style={{
-        padding: '1.125rem',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        height: '100%',
-        minHeight: 160,
-      }}
-    >
+    <article className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem', padding: '1.125rem', minWidth: 0 }}>
       <div>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', marginBottom: '0.75rem' }}>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: '0.5rem',
-              backgroundColor: '#EEF2FF',
-              color: '#4F46E5',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
+          <span className="portal-brand-logo" aria-hidden="true">
             <FileText size={20} />
-          </div>
+          </span>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <h3
-              style={{
-                fontWeight: 700,
-                fontSize: '0.9375rem',
-                margin: 0,
-                color: '#0F172A',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-              title={doc.name}
-            >
+            <h3 style={{ fontWeight: 750, fontSize: '0.9375rem', overflowWrap: 'anywhere' }}>
               {doc.name}
             </h3>
-            <span
-              style={{
-                fontSize: '0.6875rem',
-                padding: '0.125rem 0.375rem',
-                backgroundColor: '#F1F5F9',
-                color: '#475569',
-                borderRadius: '0.25rem',
-                textTransform: 'uppercase',
-                fontWeight: 600,
-                letterSpacing: '0.03em',
-                display: 'inline-block',
-                marginTop: '0.25rem',
-              }}
-            >
-              {doc.entity_type}
-            </span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.375rem', marginTop: '0.375rem' }}>
+              <span className="badge" style={{ background: 'rgb(var(--secondary))', color: 'rgb(var(--muted-foreground))' }}>
+                {categoryLabel(doc.entity_type)}
+              </span>
+              {tenantUpload && (
+                <span className="badge" style={{ background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}>
+                  Tenant upload
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        <div style={{ fontSize: '0.75rem', color: '#64748B', display: 'flex', gap: '0.875rem', marginBottom: '0.75rem' }}>
-          <span>{formatSize(doc.size)}</span>
-          <span>•</span>
+        {(doc.tenant_name || tenantUpload) && (
+          <p className="text-sm" style={{ marginTop: '0.75rem', color: 'rgb(var(--foreground))', overflowWrap: 'anywhere' }}>
+            {tenantUpload ? 'Submitted by ' : 'Tenant '}
+            <strong>{doc.tenant_name || 'tenant'}</strong>
+          </p>
+        )}
+        <div style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
+          <span>{fileSize}</span>
+          <span aria-hidden="true">·</span>
           <span>{formatDate(doc.created_at)}</span>
         </div>
       </div>
 
-      <div
-        style={{
-          borderTop: '1px solid #F1F5F9',
-          paddingTop: '0.625rem',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <a
-          href={`/uploads/${doc.entity_type}/${doc.filename}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn btn-secondary btn-sm"
-          style={{ fontSize: '0.75rem', padding: '0.3rem 0.625rem', gap: '0.25rem' }}
-        >
-          <Download size={13} /> View / Download
-        </a>
+      <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+        <DocumentDownloadButton id={doc.id} name={doc.name} filename={doc.original_filename || doc.filename} className="btn btn-secondary btn-sm" />
         <button
-          onClick={handleDelete}
-          disabled={isDeleting}
+          type="button"
+          onClick={() => setConfirmDelete(true)}
           className="btn btn-secondary btn-sm"
-          style={{ color: '#EF4444', padding: '0.3rem 0.5rem' }}
+          style={{ color: 'rgb(var(--danger-foreground))', minWidth: 44, minHeight: 44 }}
           title="Delete document"
+          aria-label={`Delete ${doc.name}`}
         >
-          <Trash2 size={13} />
+          <Trash2 size={16} aria-hidden="true" />
         </button>
       </div>
-    </div>
+      {confirmDelete && (
+        <ConfirmDialog
+          isOpen
+          onClose={() => { if (!isDeleting) setConfirmDelete(false) }}
+          onConfirm={handleDelete}
+          title="Delete document?"
+          message={`“${doc.name}” will be removed from the document repository.`}
+          confirmLabel="Delete document"
+          isDestructive
+          isLoading={isDeleting}
+        />
+      )}
+    </article>
   )
 }
 
@@ -328,8 +308,8 @@ function OwnerUploadModal({
     try {
       await documentApi.upload(formData)
       onUploaded()
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Failed to upload document')
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to upload document'))
     } finally {
       setIsUploading(false)
     }
@@ -355,16 +335,16 @@ function OwnerUploadModal({
         style={{
           width: '100%',
           maxWidth: '480px',
-          backgroundColor: '#ffffff',
+          backgroundColor: 'rgb(var(--card))',
           borderRadius: '1rem',
           padding: '1.5rem',
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 style={{ fontSize: '1.125rem', fontWeight: 700, margin: '0 0 0.25rem 0', color: '#0F172A' }}>
+        <h2 style={{ fontSize: '1.125rem', fontWeight: 700, margin: '0 0 0.25rem 0', color: 'rgb(var(--foreground))' }}>
           Upload Document
         </h2>
-        <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0 0 1.25rem 0' }}>
+        <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0 0 1.25rem 0' }}>
           Upload lease agreements, KYC papers, property blueprints or expense receipts
         </p>
 

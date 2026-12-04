@@ -22,8 +22,7 @@ import {
   Clock,
   Plus,
   Minus,
-  RefreshCw,
-} from 'lucide-react'
+  RefreshCw, TriangleAlert, Receipt } from 'lucide-react'
 import { rentApi, propertyApi, unitApi, tenantApi } from '../../api/client'
 import { Property, Unit, Tenant } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
@@ -198,7 +197,7 @@ export default function GenerateRentPage() {
       const skipped = res.data.data.skipped
 
       if (created > 0) {
-        success(`🎉 Successfully generated ${created} rent invoice${created > 1 ? 's' : ''}! (${skipped} skipped as already existing)`)
+        success(`Successfully generated ${created} rent invoice${created > 1 ? 's' : ''}! (${skipped} skipped as already existing)`)
       } else {
         info(`All ${skipped} invoices for this billing cycle are already up to date!`)
       }
@@ -233,7 +232,7 @@ export default function GenerateRentPage() {
         notes: personNotes.trim() || undefined,
       })
 
-      success(`🎉 Rent invoice created for ${selectedTenantObj.full_name} (${selectedTenantUnit.unit_number})!`)
+      success(`Rent invoice created for ${selectedTenantObj.full_name} (${selectedTenantUnit.unit_number})!`)
       navigate('/owner/rent')
     } catch (err) {
       const axiosErr = err as AxiosError<{ detail: string }>
@@ -263,7 +262,7 @@ export default function GenerateRentPage() {
 
       const created = res.data.data.created
       const skipped = res.data.data.skipped
-      success(`🎉 Generated ${created} invoice${created > 1 ? 's' : ''} for selected residents!`)
+      success(`Generated ${created} invoice${created > 1 ? 's' : ''} for selected residents!`)
       navigate('/owner/rent')
     } catch (err: any) {
       error(err?.response?.data?.detail || 'Failed to generate invoices for selected units')
@@ -379,8 +378,8 @@ export default function GenerateRentPage() {
             gap: '0.5rem',
             padding: '0.375rem',
             borderRadius: '0.875rem',
-            background: '#F1F5F9',
-            border: '1px solid #E2E8F0',
+            background: 'rgb(var(--secondary))',
+            border: '1px solid rgb(var(--border))',
           }}
         >
           <button
@@ -469,7 +468,7 @@ export default function GenerateRentPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <Calendar size={18} color="#2563EB" />
             <div>
-              <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', display: 'block' }}>
+              <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase', display: 'block' }}>
                 Billing Cycle
               </span>
               <input
@@ -504,7 +503,7 @@ export default function GenerateRentPage() {
               className="btn btn-ghost btn-sm"
               onClick={fetchData}
               title="Refresh invoice state"
-              style={{ border: '1px solid #E2E8F0', padding: '0.35rem 0.5rem' }}
+              style={{ border: '1px solid rgb(var(--border))', padding: '0.35rem 0.5rem' }}
             >
               <RefreshCw size={14} />
             </button>
@@ -521,13 +520,13 @@ export default function GenerateRentPage() {
               className="card"
               style={{
                 padding: '1.25rem',
-                background: '#FFFFFF',
-                border: '1px solid #E2E8F0',
+                background: 'rgb(var(--card))',
+                border: '1px solid rgb(var(--border))',
                 borderRadius: '1rem',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.875rem', paddingBottom: '0.75rem', borderBottom: '1px solid #F1F5F9' }}>
-                <h2 style={{ fontSize: '0.9375rem', fontWeight: 800, margin: 0, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.875rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgb(var(--border))' }}>
+                <h2 style={{ fontSize: '0.9375rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Sparkles size={16} color="#2563EB" /> Batch Estimation Preview
                 </h2>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669', background: '#ECFDF5', padding: '0.2rem 0.5rem', borderRadius: '999px' }}>
@@ -536,21 +535,21 @@ export default function GenerateRentPage() {
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', textAlign: 'center' }}>
-                <div style={{ background: '#F8FAFC', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #F1F5F9' }}>
-                  <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0 0 0.25rem', fontWeight: 600 }}>Base Rent Sum</p>
-                  <p style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+                <div style={{ background: 'rgb(var(--background))', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))' }}>
+                  <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0 0 0.25rem', fontWeight: 600 }}>Base Rent Sum</p>
+                  <p style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
                     {formatCurrency(estimatedBaseRent)}
                   </p>
                 </div>
-                <div style={{ background: '#F8FAFC', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #F1F5F9' }}>
-                  <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0 0 0.25rem', fontWeight: 600 }}>Maintenance</p>
-                  <p style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+                <div style={{ background: 'rgb(var(--background))', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))' }}>
+                  <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0 0 0.25rem', fontWeight: 600 }}>Maintenance</p>
+                  <p style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
                     {formatCurrency(estimatedMaintenance)}
                   </p>
                 </div>
-                <div style={{ background: '#EFF6FF', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #DBEAFE' }}>
+                <div style={{ background: 'rgb(var(--info-light))', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #DBEAFE' }}>
                   <p style={{ fontSize: '0.6875rem', color: '#1E40AF', margin: '0 0 0.25rem', fontWeight: 700 }}>Total Expected</p>
-                  <p style={{ fontSize: '1.0625rem', fontWeight: 900, margin: 0, color: '#1D4ED8' }}>
+                  <p style={{ fontSize: '1.0625rem', fontWeight: 900, margin: 0, color: 'rgb(var(--info-foreground))' }}>
                     {formatCurrency(grandEstimatedTotal)}
                   </p>
                 </div>
@@ -561,7 +560,7 @@ export default function GenerateRentPage() {
             <div className="card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
                 <div>
-                  <label className="input-label" style={{ fontWeight: 700, color: '#0F172A' }}>
+                  <label className="input-label" style={{ fontWeight: 700, color: 'rgb(var(--foreground))' }}>
                     Target Building / Property
                   </label>
                   <select
@@ -569,7 +568,7 @@ export default function GenerateRentPage() {
                     value={selectedPropertyId}
                     onChange={(e) => setSelectedPropertyId(e.target.value)}
                   >
-                    <option value="">🏢 All Buildings ({properties.length} Total)</option>
+                    <option value="">All Buildings ({properties.length} Total)</option>
                     {properties.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name} ({p.occupied_units} Occupied / {p.total_units} Units)
@@ -579,7 +578,7 @@ export default function GenerateRentPage() {
                 </div>
 
                 <div>
-                  <label className="input-label" style={{ fontWeight: 700, color: '#0F172A' }}>
+                  <label className="input-label" style={{ fontWeight: 700, color: 'rgb(var(--foreground))' }}>
                     Payment Due Day of Month
                   </label>
                   <select
@@ -598,7 +597,7 @@ export default function GenerateRentPage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
                 <div>
-                  <label className="input-label" style={{ fontWeight: 700, color: '#0F172A' }}>
+                  <label className="input-label" style={{ fontWeight: 700, color: 'rgb(var(--foreground))' }}>
                     Flat Utility / Electricity Surcharge (₹ / unit)
                   </label>
                   <input
@@ -610,13 +609,13 @@ export default function GenerateRentPage() {
                     value={utilitySurcharge}
                     onChange={(e) => setUtilitySurcharge(e.target.value)}
                   />
-                  <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.25rem 0 0' }}>
+                  <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.25rem 0 0' }}>
                     Added to all generated invoices for water/generator/amenities.
                   </p>
                 </div>
 
                 <div>
-                  <label className="input-label" style={{ fontWeight: 700, color: '#0F172A' }}>
+                  <label className="input-label" style={{ fontWeight: 700, color: 'rgb(var(--foreground))' }}>
                     Resident Notifications
                   </label>
                   <div
@@ -642,7 +641,7 @@ export default function GenerateRentPage() {
                       <p style={{ fontSize: '0.8125rem', fontWeight: 700, margin: 0, color: notifyTenants ? '#065F46' : '#334155' }}>
                         Send In-App Rent Due Alerts
                       </p>
-                      <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0 }}>
+                      <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                         Instant notification in resident portal
                       </p>
                     </div>
@@ -651,7 +650,7 @@ export default function GenerateRentPage() {
               </div>
 
               <div>
-                <label className="input-label" style={{ fontWeight: 700, color: '#0F172A' }}>
+                <label className="input-label" style={{ fontWeight: 700, color: 'rgb(var(--foreground))' }}>
                   Invoice Note / Memo (Optional)
                 </label>
                 <input
@@ -666,9 +665,9 @@ export default function GenerateRentPage() {
               <div
                 style={{
                   padding: '0.875rem',
-                  backgroundColor: '#F8FAFC',
+                  backgroundColor: 'rgb(var(--background))',
                   borderRadius: '0.75rem',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid rgb(var(--border))',
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '0.625rem',
@@ -718,10 +717,10 @@ export default function GenerateRentPage() {
             {/* Step 1: Resident Selector */}
             <div className="card" style={{ padding: '1.25rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <label style={{ fontSize: '0.8125rem', fontWeight: 800, color: '#0F172A', textTransform: 'uppercase', margin: 0 }}>
+                <label style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'rgb(var(--foreground))', textTransform: 'uppercase', margin: 0 }}>
                   1. Select Resident / Tenant
                 </label>
-                <span style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                <span style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                   {occupiedTenants.length} Assigned Tenants
                 </span>
               </div>
@@ -779,7 +778,7 @@ export default function GenerateRentPage() {
                           </span>
                         )}
                       </div>
-                      <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: '#64748B' }}>
+                      <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                         Flat: <strong>{t.unit_number || 'N/A'}</strong> ({t.property_name || 'Building'})
                       </p>
                       <p style={{ margin: '0.15rem 0 0', fontSize: '0.6875rem', color: '#059669', fontWeight: 700 }}>
@@ -794,18 +793,18 @@ export default function GenerateRentPage() {
             {/* Step 2: Itemized Cost Breakdown Builder */}
             {selectedTenantObj && (
               <div className="card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F1F5F9', paddingBottom: '0.75rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.75rem' }}>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0F172A' }}>
+                    <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'rgb(var(--foreground))' }}>
                       2. Custom Invoice Breakdown for {selectedTenantObj.full_name}
                     </h3>
-                    <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: '#64748B' }}>
+                    <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                       Unit: {selectedTenantUnit?.unit_number} • Building: {selectedTenantProperty?.name || selectedTenantObj.property_name}
                     </p>
                   </div>
                   {isSelectedTenantAlreadyInvoiced && (
                     <span style={{ fontSize: '0.75rem', background: '#FEF3C7', color: '#92400E', padding: '0.2rem 0.5rem', borderRadius: '0.375rem', fontWeight: 700 }}>
-                      ⚠️ Invoice already exists for this cycle
+                      <TriangleAlert className="inline-icon" size={16} aria-hidden="true" />Invoice already exists for this cycle
                     </span>
                   )}
                 </div>
@@ -844,9 +843,9 @@ export default function GenerateRentPage() {
                       <button
                         type="button"
                         onClick={() => setShowMeterCalc(!showMeterCalc)}
-                        style={{ background: 'none', border: 'none', color: '#2563EB', fontSize: '0.6875rem', fontWeight: 700, cursor: 'pointer' }}
+                        style={{ background: 'none', border: 'none', color: 'rgb(var(--info-foreground))', fontSize: '0.6875rem', fontWeight: 700, cursor: 'pointer' }}
                       >
-                        {showMeterCalc ? 'Hide Meter' : '⚡ Meter Calc'}
+                        {showMeterCalc ? 'Hide Meter' : 'Meter Calc'}
                       </button>
                     </div>
                     <input
@@ -974,15 +973,15 @@ export default function GenerateRentPage() {
                   style={{
                     padding: '1rem 1.25rem',
                     borderRadius: '0.75rem',
-                    background: '#F8FAFC',
-                    border: '1px solid #E2E8F0',
+                    background: 'rgb(var(--background))',
+                    border: '1px solid rgb(var(--border))',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <span style={{ fontSize: '0.8125rem', fontWeight: 800, color: '#0F172A' }}>
-                      🧾 Real-Time Invoice Summary
+                    <span style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'rgb(var(--foreground))' }}>
+                      <Receipt className="inline-icon" size={17} aria-hidden="true" />Invoice summary
                     </span>
-                    <span style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                    <span style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                       Due: {personDueDate}
                     </span>
                   </div>
@@ -1022,10 +1021,10 @@ export default function GenerateRentPage() {
                         justifyContent: 'space-between',
                         paddingTop: '0.5rem',
                         marginTop: '0.25rem',
-                        borderTop: '1px solid #E2E8F0',
+                        borderTop: '1px solid rgb(var(--border))',
                         fontSize: '1rem',
                         fontWeight: 900,
-                        color: '#1D4ED8',
+                        color: 'rgb(var(--info-foreground))',
                       }}
                     >
                       <span>TOTAL PAYABLE:</span>
@@ -1074,10 +1073,10 @@ export default function GenerateRentPage() {
             <div className="card" style={{ padding: '1.25rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 800, color: '#0F172A' }}>
+                  <h3 style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 800, color: 'rgb(var(--foreground))' }}>
                     Multi-Select Resident Checklist
                   </h3>
-                  <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: '#64748B' }}>
+                  <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                     Pick specific units to generate rent for ({selectedUnitIds.length} of {relevantUnits.length} selected)
                   </p>
                 </div>
@@ -1161,10 +1160,10 @@ export default function GenerateRentPage() {
                           style={{ width: 18, height: 18, accentColor: '#2563EB', cursor: 'pointer' }}
                         />
                         <div>
-                          <p style={{ margin: 0, fontWeight: 800, fontSize: '0.875rem', color: '#0F172A' }}>
+                          <p style={{ margin: 0, fontWeight: 800, fontSize: '0.875rem', color: 'rgb(var(--foreground))' }}>
                             Flat {u.unit_number} — {tenant?.full_name || 'Assigned Resident'}
                           </p>
-                          <p style={{ margin: '0.1rem 0 0', fontSize: '0.6875rem', color: '#64748B' }}>
+                          <p style={{ margin: '0.1rem 0 0', fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))' }}>
                             {u.property_name || 'Property'} • Rent: {formatCurrency(u.monthly_rent || 0)} + Maint: {formatCurrency(u.maintenance_charge || 0)}
                           </p>
                         </div>
@@ -1176,7 +1175,7 @@ export default function GenerateRentPage() {
                             BILLED
                           </span>
                         ) : (
-                          <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#1D4ED8', background: '#DBEAFE', padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
+                          <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--info-foreground))', background: '#DBEAFE', padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
                             READY
                           </span>
                         )}
@@ -1187,7 +1186,7 @@ export default function GenerateRentPage() {
               </div>
 
               {/* Action Button for Checklist */}
-              <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #F1F5F9' }}>
+              <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid rgb(var(--border))' }}>
                 <button
                   type="button"
                   className="btn btn-primary btn-full btn-lg"

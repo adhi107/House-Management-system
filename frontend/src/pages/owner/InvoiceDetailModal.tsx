@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { RentInvoice, Payment } from '../../types'
 import { rentApi } from '../../api/client'
+import { DocumentDownloadButton } from '../../components/documents/DocumentDownloadButton'
 import { formatCurrency, formatDate, StatusBadge, Modal } from '../../components/ui'
 import { useToast } from '../../contexts/ToastContext'
 import { generateRentReceiptPDF } from '../../utils/pdfReceipt'
@@ -63,6 +64,9 @@ export default function InvoiceDetailModal({
   const isUnderReview = invoice.status === 'under_review' || invoice.payment_claimed
   const isPaid = invoice.status === 'paid'
   const isOverdue = invoice.status === 'overdue'
+  const proofUrl = invoice.claimed_payment?.proof_url ?? ''
+  const privateProofId = /^\/api\/v1\/documents\/([a-f0-9]{24})\/download$/i.exec(proofUrl)?.[1]
+  const isLegacyProof = /^(https?:\/\/|\/uploads\/|data:(image\/(jpeg|jpg|png)|application\/pdf);base64,)/i.test(proofUrl)
 
   const handleApproveClaim = async () => {
     setIsVerifying(true)
@@ -175,21 +179,21 @@ export default function InvoiceDetailModal({
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-              <span style={{ fontSize: '0.6875rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748B' }}>
+              <span style={{ fontSize: '0.6875rem', fontWeight: 800, textTransform: 'uppercase', color: 'rgb(var(--muted-foreground))' }}>
                 {new Date(invoice.billing_month + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })} Cycle
               </span>
               <StatusBadge status={invoice.status} />
             </div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: '#0F172A' }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: 'rgb(var(--foreground))' }}>
               {invoice.tenant_name || 'Resident'}
             </h3>
-            <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+            <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
               Flat {invoice.unit_number} • {invoice.property_name || 'Property'}
             </p>
           </div>
 
           <div style={{ textAlign: 'right' }}>
-            <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Total Due</p>
+            <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Total Due</p>
             <p style={{ fontSize: '1.375rem', fontWeight: 900, margin: 0, color: isPaid ? '#059669' : '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
               {formatCurrency(invoice.total_amount)}
             </p>
@@ -217,67 +221,50 @@ export default function InvoiceDetailModal({
               </h4>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.625rem', fontSize: '0.8125rem', marginBottom: '0.875rem', background: '#FFFFFF', padding: '0.75rem', borderRadius: '0.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.625rem', fontSize: '0.8125rem', marginBottom: '0.875rem', background: 'rgb(var(--card))', padding: '0.75rem', borderRadius: '0.5rem' }}>
               <div>
-                <span style={{ color: '#64748B', fontSize: '0.75rem' }}>Claimed Amount:</span>
+                <span style={{ color: 'rgb(var(--muted-foreground))', fontSize: '0.75rem' }}>Claimed Amount:</span>
                 <p style={{ fontWeight: 800, fontSize: '1.0625rem', color: '#059669', margin: 0 }}>
                   {formatCurrency(invoice.claimed_payment.amount || invoice.pending_amount)}
                 </p>
               </div>
               <div>
-                <span style={{ color: '#64748B', fontSize: '0.75rem' }}>Payment Mode:</span>
-                <p style={{ fontWeight: 700, margin: 0, textTransform: 'uppercase', color: '#0F172A' }}>
+                <span style={{ color: 'rgb(var(--muted-foreground))', fontSize: '0.75rem' }}>Payment Mode:</span>
+                <p style={{ fontWeight: 700, margin: 0, textTransform: 'uppercase', color: 'rgb(var(--foreground))' }}>
                   {invoice.claimed_payment.payment_method}
                 </p>
               </div>
               <div>
-                <span style={{ color: '#64748B', fontSize: '0.75rem' }}>Transaction / UTR Ref:</span>
+                <span style={{ color: 'rgb(var(--muted-foreground))', fontSize: '0.75rem' }}>Transaction / UTR Ref:</span>
                 <p style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1E40AF', margin: 0 }}>
                   {invoice.claimed_payment.transaction_reference || 'Not provided'}
                 </p>
               </div>
               <div>
-                <span style={{ color: '#64748B', fontSize: '0.75rem' }}>Payment Date:</span>
-                <p style={{ fontWeight: 600, color: '#0F172A', margin: 0 }}>
+                <span style={{ color: 'rgb(var(--muted-foreground))', fontSize: '0.75rem' }}>Payment Date:</span>
+                <p style={{ fontWeight: 600, color: 'rgb(var(--foreground))', margin: 0 }}>
                   {formatDate(invoice.claimed_payment.payment_date)}
                 </p>
               </div>
               {invoice.claimed_payment.notes && (
                 <div style={{ gridColumn: '1 / -1' }}>
-                  <span style={{ color: '#64748B', fontSize: '0.75rem' }}>Tenant Notes:</span>
+                  <span style={{ color: 'rgb(var(--muted-foreground))', fontSize: '0.75rem' }}>Tenant Notes:</span>
                   <p style={{ margin: 0, color: '#334155', fontStyle: 'italic' }}>"{invoice.claimed_payment.notes}"</p>
                 </div>
               )}
-              {invoice.claimed_payment.proof_url && (
+              {(privateProofId || isLegacyProof) && (
                 <div style={{ gridColumn: '1 / -1', marginTop: '0.25rem', paddingTop: '0.5rem', borderTop: '1px dashed #CBD5E1' }}>
-                  <span style={{ color: '#64748B', fontSize: '0.75rem', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
+                  <span style={{ color: 'rgb(var(--muted-foreground))', fontSize: '0.75rem', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
                     Attached Payment Proof / Screenshot:
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <a
-                      href={
-                        invoice.claimed_payment.proof_url.startsWith('http') || invoice.claimed_payment.proof_url.startsWith('data:')
-                          ? invoice.claimed_payment.proof_url
-                          : `http://localhost:8000${invoice.claimed_payment.proof_url}`
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.375rem',
-                        padding: '0.4rem 0.75rem',
-                        background: '#EFF6FF',
-                        color: '#1D4ED8',
-                        borderRadius: '0.5rem',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        textDecoration: 'none',
-                        border: '1px solid #BFDBFE',
-                      }}
-                    >
-                      <Eye size={14} /> View Full Screenshot / Receipt ↗
-                    </a>
+                    {privateProofId ? (
+                       <DocumentDownloadButton id={privateProofId} name="Payment proof" />
+                     ) : (
+                       <a href={proofUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
+                         <Eye size={14} aria-hidden="true" /> View payment proof
+                       </a>
+                     )}
                   </div>
                 </div>
               )}
@@ -306,7 +293,7 @@ export default function InvoiceDetailModal({
                 </button>
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: '#FFFFFF', padding: '0.75rem', borderRadius: '0.5rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'rgb(var(--card))', padding: '0.75rem', borderRadius: '0.5rem' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#DC2626' }}>
                   Reason for Rejection:
                 </label>
@@ -338,40 +325,40 @@ export default function InvoiceDetailModal({
         {/* Itemized Charges Breakdown */}
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <h4 style={{ fontWeight: 800, fontSize: '0.875rem', color: '#0F172A', margin: 0 }}>
+            <h4 style={{ fontWeight: 800, fontSize: '0.875rem', color: 'rgb(var(--foreground))', margin: 0 }}>
               Line-Item Fee Breakdown
             </h4>
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              style={{ fontSize: '0.75rem', color: '#2563EB', padding: '0.125rem 0.375rem', height: 24 }}
+              style={{ fontSize: '0.75rem', color: 'rgb(var(--info-foreground))', padding: '0.125rem 0.375rem', height: 24 }}
               onClick={openEditModal}
             >
               <Edit3 size={12} /> Edit Charges
             </button>
           </div>
 
-          <div style={{ background: '#F8FAFC', borderRadius: '0.5rem', border: '1px solid #E2E8F0', padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.375rem', fontSize: '0.8125rem' }}>
+          <div style={{ background: 'rgb(var(--background))', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))', padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.375rem', fontSize: '0.8125rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#64748B' }}>Monthly Unit Rent:</span>
-              <strong style={{ color: '#0F172A' }}>{formatCurrency(invoice.rent_amount)}</strong>
+              <span style={{ color: 'rgb(var(--muted-foreground))' }}>Monthly Unit Rent:</span>
+              <strong style={{ color: 'rgb(var(--foreground))' }}>{formatCurrency(invoice.rent_amount)}</strong>
             </div>
             {invoice.maintenance_amount > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748B' }}>Maintenance & Amenities:</span>
-                <strong style={{ color: '#0F172A' }}>+{formatCurrency(invoice.maintenance_amount)}</strong>
+                <span style={{ color: 'rgb(var(--muted-foreground))' }}>Maintenance & Amenities:</span>
+                <strong style={{ color: 'rgb(var(--foreground))' }}>+{formatCurrency(invoice.maintenance_amount)}</strong>
               </div>
             )}
             {invoice.utility_amount > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748B' }}>Utility / Electricity Surcharge:</span>
-                <strong style={{ color: '#0F172A' }}>+{formatCurrency(invoice.utility_amount)}</strong>
+                <span style={{ color: 'rgb(var(--muted-foreground))' }}>Utility / Electricity Surcharge:</span>
+                <strong style={{ color: 'rgb(var(--foreground))' }}>+{formatCurrency(invoice.utility_amount)}</strong>
               </div>
             )}
             {invoice.other_charges > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748B' }}>Other Charges:</span>
-                <strong style={{ color: '#0F172A' }}>+{formatCurrency(invoice.other_charges)}</strong>
+                <span style={{ color: 'rgb(var(--muted-foreground))' }}>Other Charges:</span>
+                <strong style={{ color: 'rgb(var(--foreground))' }}>+{formatCurrency(invoice.other_charges)}</strong>
               </div>
             )}
             {invoice.discount > 0 && (
@@ -381,9 +368,9 @@ export default function InvoiceDetailModal({
               </div>
             )}
 
-            <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '0.375rem', marginTop: '0.25rem', display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}>
-              <span style={{ color: '#0F172A' }}>Total Invoice Amount:</span>
-              <span style={{ color: '#0F172A', fontSize: '0.9375rem' }}>{formatCurrency(invoice.total_amount)}</span>
+            <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '0.375rem', marginTop: '0.25rem', display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}>
+              <span style={{ color: 'rgb(var(--foreground))' }}>Total Invoice Amount:</span>
+              <span style={{ color: 'rgb(var(--foreground))', fontSize: '0.9375rem' }}>{formatCurrency(invoice.total_amount)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem' }}>
               <span style={{ color: '#059669' }}>Total Paid:</span>
@@ -397,10 +384,10 @@ export default function InvoiceDetailModal({
         </div>
 
         {/* Tenant Contact & Actions */}
-        <div style={{ background: '#F8FAFC', padding: '0.75rem 1rem', borderRadius: '0.5rem', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ background: 'rgb(var(--background))', padding: '0.75rem 1rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <p style={{ fontSize: '0.75rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Tenant Contact</p>
-            <p style={{ fontSize: '0.875rem', fontWeight: 700, margin: '0.1rem 0 0', color: '#0F172A' }}>
+            <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Tenant Contact</p>
+            <p style={{ fontSize: '0.875rem', fontWeight: 700, margin: '0.1rem 0 0', color: 'rgb(var(--foreground))' }}>
               {invoice.tenant_phone || 'No phone recorded'}
             </p>
           </div>
@@ -442,7 +429,7 @@ export default function InvoiceDetailModal({
         {/* Recorded Payments History */}
         {invoice.payments && invoice.payments.length > 0 && (
           <div>
-            <h4 style={{ fontWeight: 800, fontSize: '0.875rem', color: '#0F172A', margin: '0 0 0.5rem' }}>
+            <h4 style={{ fontWeight: 800, fontSize: '0.875rem', color: 'rgb(var(--foreground))', margin: '0 0 0.5rem' }}>
               Recorded Transactions ({invoice.payments.length})
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -454,16 +441,16 @@ export default function InvoiceDetailModal({
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     padding: '0.625rem 0.75rem',
-                    background: '#FFFFFF',
-                    border: '1px solid #E2E8F0',
+                    background: 'rgb(var(--card))',
+                    border: '1px solid rgb(var(--border))',
                     borderRadius: '0.5rem',
                   }}
                 >
                   <div>
-                    <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#2563EB', background: '#EFF6FF', padding: '0.1rem 0.35rem', borderRadius: 4 }}>
+                    <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--info-foreground))', background: 'rgb(var(--info-light))', padding: '0.1rem 0.35rem', borderRadius: 4 }}>
                       {p.receipt_number}
                     </span>
-                    <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.2rem 0 0' }}>
+                    <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.2rem 0 0' }}>
                       Paid on {formatDate(p.payment_date)} • {p.payment_method?.toUpperCase()}
                     </p>
                   </div>
@@ -482,7 +469,7 @@ export default function InvoiceDetailModal({
                         property_name: invoice.property_name,
                         billing_month: invoice.billing_month,
                       })}
-                      style={{ padding: '0.2rem 0.4rem', height: 26, fontSize: '0.75rem', color: '#2563EB' }}
+                      style={{ padding: '0.2rem 0.4rem', height: 26, fontSize: '0.75rem', color: 'rgb(var(--info-foreground))' }}
                       title="Download PDF Receipt"
                     >
                       <Download size={14} /> PDF
@@ -495,7 +482,7 @@ export default function InvoiceDetailModal({
         )}
 
         {/* Bottom Actions */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #F1F5F9', paddingTop: '1rem', marginTop: '0.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgb(var(--border))', paddingTop: '1rem', marginTop: '0.5rem' }}>
           <div>
             {invoice.paid_amount === 0 && (
               <button

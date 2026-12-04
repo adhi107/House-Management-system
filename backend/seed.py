@@ -12,9 +12,11 @@ import asyncio
 from motor.motor_asyncio import AsyncIOMotorClient
 from datetime import datetime, timezone, timedelta
 from bson import ObjectId
+import argparse
 import os
+import secrets
 from dotenv import load_dotenv
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 
 load_dotenv()
 
@@ -24,6 +26,60 @@ MONGODB_DATABASE = os.getenv("MONGODB_DATABASE", "propertyhub")
 
 def utcnow():
     return datetime.now(timezone.utc)
+
+
+DEMO_PASSWORD = "12345"
+DEMO_ACCOUNTS = {
+    "superadmin": ("super_admin", "Platform Administrator"),
+    "owner": ("owner", "Vikramaditya Rao"),
+    "owner2": ("owner", "Deepak Mehta"),
+    "tenant": ("tenant", "Rajeev Adithya"),
+    "tenant2": ("tenant", "Siddharth Verma"),
+}
+
+
+async def update_existing_demo_logins():
+    client = AsyncIOMotorClient(MONGODB_URL)
+    try:
+        users = client[MONGODB_DATABASE].users
+        updated = 0
+        for username, (role, full_name) in DEMO_ACCOUNTS.items():
+            account = await users.find_one({
+                "email": f"{username}@propertyhub.dev",
+                "role": role,
+                "full_name": full_name,
+            })
+            if not account or account.get("is_active") is False:
+                continue
+
+            password_hash = account.get("hashed_password") or account.get("password_hash")
+            if not password_hash:
+                continue
+            if verify_password(DEMO_PASSWORD, password_hash):
+                if account.get("username") != username:
+                    result = await users.update_one(
+                        {"_id": account["_id"], "password_version": account.get("password_version")},
+                        {"$set": {"username": username}},
+                    )
+                    updated += result.modified_count
+                continue
+            if verify_password("ChangeMe123!", password_hash):
+                result = await users.update_one(
+                    {"_id": account["_id"], "password_version": account.get("password_version")},
+                    {
+                        "$set": {
+                            "username": username,
+                            "hashed_password": hash_password(DEMO_PASSWORD),
+                            "password_version": secrets.token_hex(16),
+                            "updated_at": utcnow(),
+                        },
+                        "$unset": {"refresh_token": ""},
+                    },
+                )
+                updated += result.modified_count
+        print(f"Updated {updated} existing demo accounts.")
+    finally:
+        client.close()
 
 
 async def seed():
@@ -54,7 +110,8 @@ async def seed():
         {
             "_id": super_admin_id,
             "email": "superadmin@propertyhub.dev",
-            "hashed_password": hash_password("ChangeMe123!"),
+            "username": "superadmin",
+            "hashed_password": hash_password(DEMO_PASSWORD),
             "full_name": "Platform Administrator",
             "phone": "+91 99999 00000",
             "role": "super_admin",
@@ -66,7 +123,8 @@ async def seed():
         {
             "_id": owner_a_id,
             "email": "owner@propertyhub.dev",
-            "hashed_password": hash_password("ChangeMe123!"),
+            "username": "owner",
+            "hashed_password": hash_password(DEMO_PASSWORD),
             "full_name": "Vikramaditya Rao",
             "phone": "+91 98490 12345",
             "role": "owner",
@@ -78,7 +136,8 @@ async def seed():
         {
             "_id": owner_b_id,
             "email": "owner2@propertyhub.dev",
-            "hashed_password": hash_password("ChangeMe123!"),
+            "username": "owner2",
+            "hashed_password": hash_password(DEMO_PASSWORD),
             "full_name": "Deepak Mehta",
             "phone": "+91 98220 54321",
             "role": "owner",
@@ -90,7 +149,8 @@ async def seed():
         {
             "_id": tenant_a_user_id,
             "email": "tenant@propertyhub.dev",
-            "hashed_password": hash_password("ChangeMe123!"),
+            "username": "tenant",
+            "hashed_password": hash_password(DEMO_PASSWORD),
             "full_name": "Rajeev Adithya",
             "phone": "+91 98765 43210",
             "role": "tenant",
@@ -102,7 +162,8 @@ async def seed():
         {
             "_id": tenant_b_user_id,
             "email": "tenant2@propertyhub.dev",
-            "hashed_password": hash_password("ChangeMe123!"),
+            "username": "tenant2",
+            "hashed_password": hash_password(DEMO_PASSWORD),
             "full_name": "Siddharth Verma",
             "phone": "+91 97654 32109",
             "role": "tenant",
@@ -493,13 +554,16 @@ async def seed():
     print("\n[SUCCESS] Multi-Tenant SaaS Database Seed Completed!")
     print("---------------------------------------------------------")
     print("DEMO CREDENTIALS:")
-    print("Super Admin : superadmin@propertyhub.dev / ChangeMe123!")
-    print("Owner A (Apex) : owner@propertyhub.dev      / ChangeMe123!")
-    print("Tenant A       : tenant@propertyhub.dev     / ChangeMe123!")
-    print("Owner B (Blue) : owner2@propertyhub.dev     / ChangeMe123!")
-    print("Tenant B       : tenant2@propertyhub.dev    / ChangeMe123!")
-    print("---------------------------------------------------------\n")
+    for username, (role, _) in DEMO_ACCOUNTS.items():
+        print(f"{role}: {username} / {DEMO_PASSWORD}")
+    print("---------------------------------------------------------")
+    client.close()
 
 
 if __name__ == "__main__":
-    asyncio.run(seed())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--demo-logins-only", action="store_true", help="Update existing demo accounts without reseeding")
+    args = parser.parse_args()
+    if os.getenv("APP_ENV", "development").lower() not in {"development", "test"}:
+        parser.error("Demo accounts are only available in development and test environments")
+    asyncio.run(update_existing_demo_logins() if args.demo_logins_only else seed())

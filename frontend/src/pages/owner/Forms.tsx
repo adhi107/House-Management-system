@@ -29,13 +29,14 @@ import {
   AlertCircle,
   HelpCircle,
   Wifi,
-  Shield,
-} from 'lucide-react'
-import { propertyApi, unitApi, tenantApi } from '../../api/client'
+  Shield, Store, BedDouble, Building, MoveVertical, Video, CarFront, Sun, Dumbbell, PlugZap, CreditCard, BarChart3, Wrench, Folder, Megaphone, TrendingUp, Bell, Settings, UserRound } from 'lucide-react'
+import { getApiErrorMessage, propertyApi, unitApi, tenantApi } from '../../api/client'
 import { useToast } from '../../contexts/ToastContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
+import { LogoUpload } from '../../components/branding/LogoUpload'
+import { isValidTemporaryPassword, TemporaryPasswordField, TenantCredentialsDialog, type TenantCredentials } from '../../components/tenants/TenantPortalDialogs'
 import { AxiosError } from 'axios'
 
 // ================================================
@@ -43,11 +44,11 @@ import { AxiosError } from 'axios'
 // ================================================
 
 const PROPERTY_TYPES = [
-  { id: 'apartment', label: 'Apartment Complex', icon: '🏢', desc: 'Multi-unit residential flats' },
-  { id: 'villa', label: 'Independent Villa', icon: '🏡', desc: 'Standalone luxury home / bungalow' },
-  { id: 'commercial', label: 'Commercial Plaza', icon: '🏬', desc: 'Office spaces & retail shops' },
-  { id: 'pg', label: 'PG & Co-Living', icon: '🛏️', desc: 'Shared rooms & student hostel' },
-  { id: 'gated', label: 'Gated Society', icon: '🏛️', desc: 'Private community towers' },
+  { id: 'apartment', label: 'Apartment Complex', icon: <Building2 size={18} aria-hidden="true" />, desc: 'Multi-unit residential flats' },
+  { id: 'villa', label: 'Independent Villa', icon: <Home size={18} aria-hidden="true" />, desc: 'Standalone luxury home / bungalow' },
+  { id: 'commercial', label: 'Commercial Plaza', icon: <Store size={18} aria-hidden="true" />, desc: 'Office spaces & retail shops' },
+  { id: 'pg', label: 'PG & Co-Living', icon: <BedDouble size={18} aria-hidden="true" />, desc: 'Shared rooms & student hostel' },
+  { id: 'gated', label: 'Gated Society', icon: <Building size={18} aria-hidden="true" />, desc: 'Private community towers' },
 ]
 
 const POPULAR_CITIES = [
@@ -60,16 +61,16 @@ const POPULAR_CITIES = [
 ]
 
 const AMENITIES_LIST = [
-  { id: 'lift', label: 'Passenger Lift', icon: '🛗' },
-  { id: 'water', label: '24/7 Water Supply', icon: '💧' },
-  { id: 'cctv', label: '24/7 CCTV Security', icon: '📹' },
-  { id: 'backup', label: 'DG Power Backup', icon: '⚡' },
-  { id: 'parking', label: 'Covered Parking', icon: '🚗' },
-  { id: 'security', label: 'Security Guard', icon: '👮' },
-  { id: 'wifi', label: 'Fiber Internet Ready', icon: '📶' },
-  { id: 'solar', label: 'Solar Water Heater', icon: '☀️' },
-  { id: 'gym', label: 'Gym & Fitness', icon: '🏋️' },
-  { id: 'ev', label: 'EV Charging Point', icon: '🔌' },
+  { id: 'lift', label: 'Passenger Lift', icon: <MoveVertical size={18} aria-hidden="true" /> },
+  { id: 'water', label: '24/7 Water Supply', icon: <Droplets size={18} aria-hidden="true" /> },
+  { id: 'cctv', label: '24/7 CCTV Security', icon: <Video size={18} aria-hidden="true" /> },
+  { id: 'backup', label: 'DG Power Backup', icon: <Zap size={18} aria-hidden="true" /> },
+  { id: 'parking', label: 'Covered Parking', icon: <CarFront size={18} aria-hidden="true" /> },
+  { id: 'security', label: 'Security Guard', icon: <ShieldCheck size={18} aria-hidden="true" /> },
+  { id: 'wifi', label: 'Fiber Internet Ready', icon: <Wifi size={18} aria-hidden="true" /> },
+  { id: 'solar', label: 'Solar Water Heater', icon: <Sun size={18} aria-hidden="true" /> },
+  { id: 'gym', label: 'Gym & Fitness', icon: <Dumbbell size={18} aria-hidden="true" /> },
+  { id: 'ev', label: 'EV Charging Point', icon: <PlugZap size={18} aria-hidden="true" /> },
 ]
 
 const OCCUPATION_PRESETS = [
@@ -91,6 +92,7 @@ export function AddPropertyPage() {
   const { success, error } = useToast()
   const [isLoading, setIsLoading] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
+  const [logo, setLogo] = useState<string | null>(null)
 
   // Form State
   const [form, setForm] = useState({
@@ -114,6 +116,8 @@ export function AddPropertyPage() {
 
   // Unit Auto Generation Wizard
   const [autoGenUnits, setAutoGenUnits] = useState(true)
+  const [includeGroundFloor, setIncludeGroundFloor] = useState(false)
+  const firstFloor = includeGroundFloor ? 0 : 1
   const [unitsPerFloor, setUnitsPerFloor] = useState(2)
   const [defaultUnitType, setDefaultUnitType] = useState('2BHK')
   const [defaultRent, setDefaultRent] = useState('18000')
@@ -159,6 +163,7 @@ export function AddPropertyPage() {
         pincode: form.pincode.trim(),
         total_floors: form.total_floors,
         description: fullDesc || undefined,
+        logo_image: logo,
       })
 
       const newPropertyId = res.data.data.id
@@ -167,9 +172,9 @@ export function AddPropertyPage() {
       if (autoGenUnits && unitsPerFloor > 0) {
         setProgressMsg(`Generating ${form.total_floors * unitsPerFloor} units across ${form.total_floors} floors...`)
         const unitPromises = []
-        for (let fl = 1; fl <= form.total_floors; fl++) {
+        for (let fl = firstFloor; fl < firstFloor + form.total_floors; fl++) {
           for (let u = 1; u <= unitsPerFloor; u++) {
-            const unitNumber = `${fl}${u < 10 ? '0' + u : u}`
+            const unitNumber = `${fl === 0 ? 'G' : fl}${String(u).padStart(2, '0')}`
             unitPromises.push(
               unitApi.create({
                 property_id: newPropertyId,
@@ -188,8 +193,8 @@ export function AddPropertyPage() {
 
       success(
         autoGenUnits
-          ? `🎉 Property "${form.name}" & ${form.total_floors * unitsPerFloor} units created successfully!`
-          : `🎉 Property "${form.name}" added successfully!`
+          ? `Property "${form.name}" & ${form.total_floors * unitsPerFloor} units created successfully!`
+          : `Property "${form.name}" added successfully!`
       )
       navigate(`/owner/properties/${newPropertyId}`)
     } catch (err) {
@@ -219,7 +224,7 @@ export function AddPropertyPage() {
         {/* Hero Banner */}
         <div
           style={{
-            background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+            background: 'linear-gradient(135deg, #14243a 0%, #27415c 100%)',
             borderRadius: '1.125rem',
             padding: '1.5rem',
             color: '#FFFFFF',
@@ -284,6 +289,8 @@ export function AddPropertyPage() {
           </div>
         </div>
 
+        <LogoUpload label="Building logo (optional)" value={logo} onChange={setLogo} />
+
         {/* Section 1: Property Type */}
         <div className="card" style={{ padding: '1.25rem', marginBottom: '1.25rem' }}>
           <label
@@ -291,7 +298,7 @@ export function AddPropertyPage() {
               display: 'block',
               fontSize: '0.8125rem',
               fontWeight: 800,
-              color: '#0F172A',
+              color: 'rgb(var(--foreground))',
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
               marginBottom: '0.75rem',
@@ -350,7 +357,7 @@ export function AddPropertyPage() {
               display: 'block',
               fontSize: '0.8125rem',
               fontWeight: 800,
-              color: '#0F172A',
+              color: 'rgb(var(--foreground))',
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
               marginBottom: '0.875rem',
@@ -385,7 +392,7 @@ export function AddPropertyPage() {
 
           {/* Quick Name Suffix Suggestions */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', flexWrap: 'wrap', marginTop: '-0.25rem', marginBottom: '1rem' }}>
-            <span style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 600 }}>Suggestions:</span>
+            <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', fontWeight: 600 }}>Suggestions:</span>
             {['Residency', 'Heights', 'Apartments', 'Enclave', 'Towers', 'Plaza', 'Villas'].map((suf) => (
               <button
                 key={suf}
@@ -399,8 +406,8 @@ export function AddPropertyPage() {
                   padding: '0.2rem 0.5rem',
                   fontSize: '0.6875rem',
                   borderRadius: '999px',
-                  background: '#F1F5F9',
-                  border: '1px solid #E2E8F0',
+                  background: 'rgb(var(--secondary))',
+                  border: '1px solid rgb(var(--border))',
                   color: '#475569',
                   cursor: 'pointer',
                   fontWeight: 600,
@@ -436,7 +443,7 @@ export function AddPropertyPage() {
 
           {/* Quick Metro City Pills */}
           <div style={{ marginBottom: '0.875rem' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B', display: 'block', marginBottom: '0.375rem' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', display: 'block', marginBottom: '0.375rem' }}>
               Quick Select Metro City:
             </span>
             <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
@@ -507,7 +514,7 @@ export function AddPropertyPage() {
               display: 'block',
               fontSize: '0.8125rem',
               fontWeight: 800,
-              color: '#0F172A',
+              color: 'rgb(var(--foreground))',
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
               marginBottom: '0.875rem',
@@ -523,16 +530,16 @@ export function AddPropertyPage() {
               justifyContent: 'space-between',
               padding: '1rem',
               borderRadius: '0.75rem',
-              background: '#F8FAFC',
-              border: '1px solid #E2E8F0',
+              background: 'rgb(var(--background))',
+              border: '1px solid rgb(var(--border))',
               marginBottom: '1rem',
             }}
           >
             <div>
-              <p style={{ margin: 0, fontWeight: 700, fontSize: '0.9375rem', color: '#0F172A' }}>
+              <p style={{ margin: 0, fontWeight: 700, fontSize: '0.9375rem', color: 'rgb(var(--foreground))' }}>
                 Total Number of Floors
               </p>
-              <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: '#64748B' }}>
+              <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                 From Ground Floor (G) to Top Floor
               </p>
             </div>
@@ -544,20 +551,20 @@ export function AddPropertyPage() {
                   width: 36,
                   height: 36,
                   borderRadius: '50%',
-                  background: '#FFFFFF',
-                  border: '1px solid #CBD5E1',
+                  background: 'rgb(var(--card))',
+                  border: '1px solid rgb(var(--border))',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
                   fontSize: '1.125rem',
                   fontWeight: 800,
-                  color: '#0F172A',
+                  color: 'rgb(var(--foreground))',
                 }}
               >
                 <Minus size={16} />
               </button>
-              <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#2563EB', minWidth: 28, textAlign: 'center' }}>
+              <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'rgb(var(--info-foreground))', minWidth: 28, textAlign: 'center' }}>
                 {form.total_floors}
               </span>
               <button
@@ -567,15 +574,15 @@ export function AddPropertyPage() {
                   width: 36,
                   height: 36,
                   borderRadius: '50%',
-                  background: '#FFFFFF',
-                  border: '1px solid #CBD5E1',
+                  background: 'rgb(var(--card))',
+                  border: '1px solid rgb(var(--border))',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
                   fontSize: '1.125rem',
                   fontWeight: 800,
-                  color: '#0F172A',
+                  color: 'rgb(var(--foreground))',
                 }}
               >
                 <Plus size={16} />
@@ -626,7 +633,7 @@ export function AddPropertyPage() {
               style={{
                 fontSize: '0.8125rem',
                 fontWeight: 800,
-                color: '#0F172A',
+                color: 'rgb(var(--foreground))',
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
                 margin: 0,
@@ -646,7 +653,7 @@ export function AddPropertyPage() {
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#2563EB',
+                color: 'rgb(var(--info-foreground))',
                 fontSize: '0.75rem',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -737,11 +744,11 @@ export function AddPropertyPage() {
                 <Sparkles size={20} />
               </div>
               <div>
-                <p style={{ margin: 0, fontWeight: 800, fontSize: '0.9375rem', color: '#0F172A' }}>
+                <p style={{ margin: 0, fontWeight: 800, fontSize: '0.9375rem', color: 'rgb(var(--foreground))' }}>
                   Fast Unit Auto-Generator
                 </p>
-                <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: '#64748B' }}>
-                  Automatically generate {totalUnitsCalculated} units across all {form.total_floors} floors (101, 102, 201...)
+                <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
+                  Automatically generate {totalUnitsCalculated} units across all {form.total_floors} floors {includeGroundFloor ? '(G01, G02, 101…)' : '(101, 102, 201…)'}
                 </p>
               </div>
             </div>
@@ -759,12 +766,16 @@ export function AddPropertyPage() {
             <div
               style={{
                 paddingTop: '1rem',
-                borderTop: '1px solid #E2E8F0',
+                borderTop: '1px solid rgb(var(--border))',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '1rem',
               }}
             >
+              <label className="flex items-center gap-2 font-semibold">
+                <input type="checkbox" checked={includeGroundFloor} onChange={event => setIncludeGroundFloor(event.target.checked)} />
+                Start at ground floor (0)
+              </label>
               {/* Units per floor */}
               <div>
                 <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '0.375rem' }}>
@@ -863,19 +874,19 @@ export function AddPropertyPage() {
                 style={{
                   padding: '0.75rem 1rem',
                   borderRadius: '0.5rem',
-                  background: '#EFF6FF',
+                  background: 'rgb(var(--info-light))',
                   border: '1px solid #BFDBFE',
                   fontSize: '0.75rem',
                   color: '#1E40AF',
                 }}
               >
-                <span style={{ fontWeight: 800 }}>⚡ Units to be generated ({totalUnitsCalculated} Total):</span>
+                <span style={{ fontWeight: 800 }}>Units to be generated ({totalUnitsCalculated} Total):</span>
                 <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap', marginTop: '0.375rem' }}>
                   {Array.from({ length: form.total_floors }).map((_, fIdx) => {
-                    const fl = fIdx + 1
+                    const fl = fIdx + firstFloor
                     return Array.from({ length: unitsPerFloor }).map((_, uIdx) => {
                       const u = uIdx + 1
-                      const num = `${fl}${u < 10 ? '0' + u : u}`
+                      const num = `${fl === 0 ? 'G' : fl}${String(u).padStart(2, '0')}`
                       return (
                         <span
                           key={num}
@@ -944,13 +955,13 @@ export function AddTenantPage() {
   const navigate = useNavigate()
   const { success, error } = useToast()
   const [isLoading, setIsLoading] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
+  const [loginDetails, setLoginDetails] = useState<(TenantCredentials & { tenantId: string }) | null>(null)
 
   const [form, setForm] = useState({
     full_name: '',
     phone: '',
     email: '',
-    occupation: 'Software Engineer',
+    occupation: '',
     permanent_address: '',
     emergency_contact_name: '',
     emergency_contact_phone: '',
@@ -958,7 +969,7 @@ export function AddTenantPage() {
     id_number: '',
     notes: '',
     create_portal_access: true,
-    portal_password: 'Pass@' + Math.floor(1000 + Math.random() * 9000),
+    portal_password: '',
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -969,8 +980,9 @@ export function AddTenantPage() {
     if (!form.phone.trim() || form.phone.replace(/\D/g, '').length < 10) {
       e.phone = 'Valid 10-digit mobile number required'
     }
-    if (form.create_portal_access && (!form.portal_password || form.portal_password.length < 6)) {
-      e.portal_password = 'Password must be at least 6 characters'
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Enter a valid email address'
+    if (form.create_portal_access && !isValidTemporaryPassword(form.portal_password)) {
+      e.portal_password = 'Use at least 8 characters and at most 72 UTF-8 bytes'
     }
     setErrors(e)
     return Object.keys(e).length === 0
@@ -995,11 +1007,16 @@ export function AddTenantPage() {
         portal_password: form.create_portal_access ? form.portal_password : undefined,
       })
 
-      success(`🎉 Tenant "${form.full_name}" registered successfully!`)
-      navigate(`/owner/tenants/${res.data.data.id}`)
+      const { id, portal_login_id, portal_link_key } = res.data.data
+      success('Tenant registered')
+      if (portal_login_id) {
+        setLoginDetails({ tenantId: id, loginId: portal_login_id, password: form.portal_password, linkKey: portal_link_key })
+        setForm(current => ({ ...current, portal_password: '' }))
+      } else {
+        navigate(`/owner/tenants/${id}`)
+      }
     } catch (err) {
-      const axiosErr = err as AxiosError<{ detail: string }>
-      error(axiosErr.response?.data?.detail || 'Failed to register tenant')
+      error(getApiErrorMessage(err, 'Failed to register tenant'))
     } finally {
       setIsLoading(false)
     }
@@ -1008,11 +1025,6 @@ export function AddTenantPage() {
   const set = (k: string, v: any) => {
     setForm((p) => ({ ...p, [k]: v }))
     setErrors((p) => ({ ...p, [k]: '' }))
-  }
-
-  const generateRandomPassword = () => {
-    const rand = Math.floor(100000 + Math.random() * 900000)
-    set('portal_password', `Tenant@${rand}`)
   }
 
   return (
@@ -1085,7 +1097,7 @@ export function AddTenantPage() {
               display: 'block',
               fontSize: '0.8125rem',
               fontWeight: 800,
-              color: '#0F172A',
+              color: 'rgb(var(--foreground))',
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
               marginBottom: '0.875rem',
@@ -1144,7 +1156,7 @@ export function AddTenantPage() {
               </div>
             </FormField>
 
-            <FormField label="Email Address (optional)" id="tenant-email">
+            <FormField label="Email address (optional)" id="tenant-email" error={errors.email}>
               <div style={{ position: 'relative' }}>
                 <Mail
                   size={18}
@@ -1214,7 +1226,7 @@ export function AddTenantPage() {
               display: 'block',
               fontSize: '0.8125rem',
               fontWeight: 800,
-              color: '#0F172A',
+              color: 'rgb(var(--foreground))',
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
               marginBottom: '0.875rem',
@@ -1341,17 +1353,18 @@ export function AddTenantPage() {
                 <Key size={20} />
               </div>
               <div>
-                <p style={{ margin: 0, fontWeight: 800, fontSize: '0.9375rem', color: '#0F172A' }}>
-                  Resident Mobile App & Portal Access
+                <p style={{ margin: 0, fontWeight: 800, fontSize: '0.9375rem', color: 'rgb(var(--foreground))' }}>
+                  Tenant portal access
                 </p>
                 <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: '#475569' }}>
-                  Enables resident to login with phone number to view rent receipts, agreements & raise tickets.
+                  Create a sign-in ID and temporary password for the tenant.
                 </p>
               </div>
             </div>
             <label style={{ display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}>
               <input
                 type="checkbox"
+                aria-label="Enable tenant portal access"
                 checked={form.create_portal_access}
                 onChange={(e) => set('create_portal_access', e.target.checked)}
                 style={{ width: 22, height: 22, accentColor: '#10B981', cursor: 'pointer' }}
@@ -1360,84 +1373,17 @@ export function AddTenantPage() {
           </div>
 
           {form.create_portal_access && (
-            <div
-              style={{
-                paddingTop: '1rem',
-                borderTop: '1px solid #DCFCE7',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.75rem',
-              }}
-            >
-              <FormField
-                label="Set Initial Portal Login Password *"
+            <div className="account-form">
+              <TemporaryPasswordField
                 id="portal-pwd"
+                value={form.portal_password}
+                onChange={value => set('portal_password', value)}
                 error={errors.portal_password}
-              >
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <div style={{ position: 'relative', flex: 1 }}>
-                    <Lock
-                      size={18}
-                      style={{
-                        position: 'absolute',
-                        left: 12,
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        color: '#94A3B8',
-                      }}
-                    />
-                    <input
-                      id="portal-pwd"
-                      type={showPassword ? 'text' : 'password'}
-                      className={`input ${errors.portal_password ? 'input-error' : ''}`}
-                      style={{ paddingLeft: '2.5rem', paddingRight: '2.5rem', height: 44, fontWeight: 700 }}
-                      placeholder="Minimum 6 characters"
-                      value={form.portal_password}
-                      onChange={(e) => set('portal_password', e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      style={{
-                        position: 'absolute',
-                        right: 12,
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        background: 'none',
-                        border: 'none',
-                        color: '#64748B',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={generateRandomPassword}
-                    className="btn btn-secondary"
-                    style={{ height: 44, padding: '0 1rem', fontSize: '0.8125rem', whiteSpace: 'nowrap' }}
-                  >
-                    🎲 Auto Generate
-                  </button>
-                </div>
-              </FormField>
-
-              <div
-                style={{
-                  padding: '0.75rem 1rem',
-                  borderRadius: '0.5rem',
-                  background: '#DCFCE7',
-                  border: '1px solid #BBF7D0',
-                  fontSize: '0.75rem',
-                  color: '#166534',
-                }}
-              >
-                <span style={{ fontWeight: 800 }}>🔑 Login Credentials Summary:</span>
-                <p style={{ margin: '0.25rem 0 0' }}>
-                  Login Phone: <strong>{form.phone || '[Enter phone above]'}</strong> | Initial Password: <strong>{form.portal_password}</strong>
-                </p>
-              </div>
+              />
+              <p className="account-note">
+                {form.email.trim() ? 'The tenant will sign in with their email address.' : 'The tenant can sign in with their phone number, including the country code if entered.'}
+                {' '}You can copy the sign-in ID and temporary password after saving.
+              </p>
             </div>
           )}
         </div>
@@ -1458,11 +1404,11 @@ export function AddTenantPage() {
         </div>
 
         {/* Action Button */}
-        <div style={{ position: 'sticky', bottom: '1rem', zIndex: 10 }}>
+        <div>
           <button
             type="button"
             className="btn btn-primary btn-full btn-lg"
-            disabled={isLoading}
+            disabled={isLoading || !!loginDetails}
             onClick={handleSubmit}
             style={{
               height: 52,
@@ -1492,6 +1438,11 @@ export function AddTenantPage() {
           </button>
         </div>
       </div>
+      {loginDetails && (
+        <TenantCredentialsDialog credentials={loginDetails} onClose={() => {
+          navigate(`/owner/tenants/${loginDetails.tenantId}`)
+        }} />
+      )}
     </MobilePage>
   )
 }
@@ -1508,28 +1459,28 @@ export function OwnerMorePage() {
     {
       title: 'Financial & Leasing',
       items: [
-        { label: 'Payment Records & Ledgers', icon: '💳', to: '/owner/payments', desc: 'Track UPI, cash, & online rent collections' },
-        { label: 'Rental Agreements & e-Signs', icon: '📄', to: '/owner/agreements', desc: 'View digital lease terms & validity' },
-        { label: 'Operational Expenses', icon: '📊', to: '/owner/expenses', desc: 'Log repairs, electricity & contractor bills' },
-        { label: 'Generate Monthly Rent', icon: '⚡', to: '/owner/rent/generate', desc: 'Batch invoice generator for all occupied flats' },
+        { label: 'Payment Records & Ledgers', icon: <CreditCard size={18} aria-hidden="true" />, to: '/owner/payments', desc: 'Track UPI, cash, & online rent collections' },
+        { label: 'Rental Agreements & e-Signs', icon: <FileText size={18} aria-hidden="true" />, to: '/owner/agreements', desc: 'View digital lease terms & validity' },
+        { label: 'Operational Expenses', icon: <BarChart3 size={18} aria-hidden="true" />, to: '/owner/expenses', desc: 'Log repairs, electricity & contractor bills' },
+        { label: 'Generate Monthly Rent', icon: <Zap size={18} aria-hidden="true" />, to: '/owner/rent/generate', desc: 'Batch invoice generator for all occupied flats' },
       ],
     },
     {
       title: 'Operations & Communication',
       items: [
-        { label: 'Email & Mail SMTP Gateway', icon: '✉️', to: '/owner/smtp', desc: 'Configure custom relay & email residents' },
-        { label: 'Building Maintenance Requests', icon: '🔧', to: '/owner/maintenance', desc: 'Review active tickets & assign technicians' },
-        { label: 'Property & Tenant Documents', icon: '📁', to: '/owner/documents', desc: 'Store title deeds, tax receipts & ID proofs' },
-        { label: 'Notice & Announcements', icon: '📢', to: '/owner/announcements', desc: 'Broadcast circulars to all residents' },
+        { label: 'Email & Mail SMTP Gateway', icon: <Mail size={18} aria-hidden="true" />, to: '/owner/smtp', desc: 'Configure custom relay & email residents' },
+        { label: 'Building Maintenance Requests', icon: <Wrench size={18} aria-hidden="true" />, to: '/owner/maintenance', desc: 'Review active tickets & assign technicians' },
+        { label: 'Property & Tenant Documents', icon: <Folder size={18} aria-hidden="true" />, to: '/owner/documents', desc: 'Store title deeds, tax receipts & ID proofs' },
+        { label: 'Notice & Announcements', icon: <Megaphone size={18} aria-hidden="true" />, to: '/owner/announcements', desc: 'Broadcast circulars to all residents' },
       ],
     },
     {
       title: 'Analytics & Account',
       items: [
-        { label: 'Reports & Revenue Analytics', icon: '📈', to: '/owner/reports', desc: 'Export monthly profit/loss & occupancy' },
-        { label: 'Notifications Center', icon: '🔔', to: '/owner/notifications', desc: 'System alerts & payment receipts' },
-        { label: 'Organization Settings', icon: '⚙️', to: '/owner/settings', desc: 'Business profile, branding & policies' },
-        { label: 'My Owner Profile', icon: '👤', to: '/owner/profile', desc: 'Account credentials & contact info' },
+        { label: 'Reports & Revenue Analytics', icon: <TrendingUp size={18} aria-hidden="true" />, to: '/owner/reports', desc: 'Export monthly profit/loss & occupancy' },
+        { label: 'Notifications Center', icon: <Bell size={18} aria-hidden="true" />, to: '/owner/notifications', desc: 'System alerts & payment receipts' },
+        { label: 'Organization Settings', icon: <Settings size={18} aria-hidden="true" />, to: '/owner/settings', desc: 'Business profile, branding & policies' },
+        { label: 'My Owner Profile', icon: <UserRound size={18} aria-hidden="true" />, to: '/owner/profile', desc: 'Account credentials & contact info' },
       ],
     },
   ]
@@ -1543,7 +1494,7 @@ export function OwnerMorePage() {
           style={{
             padding: '1.25rem',
             marginBottom: '1.25rem',
-            background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+            background: 'linear-gradient(135deg, #14243a 0%, #27415c 100%)',
             color: '#FFFFFF',
             borderRadius: '1rem',
             boxShadow: '0 8px 24px -4px rgba(15, 23, 42, 0.3)',
@@ -1601,7 +1552,7 @@ export function OwnerMorePage() {
               style={{
                 fontWeight: 800,
                 fontSize: '0.6875rem',
-                color: '#64748B',
+                color: 'rgb(var(--muted-foreground))',
                 textTransform: 'uppercase',
                 letterSpacing: '0.06em',
                 marginBottom: '0.5rem',
@@ -1636,7 +1587,7 @@ export function OwnerMorePage() {
                       width: 36,
                       height: 36,
                       borderRadius: '0.625rem',
-                      background: '#F1F5F9',
+                      background: 'rgb(var(--secondary))',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1647,10 +1598,10 @@ export function OwnerMorePage() {
                     {item.icon}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ margin: 0, fontWeight: 700, fontSize: '0.875rem', color: '#0F172A' }}>
+                    <p style={{ margin: 0, fontWeight: 700, fontSize: '0.875rem', color: 'rgb(var(--foreground))' }}>
                       {item.label}
                     </p>
-                    <p style={{ margin: '0.1rem 0 0', fontSize: '0.6875rem', color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <p style={{ margin: '0.1rem 0 0', fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {item.desc}
                     </p>
                   </div>

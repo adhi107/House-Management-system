@@ -1,3 +1,4 @@
+import { House } from 'lucide-react'
 import React, { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
@@ -59,7 +60,7 @@ function NotFoundPage() {
     : '/owner/dashboard'
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem', textAlign: 'center', background: 'rgb(var(--background))' }}>
-      <p style={{ fontSize: '4rem', margin: '0 0 1rem' }}>🏠</p>
+      <House size={56} className="mb-4 text-blue-700" aria-hidden="true" />
       <h1 style={{ fontWeight: 800, fontSize: '1.5rem', margin: '0 0 0.5rem' }}>Page not found</h1>
       <p className="text-muted" style={{ marginBottom: '1.5rem' }}>The page you're looking for doesn't exist.</p>
       <a href={nav} className="btn btn-primary">Go Home</a>

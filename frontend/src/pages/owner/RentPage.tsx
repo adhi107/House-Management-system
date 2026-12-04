@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Plus,
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { rentApi, propertyApi } from '../../api/client'
 import { RentInvoice, RentSummary, Property } from '../../types'
+import { BuildingFilter } from '../../components/properties/BuildingFilter'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
 import {
@@ -39,7 +40,7 @@ import { useToast } from '../../contexts/ToastContext'
 
 const TABS = [
   { key: '', label: 'All Invoices' },
-  { key: 'under_review', label: '⏳ Verification Queue' },
+  { key: 'under_review', label: 'Verification Queue' },
   { key: 'pending', label: 'Pending' },
   { key: 'overdue', label: 'Overdue' },
   { key: 'paid', label: 'Paid' },
@@ -54,7 +55,9 @@ export default function RentPage() {
   const now = new Date()
   const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 
-  const [billingMonth, setBillingMonth] = useState(searchParams.get('month') || currentMonthStr)
+  const queryMonth = searchParams.get('month')
+  const [billingMonth, setBillingMonth] = useState(queryMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(queryMonth) ? queryMonth : currentMonthStr)
+  const monthLabel = new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(billingMonth + '-01T00:00:00Z'))
   const [invoices, setInvoices] = useState<RentInvoice[]>([])
   const [properties, setProperties] = useState<Property[]>([])
   const [selectedPropertyId, setSelectedPropertyId] = useState(searchParams.get('property_id') || '')
@@ -63,6 +66,8 @@ export default function RentPage() {
   const [hasError, setHasError] = useState(false)
   const [activeTab, setActiveTab] = useState(searchParams.get('status') || '')
   const [searchTerm, setSearchTerm] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const latestRequest = useRef(0)
   const [payInvoice, setPayInvoice] = useState<RentInvoice | null>(null)
   const [detailInvoice, setDetailInvoice] = useState<RentInvoice | null>(null)
   const [isSendingReminders, setIsSendingReminders] = useState(false)
@@ -75,6 +80,7 @@ export default function RentPage() {
   }
 
   const load = async (status = activeTab, month = billingMonth, propId = selectedPropertyId) => {
+    const request = ++latestRequest.current
     setIsLoading(true)
     setHasError(false)
     try {
@@ -82,15 +88,16 @@ export default function RentPage() {
         status: status || undefined,
         billing_month: month || undefined,
         property_id: propId || undefined,
-        search: searchTerm || undefined,
+        search: searchQuery || undefined,
         per_page: 100,
       })
+      if (request !== latestRequest.current) return
       setInvoices(res.data.data || [])
       setSummary(res.data.summary || null)
     } catch {
-      setHasError(true)
+      if (request === latestRequest.current) setHasError(true)
     } finally {
-      setIsLoading(false)
+      if (request === latestRequest.current) setIsLoading(false)
     }
   }
 
@@ -99,8 +106,13 @@ export default function RentPage() {
   }, [])
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setSearchQuery(searchTerm.trim()), 240)
+    return () => window.clearTimeout(timer)
+  }, [searchTerm])
+
+  useEffect(() => {
     load(activeTab, billingMonth, selectedPropertyId)
-  }, [activeTab, billingMonth, selectedPropertyId, searchTerm])
+  }, [activeTab, billingMonth, selectedPropertyId, searchQuery])
 
   const handlePaymentSuccess = () => {
     setPayInvoice(null)
@@ -196,10 +208,10 @@ export default function RentPage() {
       {/* Desktop Header Row */}
       <div className="hidden-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 900, margin: 0, color: '#0F172A', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 900, margin: 0, color: 'rgb(var(--foreground))', letterSpacing: '-0.02em' }}>
             Rent Manager & Invoices
           </h1>
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
             Generate monthly billings, review tenant payment claims, track dues, and manage collections
           </p>
         </div>
@@ -223,93 +235,58 @@ export default function RentPage() {
           <button
             className="btn btn-primary btn-sm"
             onClick={() => navigate('/owner/rent/generate')}
-            style={{ gap: '0.375rem', backgroundColor: '#2563EB', borderColor: '#2563EB', fontWeight: 700 }}
+            style={{ gap: '0.375rem', backgroundColor: 'rgb(var(--primary))', borderColor: 'rgb(var(--primary))', fontWeight: 700 }}
           >
             <Plus size={15} /> Generate Monthly Rent
           </button>
         </div>
       </div>
 
-      {/* FILTER & DATE CONTROLS BAR */}
-      <div
-        className="card"
-        style={{
-          padding: '1rem 1.25rem',
-          marginBottom: '1.25rem',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          background: '#FFFFFF',
-        }}
-      >
-        {/* Month Selector with Prev/Next */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            style={{ padding: '0.35rem 0.5rem', height: 36 }}
-            onClick={() => changeMonthOffset(-1)}
-            title="Previous Month"
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <input
-            type="month"
-            className="input"
-            style={{ height: 36, width: 170, fontSize: '0.875rem', fontWeight: 700 }}
-            value={billingMonth}
-            onChange={(e) => setBillingMonth(e.target.value)}
-          />
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            style={{ padding: '0.35rem 0.5rem', height: 36 }}
-            onClick={() => changeMonthOffset(1)}
-            title="Next Month"
-          >
-            <ChevronRight size={16} />
-          </button>
-          {billingMonth !== currentMonthStr && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              style={{ fontSize: '0.75rem', color: '#2563EB' }}
-              onClick={() => setBillingMonth(currentMonthStr)}
-            >
-              Current
+      <section className="card rent-filters" aria-label="Invoice filters">
+        <div className="rent-filter-field">
+          <div className="rent-filter-heading">
+            <label htmlFor="rent-billing-month" className="input-label">Billing month</label>
+            {billingMonth !== currentMonthStr && (
+              <button type="button" className="rent-current-month" onClick={() => setBillingMonth(currentMonthStr)}>This month</button>
+            )}
+          </div>
+          <div className="rent-month-control">
+            <button type="button" className="btn btn-secondary" onClick={() => changeMonthOffset(-1)} aria-label="Previous month">
+              <ChevronLeft size={18} aria-hidden="true" />
             </button>
-          )}
+            <div className="rent-month-input">
+              <span aria-hidden="true">{monthLabel}</span>
+              <Calendar size={17} aria-hidden="true" />
+              <input id="rent-billing-month" type="month" value={billingMonth} onChange={event => {
+                if (event.target.value) setBillingMonth(event.target.value)
+              }} onClick={event => {
+                event.currentTarget.showPicker?.()
+              }} />
+            </div>
+            <button type="button" className="btn btn-secondary" onClick={() => changeMonthOffset(1)} aria-label="Next month">
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-
-        {/* Building Filter & Search Input */}
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', flex: 1, minWidth: 260, justifyContent: 'flex-end' }}>
-          <select
-            className="input"
-            style={{ height: 36, width: 'auto', minWidth: 160, fontSize: '0.8125rem' }}
-            value={selectedPropertyId}
-            onChange={(e) => setSelectedPropertyId(e.target.value)}
-          >
-            <option value="">🏢 All Buildings</option>
-            {properties.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-
-          <div style={{ position: 'relative', minWidth: 200, flex: 1, maxWidth: 320 }}>
-            <Search size={15} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+        <div className="rent-filter-field">
+          <label className="input-label" htmlFor="rent-building">Building</label>
+          <BuildingFilter id="rent-building" value={selectedPropertyId} onChange={setSelectedPropertyId} properties={properties} />
+        </div>
+        <div className="rent-filter-field">
+          <label className="input-label" htmlFor="rent-search">Search invoices</label>
+          <div className="rent-search">
+            <Search size={17} aria-hidden="true" />
             <input
+              id="rent-search"
               type="search"
               className="input"
-              style={{ height: 36, paddingLeft: 32, fontSize: '0.8125rem' }}
-              placeholder="Search tenant, flat #, invoice..."
+              placeholder="Tenant, flat, or invoice"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={event => setSearchTerm(event.target.value)}
             />
           </div>
         </div>
-      </div>
+      </section>
 
       {/* CLICKABLE FINANCIAL KPI SUMMARY */}
       {summary && (
@@ -318,7 +295,7 @@ export default function RentPage() {
           style={{
             padding: '1.25rem',
             marginBottom: '1.25rem',
-            background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+            background: 'linear-gradient(135deg, #14243a 0%, #27415c 100%)',
             color: '#FFFFFF',
             borderRadius: '1rem',
             boxShadow: '0 8px 24px -4px rgba(15, 23, 42, 0.2)',
@@ -352,7 +329,7 @@ export default function RentPage() {
 
           {/* KPI Grid (Clickable Tiles) */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.625rem' }}>
-            
+
             <div
               onClick={() => setActiveTab('')}
               className="card-hover"
@@ -379,7 +356,7 @@ export default function RentPage() {
                 border: activeTab === 'paid' ? '1px solid #34D399' : '1px solid transparent',
               }}
             >
-              <p style={{ fontSize: '0.6875rem', color: '#A7F3D0', margin: '0 0 0.2rem', fontWeight: 600 }}>Collected ✓</p>
+              <p style={{ fontSize: '0.6875rem', color: '#A7F3D0', margin: '0 0 0.2rem', fontWeight: 600 }}>Collected</p>
               <p style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: '#34D399' }}>{formatCurrency(summary.collected)}</p>
             </div>
 
@@ -409,7 +386,7 @@ export default function RentPage() {
                 border: activeTab === 'overdue' ? '1px solid #F87171' : '1px solid transparent',
               }}
             >
-              <p style={{ fontSize: '0.6875rem', color: '#FECACA', margin: '0 0 0.2rem', fontWeight: 600 }}>Overdue ⚠️</p>
+              <p style={{ fontSize: '0.6875rem', color: '#FECACA', margin: '0 0 0.2rem', fontWeight: 600 }}>Overdue</p>
               <p style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: '#F87171' }}>{formatCurrency(summary.overdue)}</p>
             </div>
 
@@ -428,7 +405,7 @@ export default function RentPage() {
                 }}
               >
                 <p style={{ fontSize: '0.6875rem', color: '#FEF08A', margin: '0 0 0.2rem', fontWeight: 700 }}>
-                  ⏳ {summary.under_review_count} Claims To Verify
+                  {summary.under_review_count} Claims To Verify
                 </p>
                 <p style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: '#FEF08A' }}>
                   {formatCurrency(summary.under_review || 0)}
@@ -487,7 +464,7 @@ export default function RentPage() {
               searchTerm
                 ? `No invoices matched "${searchTerm}"`
                 : activeTab === 'under_review'
-                ? 'All tenant payment claims have been reviewed! 🎉'
+                ? 'All tenant payment claims have been reviewed!'
                 : activeTab
                 ? `No ${activeTab} invoices for this billing cycle.`
                 : 'Generate monthly rent invoices to get started.'
@@ -518,22 +495,6 @@ export default function RentPage() {
       </div>
 
       {/* Bottom Floating Generate CTA for Mobile */}
-      <div className="mobile-only" style={{ position: 'fixed', bottom: 'calc(var(--bottom-nav-height) + 1rem + var(--safe-bottom))', right: '1rem', zIndex: 50 }}>
-        <button
-          className="btn btn-primary"
-          onClick={() => navigate('/owner/rent/generate')}
-          style={{
-            borderRadius: 'var(--radius-full)',
-            boxShadow: '0 8px 24px rgba(37, 99, 235, 0.4)',
-            gap: '0.375rem',
-            padding: '0.75rem 1.25rem',
-            fontWeight: 800,
-          }}
-          aria-label="Generate monthly rent"
-        >
-          <Plus size={18} /> Generate Rent
-        </button>
-      </div>
 
       {/* INVOICE DETAIL MODAL */}
       {detailInvoice && (
@@ -590,25 +551,25 @@ function EnhancedInvoiceCard({
         overflow: 'hidden',
         borderLeft: `4px solid ${borderColor}`,
         cursor: 'pointer',
-        background: '#FFFFFF',
+        background: 'rgb(var(--card))',
         transition: 'transform 0.15s ease, box-shadow 0.15s ease',
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.625rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.15rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: '#2563EB', background: '#EFF6FF', padding: '0.1rem 0.35rem', borderRadius: 4 }}>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: 'rgb(var(--info-foreground))', background: 'rgb(var(--info-light))', padding: '0.1rem 0.35rem', borderRadius: 4 }}>
               {invoice.invoice_number}
             </span>
-            <span style={{ fontSize: '0.75rem', color: '#64748B' }}>
+            <span style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
               • {new Date(invoice.billing_month + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}
             </span>
           </div>
 
-          <h3 style={{ fontWeight: 800, fontSize: '1rem', margin: '0 0 0.125rem', color: '#0F172A' }}>
+          <h3 style={{ fontWeight: 800, fontSize: '1rem', margin: '0 0 0.125rem', color: 'rgb(var(--foreground))' }}>
             {invoice.tenant_name || 'Resident'}
           </h3>
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: 0 }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
             Flat {invoice.unit_number} • {invoice.property_name}
           </p>
         </div>
@@ -628,15 +589,15 @@ function EnhancedInvoiceCard({
           justifyContent: 'space-between',
           alignItems: 'center',
           padding: '0.625rem 0.75rem',
-          background: '#F8FAFC',
+          background: 'rgb(var(--background))',
           borderRadius: '0.5rem',
-          border: '1px solid #F1F5F9',
+          border: '1px solid rgb(var(--border))',
           marginTop: '0.5rem',
         }}
       >
         <div>
-          <span style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 600 }}>Total Invoiced</span>
-          <p style={{ fontWeight: 900, fontSize: '1.125rem', margin: 0, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+          <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', fontWeight: 600 }}>Total Invoiced</span>
+          <p style={{ fontWeight: 900, fontSize: '1.125rem', margin: 0, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
             {formatCurrency(invoice.total_amount)}
           </p>
         </div>
@@ -644,7 +605,7 @@ function EnhancedInvoiceCard({
         <div style={{ textAlign: 'right' }}>
           {isPaid ? (
             <span style={{ fontSize: '0.8125rem', color: '#059669', fontWeight: 700 }}>
-              ✓ Fully Cleared
+              Fully Cleared
             </span>
           ) : (
             <div>
@@ -695,10 +656,10 @@ function EnhancedInvoiceCard({
           alignItems: 'center',
           marginTop: '0.75rem',
           paddingTop: '0.625rem',
-          borderTop: '1px solid #F1F5F9',
+          borderTop: '1px solid rgb(var(--border))',
         }}
       >
-        <span style={{ fontSize: '0.75rem', color: '#2563EB', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+        <span style={{ fontSize: '0.75rem', color: 'rgb(var(--info-foreground))', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
           View Invoice Breakdown <ChevronRight size={14} />
         </span>
 

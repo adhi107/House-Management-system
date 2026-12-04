@@ -57,3 +57,9 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+
+# Local document storage
+/uploads/
+/uploads_private/
+/backend/uploads/
+/backend/uploads_private/

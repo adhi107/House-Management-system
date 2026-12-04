@@ -4,7 +4,7 @@ from app.models.enums import UserRole
 
 
 class UserLogin(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=1, max_length=254)
     password: str
 
 
@@ -24,7 +24,7 @@ class UserUpdate(BaseModel):
 
 class ChangePassword(BaseModel):
     current_password: str
-    new_password: str = Field(min_length=8)
+    new_password: str
 
 
 class ForgotPassword(BaseModel):
@@ -44,6 +44,7 @@ class TokenResponse(BaseModel):
     role: str
     full_name: str
     email: str
+    must_change_password: bool = False
 
 
 class RefreshTokenRequest(BaseModel):

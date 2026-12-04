@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from app.database.connection import get_db
 from app.api.dependencies.auth import require_owner
-from app.utils.helpers import utcnow, serialize_doc
+from app.utils.helpers import utcnow
 from app.models.enums import RentStatus, UnitStatus
 from bson import ObjectId
-from datetime import datetime, timezone
+from datetime import datetime, timedelta
 from typing import Optional
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
@@ -40,7 +40,7 @@ async def get_dashboard_summary(
     occupancy_rate = round((occupied_units / total_units * 100) if total_units else 0, 1)
 
     # Current month rent
-    now = datetime.now(timezone.utc)
+    now = utcnow()
     billing_month = now.strftime("%Y-%m")
 
     invoices = await db.rent_invoices.find({
@@ -79,7 +79,6 @@ async def get_dashboard_summary(
         **base_filter, "status": RentStatus.UNDER_REVIEW
     })
 
-    from datetime import timedelta
     expiry_threshold = now + timedelta(days=30)
     expiring_agreements = await db.rental_agreements.count_documents({
         **base_filter,
@@ -147,9 +146,5 @@ async def get_dashboard_summary(
 
 
 def _month_offset(dt: datetime, months_back: int) -> datetime:
-    month = dt.month - months_back
-    year = dt.year
-    while month <= 0:
-        month += 12
-        year -= 1
-    return datetime(year, month, 1)
+    year_offset, month_index = divmod(dt.month - 1 - months_back, 12)
+    return datetime(dt.year + year_offset, month_index + 1, 1)

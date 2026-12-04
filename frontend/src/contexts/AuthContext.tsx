@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
-import { User, UserRole } from '../types'
-import { authApi } from '../api/client'
+import { User } from '../types'
+import { authApi, clearAuth, storeSessionTokens } from '../api/client'
 
 interface AuthContextType {
   user: User | null
@@ -11,6 +11,7 @@ interface AuthContextType {
   isLoading: boolean
   login: (email: string, password: string) => Promise<User>
   logout: () => Promise<void>
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
   updateUser: (user: Partial<User>) => void
 }
 
@@ -25,56 +26,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isOwner = user?.role === 'owner'
   const isTenant = user?.role === 'tenant'
 
-  // Restore session on mount
   useEffect(() => {
-    const restoreSession = async () => {
-      const token = localStorage.getItem('access_token')
-      const storedUser = localStorage.getItem('user')
-      if (!token) {
-        setIsLoading(false)
-        return
-      }
+    let active = true
+
+    async function restoreSession() {
       try {
-        if (storedUser) {
-          setUser(JSON.parse(storedUser))
-        }
+        if (!localStorage.getItem('access_token')) return
         const { data } = await authApi.getMe()
-        const userData: User = data
-        setUser(userData)
-        localStorage.setItem('user', JSON.stringify(userData))
+        if (active) {
+          setUser(data)
+          localStorage.setItem('user', JSON.stringify(data))
+        }
       } catch {
-        localStorage.removeItem('access_token')
-        localStorage.removeItem('refresh_token')
-        localStorage.removeItem('user')
-        setUser(null)
+        if (active) clearAuth()
       } finally {
-        setIsLoading(false)
+        if (active) setIsLoading(false)
       }
     }
-    restoreSession()
+
+    void restoreSession()
+    return () => { active = false }
   }, [])
 
   const login = useCallback(async (email: string, password: string): Promise<User> => {
-    const res = await authApi.login({ email, password })
-    const { access_token, refresh_token } = res.data
-    localStorage.setItem('access_token', access_token)
-    localStorage.setItem('refresh_token', refresh_token)
-
-    const { data: userData } = await authApi.getMe()
-    setUser(userData)
-    localStorage.setItem('user', JSON.stringify(userData))
-    return userData
+    const { data: tokens } = await authApi.login({ email, password })
+    storeSessionTokens(tokens)
+    try {
+      const { data: userData } = await authApi.getMe()
+      setUser(userData)
+      localStorage.setItem('user', JSON.stringify(userData))
+      return userData
+    } catch (error) {
+      clearAuth()
+      throw error
+    }
   }, [])
 
   const logout = useCallback(async () => {
     try {
       await authApi.logout()
     } catch {
-      // Silent fail
+      // Clear the local session even if the server is unreachable.
     } finally {
-      localStorage.removeItem('access_token')
-      localStorage.removeItem('refresh_token')
-      localStorage.removeItem('user')
+      clearAuth()
       setUser(null)
     }
   }, [])
@@ -88,8 +82,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    const { data } = await authApi.changePassword({ current_password: currentPassword, new_password: newPassword })
+    storeSessionTokens(data.data)
+    updateUser({ must_change_password: false })
+  }, [updateUser])
+
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, isSuperAdmin, isOwner, isTenant, isLoading, login, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, isAuthenticated, isSuperAdmin, isOwner, isTenant, isLoading, login, logout, changePassword, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

@@ -32,6 +32,8 @@ async def _create_indexes(database):
     try:
         # Users
         await database.users.create_index("email", unique=True)
+        await database.users.create_index("username", unique=True, sparse=True)
+        await database.users.create_index("portal_link_key", unique=True, sparse=True)
         await database.users.create_index("role")
         await database.users.create_index("organization_id")
 
@@ -52,6 +54,7 @@ async def _create_indexes(database):
         await database.units.create_index("property_id")
 
         # Tenants (Organization Scoped)
+        await database.tenants.create_index("portal_link_key", unique=True, sparse=True)
         await database.tenants.create_index([("organization_id", 1), ("phone", 1)])
         await database.tenants.create_index([("organization_id", 1), ("user_id", 1)])
         await database.tenants.create_index("organization_id")

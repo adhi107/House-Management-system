@@ -10,7 +10,7 @@ from typing import Optional, Dict, Any
 security = HTTPBearer(auto_error=False)
 
 
-async def get_current_user(
+async def get_authenticated_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db=Depends(get_db),
 ) -> dict:
@@ -24,7 +24,7 @@ async def get_current_user(
     token = credentials.credentials
     payload = decode_token(token)
 
-    if not payload:
+    if not payload or payload.get("type") != "access":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
@@ -32,28 +32,27 @@ async def get_current_user(
         )
 
     user_id = payload.get("sub")
-    if not user_id:
+    if not ObjectId.is_valid(user_id):
+        raise HTTPException(status_code=401, detail="Invalid token payload")
+
+    user = await db.users.find_one({"_id": ObjectId(user_id), "is_active": {"$ne": False}})
+    if not user or user.get("password_version") != payload.get("password_version"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token payload",
+            detail="Session expired. Please sign in again.",
             headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    try:
-        user = await db.users.find_one({"_id": ObjectId(user_id), "is_active": True})
-    except Exception:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid user ID")
-
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found or account disabled",
         )
 
     # Convert ObjectId to string for easy access
     user["_id"] = str(user["_id"])
     user["id"] = user["_id"]
     return user
+
+
+async def get_current_user(current_user: dict = Depends(get_authenticated_user)) -> dict:
+    if current_user.get("must_change_password"):
+        raise HTTPException(status_code=403, detail="Change your temporary password to continue")
+    return current_user
 
 
 async def require_super_admin(current_user: dict = Depends(get_current_user)) -> dict:

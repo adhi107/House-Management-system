@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
-  Bell,
   Plus,
   TrendingUp,
   TrendingDown,
@@ -12,10 +11,11 @@ import {
   ChevronRight,
   RefreshCw,
   Sparkles,
+  Zap,
   CreditCard,
   Wrench,
   FilePlus,
-  DollarSign,
+  IndianRupee,
   BarChart3,
   CheckCircle2,
   ArrowUpRight,
@@ -24,15 +24,15 @@ import {
   Megaphone,
   FileText,
   ShieldCheck,
-  Receipt,
+  ReceiptIndianRupee,
   Layers,
   ArrowRight,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { dashboardApi, propertyApi } from '../../api/client'
 import { DashboardSummary, Property } from '../../types'
+import { BuildingFilter } from '../../components/properties/BuildingFilter'
 import { MobilePage } from '../../components/layout/AppShell'
-import { MobileHeader } from '../../components/navigation'
 import { formatCurrency, SkeletonKpi, EmptyState, ErrorState, StatusBadge, ProgressBar } from '../../components/ui'
 import {
   AreaChart,
@@ -51,11 +51,8 @@ export default function OwnerDashboardPage() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [properties, setProperties] = useState<Property[]>([])
   const [selectedProp, setSelectedProp] = useState<string>('')
-  const [unreadNotifs, setUnreadNotifs] = useState<number>(0)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [showPropSelect, setShowPropSelect] = useState(false)
-  const [activeChip, setActiveChip] = useState<'all' | 'rent' | 'units'>('all')
 
   const now = new Date()
 
@@ -63,14 +60,12 @@ export default function OwnerDashboardPage() {
     setIsLoading(true)
     setError(false)
     try {
-      const [sumRes, propRes, notifRes] = await Promise.all([
+      const [sumRes, propRes] = await Promise.all([
         dashboardApi.getSummary(selectedProp || undefined),
         propertyApi.list(),
-        import('../../api/client').then(m => m.notificationApi.list().catch(() => ({ data: { unread_count: 0 } }))),
       ])
       setSummary(sumRes.data.data)
       setProperties(propRes.data.data || [])
-      setUnreadNotifs(notifRes.data?.unread_count || 0)
     } catch {
       setError(true)
     } finally {
@@ -82,60 +77,23 @@ export default function OwnerDashboardPage() {
     load()
   }, [selectedProp])
 
-  const selectedName = selectedProp
-    ? properties.find((p) => p.id === selectedProp)?.name
-    : 'All Buildings'
-
-  const categoryChips = [
-    { label: '🔥 Overview', active: activeChip === 'all', onClick: () => setActiveChip('all') },
-    { label: '🏢 Buildings', active: false, onClick: () => navigate('/owner/properties') },
-    { label: '🚪 Units', active: false, onClick: () => navigate('/owner/units') },
-    { label: '💳 Rent Manager', active: false, onClick: () => navigate('/owner/rent') },
-    { label: '🔧 Maintenance', active: false, onClick: () => navigate('/owner/maintenance') },
-    { label: '📊 BI Reports', active: false, onClick: () => navigate('/owner/reports') },
-  ]
-
   return (
     <MobilePage
       role="owner"
       header={
-        <MobileHeader
-          searchPlaceholder="Search flats, tenants, rent invoices..."
-          chips={categoryChips}
-          rightAction={
-            <button
-              onClick={() => navigate('/owner/notifications')}
-              className="btn btn-ghost btn-icon"
-              style={{ position: 'relative' }}
-              aria-label="Notifications"
-            >
-              <Bell size={20} />
-              {unreadNotifs > 0 && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: 2,
-                    right: 2,
-                    minWidth: 16,
-                    height: 16,
-                    borderRadius: '50%',
-                    background: '#EF4444',
-                    color: 'white',
-                    fontSize: '0.6rem',
-                    fontWeight: 800,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '0 3px',
-                    boxShadow: '0 0 0 2px #FFFFFF',
-                  }}
-                >
-                  {unreadNotifs > 9 ? '9+' : unreadNotifs}
-                </span>
-              )}
-            </button>
-          }
-        />
+        <nav className="mobile-only mobile-shortcuts dashboard-shortcuts" aria-label="Dashboard shortcuts">
+          {[
+            { to: '/owner/units', label: 'Units', icon: Home },
+            { to: '/owner/tenants', label: 'Residents', icon: Users },
+            { to: '/owner/payments', label: 'Payments', icon: CreditCard },
+            { to: '/owner/reports', label: 'Reports', icon: BarChart3 },
+          ].map(({ to, label, icon: Icon }) => (
+            <Link key={to} to={to} className="mobile-shortcut">
+              <Icon size={16} aria-hidden="true" />
+              {label}
+            </Link>
+          ))}
+        </nav>
       }
     >
       {/* Top Header Controls: Building Selector & Organization Breadcrumb */}
@@ -148,84 +106,12 @@ export default function OwnerDashboardPage() {
           width: '100%',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{ position: 'relative' }}>
-            <button
-              onClick={() => setShowPropSelect(!showPropSelect)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.45rem 1rem',
-                borderRadius: '2rem',
-                background: '#0F172A',
-                border: 'none',
-                color: 'white',
-                fontWeight: 700,
-                fontSize: '0.8125rem',
-                cursor: 'pointer',
-                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.15)',
-              }}
-              aria-expanded={showPropSelect}
-            >
-              <Building2 size={15} />
-              <span>{selectedName}</span>
-              <ChevronRight
-                size={14}
-                style={{
-                  transform: showPropSelect ? 'rotate(90deg)' : 'none',
-                  transition: '0.15s',
-                }}
-              />
-            </button>
-
-            {/* Dropdown Menu */}
-            {showPropSelect && (
-              <div
-                className="card animate-fade-in"
-                style={{
-                  position: 'absolute',
-                  top: '120%',
-                  left: 0,
-                  zIndex: 100,
-                  minWidth: 220,
-                  padding: '0.375rem',
-                  borderRadius: '0.75rem',
-                  boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
-                  background: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
-                }}
-              >
-                {[{ id: '', name: 'All Buildings' }, ...properties].map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => {
-                      setSelectedProp(p.id)
-                      setShowPropSelect(false)
-                    }}
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      textAlign: 'left',
-                      padding: '0.5rem 0.75rem',
-                      borderRadius: '0.5rem',
-                      background: selectedProp === p.id ? '#EFF6FF' : 'transparent',
-                      color: selectedProp === p.id ? '#1D4ED8' : '#0F172A',
-                      fontWeight: selectedProp === p.id ? 700 : 500,
-                      fontSize: '0.8125rem',
-                      border: 'none',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-            )}
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <div className="dashboard-building-filter">
+            <BuildingFilter value={selectedProp} properties={properties} onChange={setSelectedProp} />
           </div>
-
-          <span style={{ fontSize: '0.8125rem', color: '#64748B', fontWeight: 600 }}>
-            {summary?.organization_name || user?.organization_name || 'Organization'}
+          <span className="hidden-mobile text-sm font-semibold text-[rgb(var(--muted-foreground))]">
+            {summary?.organization_name || user?.organization_name}
           </span>
         </div>
 
@@ -234,9 +120,9 @@ export default function OwnerDashboardPage() {
           <button
             className="btn btn-secondary btn-sm"
             onClick={() => navigate('/owner/rent/generate')}
-            style={{ gap: '0.25rem', color: '#2563EB', background: '#EFF6FF', borderColor: '#BFDBFE', fontWeight: 600 }}
+            style={{ gap: '0.25rem' }}
           >
-            ⚡ Generate Invoices
+            <Zap size={14} aria-hidden="true" /> Generate Invoices
           </button>
           <button
             className="btn btn-secondary btn-sm"
@@ -271,7 +157,7 @@ export default function OwnerDashboardPage() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
               gap: '1rem',
               alignItems: 'stretch',
             }}
@@ -285,10 +171,12 @@ export default function OwnerDashboardPage() {
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 minHeight: 180,
+                background: 'radial-gradient(ellipse at 100% 0%, rgba(182, 145, 95, 0.24), transparent 52%), linear-gradient(135deg, #14243a, #253951)',
+                color: '#fffaf1',
                 padding: '1.25rem 1.5rem',
                 cursor: 'pointer',
                 borderRadius: '1rem',
-                boxShadow: '0 8px 24px rgba(15, 23, 42, 0.2)',
+                boxShadow: '0 10px 24px rgba(20, 36, 58, 0.16)',
               }}
             >
               <div>
@@ -298,6 +186,8 @@ export default function OwnerDashboardPage() {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     marginBottom: '0.375rem',
+                    gap: '0.375rem 0.5rem',
+                    flexWrap: 'wrap',
                   }}
                 >
                   <span
@@ -316,7 +206,8 @@ export default function OwnerDashboardPage() {
                   </span>
                   <span
                     style={{
-                      background: 'rgba(255, 255, 255, 0.2)',
+                      background: 'rgba(240, 212, 167, 0.12)',
+                      color: '#f0d4a7',
                       padding: '0.2rem 0.5rem',
                       borderRadius: '1rem',
                       fontSize: '0.6875rem',
@@ -329,8 +220,8 @@ export default function OwnerDashboardPage() {
 
                 <h1
                   style={{
-                    fontWeight: 900,
-                    fontSize: '2.125rem',
+                    fontFamily: 'Georgia, serif', fontWeight: 500, lineHeight: 1.08,
+                    fontSize: 'clamp(2rem, 5vw, 2.75rem)',
                     margin: '0 0 0.5rem',
                     letterSpacing: '-0.025em',
                     fontVariantNumeric: 'tabular-nums',
@@ -346,6 +237,8 @@ export default function OwnerDashboardPage() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   fontSize: '0.8125rem',
+                  flexWrap: 'wrap',
+                  gap: '0.25rem 0.5rem',
                   opacity: 0.95,
                   paddingTop: '0.5rem',
                   borderTop: '1px solid rgba(255, 255, 255, 0.15)',
@@ -358,7 +251,7 @@ export default function OwnerDashboardPage() {
             </div>
 
             {/* Right: 4 Sleek KPI Tiles */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', overflowWrap: 'anywhere', gap: '0.75rem' }}>
               {/* Occupancy */}
               <div
                 className="card card-hover"
@@ -370,19 +263,19 @@ export default function OwnerDashboardPage() {
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   borderRadius: '0.75rem',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid rgb(var(--card-border))',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>Occupancy Rate</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))' }}>Occupancy Rate</span>
                   <div style={{ width: 28, height: 28, borderRadius: 8, background: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#059669' }}>
                     <Users size={15} />
                   </div>
                 </div>
-                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: '#0F172A' }}>
+                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: 'rgb(var(--foreground))' }}>
                   {summary.occupancy_rate}%
                 </p>
-                <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0 }}>
+                <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                   {summary.occupied_units} of {summary.total_units} filled
                 </p>
               </div>
@@ -398,16 +291,16 @@ export default function OwnerDashboardPage() {
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   borderRadius: '0.75rem',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid rgb(var(--card-border))',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>OPEX Expenses</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))' }}>OPEX Expenses</span>
                   <div style={{ width: 28, height: 28, borderRadius: 8, background: '#FFF1F2', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#E11D48' }}>
                     <TrendingDown size={15} />
                   </div>
                 </div>
-                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: '#0F172A' }}>
+                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: 'rgb(var(--foreground))' }}>
                   {formatCurrency(summary.total_expenses)}
                 </p>
                 <p style={{ fontSize: '0.6875rem', color: '#059669', margin: 0, fontWeight: 600 }}>
@@ -426,19 +319,19 @@ export default function OwnerDashboardPage() {
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   borderRadius: '0.75rem',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid rgb(var(--card-border))',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>Expected Target</span>
-                  <div style={{ width: 28, height: 28, borderRadius: 8, background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1E3A8A' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))' }}>Expected Target</span>
+                  <div style={{ width: 28, height: 28, borderRadius: 8, background: 'rgb(var(--accent))', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgb(var(--accent-foreground))' }}>
                     <CreditCard size={15} />
                   </div>
                 </div>
-                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: '#0F172A' }}>
+                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: 'rgb(var(--foreground))' }}>
                   {formatCurrency(summary.expected_rent)}
                 </p>
-                <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0 }}>
+                <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                   Monthly Projected Target
                 </p>
               </div>
@@ -454,19 +347,19 @@ export default function OwnerDashboardPage() {
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   borderRadius: '0.75rem',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid rgb(var(--card-border))',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>Repairs Queue</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))' }}>Repairs Queue</span>
                   <div style={{ width: 28, height: 28, borderRadius: 8, background: '#FEF3C7', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#D97706' }}>
                     <Wrench size={15} />
                   </div>
                 </div>
-                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: '#0F172A' }}>
+                <p style={{ fontWeight: 800, fontSize: '1.375rem', margin: '0 0 0.125rem', fontVariantNumeric: 'tabular-nums', color: 'rgb(var(--foreground))' }}>
                   {summary.alerts.open_maintenance}
                 </p>
-                <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0 }}>
+                <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                   Open tickets pending
                 </p>
               </div>
@@ -480,7 +373,7 @@ export default function OwnerDashboardPage() {
                 fontSize: '0.6875rem',
                 fontWeight: 800,
                 textTransform: 'uppercase',
-                color: '#64748B',
+                color: 'rgb(var(--muted-foreground))',
                 letterSpacing: '0.06em',
                 margin: '0 0 0.5rem',
               }}
@@ -490,17 +383,17 @@ export default function OwnerDashboardPage() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))',
                 gap: '0.625rem',
               }}
             >
               {[
-                { label: 'Generate Rent', icon: <DollarSign size={16} color="#059669" />, desc: 'Batch invoice cycle', to: '/owner/rent/generate', bg: '#ECFDF5' },
-                { label: 'Verify Claims', icon: <Clock size={16} color="#D97706" />, desc: 'Tenant payment proofs', to: '/owner/rent?status=under_review', bg: '#FFFBEB' },
-                { label: 'Record Expense', icon: <Receipt size={16} color="#DC2626" />, desc: 'Disburse OPEX bill', to: '/owner/expenses', bg: '#FEF2F2' },
-                { label: 'Add Resident', icon: <Users size={16} color="#2563EB" />, desc: 'New tenant profile', to: '/owner/tenants/new', bg: '#EFF6FF' },
-                { label: 'New Lease', icon: <FileText size={16} color="#7C3AED" />, desc: 'Rental agreement', to: '/owner/agreements', bg: '#F5F3FF' },
-                { label: 'Announcements', icon: <Megaphone size={16} color="#0891B2" />, desc: 'Broadcast to tenants', to: '/owner/announcements', bg: '#ECFEFF' },
+                { label: 'Generate Rent', icon: <IndianRupee size={16} aria-hidden="true" />, desc: 'Batch invoice cycle', to: '/owner/rent/generate' },
+                { label: 'Verify Claims', icon: <Clock size={16} aria-hidden="true" />, desc: 'Tenant payment proofs', to: '/owner/rent?status=under_review' },
+                { label: 'Record Expense', icon: <ReceiptIndianRupee size={16} aria-hidden="true" />, desc: 'Disburse OPEX bill', to: '/owner/expenses' },
+                { label: 'Add Resident', icon: <Users size={16} aria-hidden="true" />, desc: 'New tenant profile', to: '/owner/tenants/new' },
+                { label: 'New Lease', icon: <FileText size={16} aria-hidden="true" />, desc: 'Rental agreement', to: '/owner/agreements' },
+                { label: 'Announcements', icon: <Megaphone size={16} aria-hidden="true" />, desc: 'Broadcast to tenants', to: '/owner/announcements' },
               ].map((act) => (
                 <button
                   key={act.label}
@@ -516,7 +409,7 @@ export default function OwnerDashboardPage() {
                     textAlign: 'left',
                     cursor: 'pointer',
                     borderRadius: '0.625rem',
-                    border: '1px solid #E2E8F0',
+                    border: '1px solid rgb(var(--card-border))',
                   }}
                 >
                   <div
@@ -524,7 +417,8 @@ export default function OwnerDashboardPage() {
                       width: 32,
                       height: 32,
                       borderRadius: '0.5rem',
-                      background: act.bg,
+                      background: 'rgb(var(--accent))',
+                      color: 'rgb(var(--accent-foreground))',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -534,10 +428,10 @@ export default function OwnerDashboardPage() {
                     {act.icon}
                   </div>
                   <div>
-                    <h4 style={{ fontSize: '0.8125rem', fontWeight: 800, margin: '0 0 0.1rem', color: '#0F172A' }}>
+                    <h4 style={{ fontSize: '0.8125rem', fontWeight: 800, margin: '0 0 0.1rem', color: 'rgb(var(--foreground))' }}>
                       {act.label}
                     </h4>
-                    <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0 }}>
+                    <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                       {act.desc}
                     </p>
                   </div>
@@ -551,9 +445,9 @@ export default function OwnerDashboardPage() {
             <div
               className="card card-hover"
               onClick={() => navigate('/owner/reports')}
-              style={{ padding: '1.25rem', width: '100%', cursor: 'pointer', borderRadius: '0.875rem', border: '1px solid #E2E8F0' }}
+              style={{ padding: '1.25rem', width: '100%', cursor: 'pointer', borderRadius: '0.875rem', border: '1px solid rgb(var(--card-border))' }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem 1rem', marginBottom: '1rem' }}>
                 <div>
                   <h2
                     style={{
@@ -564,16 +458,16 @@ export default function OwnerDashboardPage() {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.5rem',
-                      color: '#0F172A',
+                      color: 'rgb(var(--foreground))',
                     }}
                   >
-                    <BarChart3 size={18} color="#0F172A" /> Cash Flow Analytics & NOI Curve
+                    <BarChart3 size={18} color="rgb(var(--foreground))" /> Cash Flow Analytics & NOI Curve
                   </h2>
-                  <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+                  <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
                     Historical collections vs expenses • Tap to view deep BI intelligence reports
                   </p>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#2563EB', fontSize: '0.8125rem', fontWeight: 700 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'rgb(var(--accent-foreground))', fontSize: '0.8125rem', fontWeight: 700 }}>
                   <span>Full BI Hub</span>
                   <ChevronRight size={16} />
                 </div>
@@ -584,28 +478,28 @@ export default function OwnerDashboardPage() {
                   <AreaChart data={summary.monthly_trend} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorCollected" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10B981" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#315e5d" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#315e5d" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#E11D48" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#E11D48" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#a16a36" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#a16a36" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                    <XAxis dataKey="month" stroke="#64748B" fontSize={11} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--card-border))" />
+                    <XAxis dataKey="month" stroke="rgb(var(--muted-foreground))" fontSize={11} tickLine={false} />
                     <YAxis
-                      stroke="#64748B"
+                      stroke="rgb(var(--muted-foreground))"
                       fontSize={11}
                       tickLine={false}
                       tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`}
                     />
                     <Tooltip
                       contentStyle={{
-                        background: '#0F172A',
-                        border: '1px solid #334155',
+                        background: 'rgb(var(--card))',
+                        border: '1px solid rgb(var(--card-border))',
                         borderRadius: '10px',
-                        color: '#fff',
+                        color: 'rgb(var(--foreground))',
                         fontSize: '12px',
                       }}
                       formatter={(value: any) => [formatCurrency(Number(value)), '']}
@@ -615,7 +509,7 @@ export default function OwnerDashboardPage() {
                       type="monotone"
                       dataKey="collected"
                       name="Collected Rent"
-                      stroke="#10B981"
+                      stroke="#315e5d"
                       strokeWidth={2.5}
                       fillOpacity={1}
                       fill="url(#colorCollected)"
@@ -624,7 +518,7 @@ export default function OwnerDashboardPage() {
                       type="monotone"
                       dataKey="expenses"
                       name="Expenses"
-                      stroke="#E11D48"
+                      stroke="#a16a36"
                       strokeWidth={2}
                       fillOpacity={1}
                       fill="url(#colorExpenses)"
@@ -648,7 +542,7 @@ export default function OwnerDashboardPage() {
                   padding: '0 0.25rem',
                 }}
               >
-                <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, letterSpacing: '-0.01em', color: '#0F172A' }}>
+                <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, letterSpacing: '-0.01em', color: 'rgb(var(--foreground))' }}>
                   Buildings Portfolio ({properties.length})
                 </h2>
                 <button
@@ -657,7 +551,7 @@ export default function OwnerDashboardPage() {
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: '#2563EB',
+                    color: 'rgb(var(--accent-foreground))',
                     fontSize: '0.8125rem',
                     fontWeight: 700,
                   }}
@@ -679,7 +573,7 @@ export default function OwnerDashboardPage() {
                       gap: '0.875rem',
                       cursor: 'pointer',
                       borderRadius: '0.75rem',
-                      border: '1px solid #E2E8F0',
+                      border: '1px solid rgb(var(--card-border))',
                     }}
                   >
                     <div
@@ -687,7 +581,7 @@ export default function OwnerDashboardPage() {
                         width: 42,
                         height: 42,
                         borderRadius: 12,
-                        background: '#0F172A',
+                        background: 'rgb(var(--primary))',
                         color: 'white',
                         display: 'flex',
                         alignItems: 'center',
@@ -707,12 +601,12 @@ export default function OwnerDashboardPage() {
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
-                          color: '#0F172A',
+                          color: 'rgb(var(--foreground))',
                         }}
                       >
                         {p.name}
                       </h3>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', color: '#64748B' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                         <span>{p.total_units} Flats</span>
                         <span>•</span>
                         <span style={{ color: p.occupancy_rate >= 80 ? '#059669' : '#D97706', fontWeight: 600 }}>
@@ -730,7 +624,7 @@ export default function OwnerDashboardPage() {
             {/* Attention & Action Items Radar */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
               <div style={{ padding: '0 0.25rem' }}>
-                <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 0.625rem', letterSpacing: '-0.01em', color: '#0F172A' }}>
+                <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 0.625rem', letterSpacing: '-0.01em', color: 'rgb(var(--foreground))' }}>
                   Attention Radar & Alerts
                 </h2>
               </div>
@@ -755,7 +649,7 @@ export default function OwnerDashboardPage() {
                     <Clock size={18} color="#D97706" />
                     <div>
                       <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: '#92400E' }}>
-                        ⏳ {summary.alerts.under_review_invoices} Tenant Payment Proof(s) Awaiting Approval
+                        {summary.alerts.under_review_invoices} Tenant Payment Proof(s) Awaiting Approval
                       </p>
                       <p style={{ fontSize: '0.6875rem', color: '#B45309', margin: '0.125rem 0 0' }}>
                         Inspect uploaded screenshot and 1-click issue receipts
@@ -783,10 +677,10 @@ export default function OwnerDashboardPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <AlertTriangle size={18} color="#E11D48" />
                     <div>
-                      <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: '#0F172A' }}>
+                      <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: 'rgb(var(--foreground))' }}>
                         {summary.alerts.overdue_invoices} Overdue Rent Invoice(s)
                       </p>
-                      <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+                      <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
                         Tap to send automated WhatsApp / SMS reminders
                       </p>
                     </div>
@@ -811,7 +705,7 @@ export default function OwnerDashboardPage() {
                     <p style={{ fontWeight: 700, fontSize: '0.8125rem', margin: 0, color: '#059669', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
                       <CheckCircle2 size={15} /> All Active Invoices Up to Date
                     </p>
-                    <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+                    <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
                       Zero overdue invoices • 100% financial health
                     </p>
                   </div>
@@ -836,10 +730,10 @@ export default function OwnerDashboardPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <Wrench size={18} color="#D97706" />
                     <div>
-                      <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: '#0F172A' }}>
+                      <p style={{ fontWeight: 800, fontSize: '0.875rem', margin: 0, color: 'rgb(var(--foreground))' }}>
                         {summary.alerts.open_maintenance} Open Maintenance Ticket(s)
                       </p>
-                      <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+                      <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
                         Requires technician assignment and repair conversion
                       </p>
                     </div>

@@ -1,7 +1,8 @@
 import React from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
-import { DesktopSidebar, DesktopTopBar, MobileBottomNav } from '../navigation'
+import TenantPasswordSetupPage from '../../pages/auth/TenantPasswordSetupPage'
+import { DesktopSidebar, AppTopBar, MobileBottomNav } from '../navigation'
 
 // ================================================
 // OWNER APP SHELL
@@ -21,7 +22,7 @@ export function OwnerShell() {
 
       {/* Main Viewport */}
       <div className="app-main-viewport">
-        <DesktopTopBar />
+        <AppTopBar />
         <main className="app-content-area">
           <Outlet />
         </main>
@@ -40,11 +41,12 @@ export function OwnerShell() {
 // ================================================
 
 export function TenantShell() {
-  const { isAuthenticated, isTenant, isLoading } = useAuth()
+  const { user, isAuthenticated, isTenant, isLoading } = useAuth()
 
   if (isLoading) return <PageLoader />
   if (!isAuthenticated) return <Navigate to="/login" replace />
   if (!isTenant) return <Navigate to="/owner/dashboard" replace />
+  if (user?.must_change_password) return <TenantPasswordSetupPage />
 
   return (
     <div className="app-shell-root">
@@ -53,7 +55,7 @@ export function TenantShell() {
 
       {/* Main Viewport */}
       <div className="app-main-viewport">
-        <DesktopTopBar />
+        <AppTopBar />
         <main className="app-content-area">
           <Outlet />
         </main>

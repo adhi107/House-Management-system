@@ -118,29 +118,29 @@ export default function TenantAgreementPage() {
             className="card"
             style={{
               padding: '1.25rem 1.5rem',
-              background: '#FFFFFF',
+              background: 'rgb(var(--card))',
               borderLeft: '4px solid #10B981',
               borderRadius: '0.875rem',
               boxShadow: '0 2px 8px -2px rgba(0, 0, 0, 0.05)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid #F1F5F9', paddingBottom: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '1rem' }}>
               <div>
                 <span style={{ fontSize: '0.6875rem', fontWeight: 800, textTransform: 'uppercase', color: '#059669', background: '#ECFDF5', padding: '0.2rem 0.5rem', borderRadius: 'var(--radius-full)', border: '1px solid #A7F3D0' }}>
-                  ✓ Active Registered Tenancy
+                  Active Registered Tenancy
                 </span>
-                <h2 style={{ fontSize: '1.375rem', fontWeight: 900, color: '#0F172A', margin: '0.5rem 0 0.15rem' }}>
+                <h2 style={{ fontSize: '1.375rem', fontWeight: 900, color: 'rgb(var(--foreground))', margin: '0.5rem 0 0.15rem' }}>
                   {activeAgreement?.agreement_number || 'AGR-2026-001'}
                 </h2>
-                <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: 0 }}>
-                  Flat {unit?.unit_number || '101'} • {prop?.name || 'Sunrise Heights'}{(unit as any)?.floor_number ? `, Floor ${(unit as any).floor_number}` : ''}
+                <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
+                  Flat {unit?.unit_number || '101'} • {prop?.name || 'Sunrise Heights'}{unit?.floor_number === 0 ? ', Ground floor' : unit?.floor_number != null ? `, Floor ${unit.floor_number}` : ''}
                 </p>
               </div>
 
               <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                 <div style={{ textAlign: 'right' }}>
-                  <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Monthly Rent</p>
-                  <p style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', margin: 0, fontVariantNumeric: 'tabular-nums' }}>
+                  <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Monthly Rent</p>
+                  <p style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', margin: 0, fontVariantNumeric: 'tabular-nums' }}>
                     {formatCurrency(monthlyRent)}
                   </p>
                 </div>
@@ -149,28 +149,28 @@ export default function TenantAgreementPage() {
 
             {/* Financial Breakdown Grid */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.875rem', margin: '1.25rem 0' }}>
-              <div style={{ background: '#F8FAFC', padding: '0.875rem', borderRadius: '0.625rem', border: '1px solid #F1F5F9' }}>
-                <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Security Deposit</p>
+              <div style={{ background: 'rgb(var(--background))', padding: '0.875rem', borderRadius: '0.625rem', border: '1px solid rgb(var(--border))' }}>
+                <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Security Deposit</p>
                 <p style={{ fontSize: '1.25rem', fontWeight: 900, color: '#059669', margin: '0.25rem 0 0', fontVariantNumeric: 'tabular-nums' }}>
                   {formatCurrency(securityDeposit)}
                 </p>
-                <span style={{ fontSize: '0.6875rem', color: '#047857', fontWeight: 700 }}>✓ Held in Escrow</span>
+                <span style={{ fontSize: '0.6875rem', color: '#047857', fontWeight: 700 }}>Held in Escrow</span>
               </div>
 
-              <div style={{ background: '#F8FAFC', padding: '0.875rem', borderRadius: '0.625rem', border: '1px solid #F1F5F9' }}>
-                <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Tenure Term</p>
-                <p style={{ fontSize: '0.9375rem', fontWeight: 800, color: '#0F172A', margin: '0.25rem 0 0' }}>
+              <div style={{ background: 'rgb(var(--background))', padding: '0.875rem', borderRadius: '0.625rem', border: '1px solid rgb(var(--border))' }}>
+                <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Tenure Term</p>
+                <p style={{ fontSize: '0.9375rem', fontWeight: 800, color: 'rgb(var(--foreground))', margin: '0.25rem 0 0' }}>
                   {activeAgreement?.start_date ? formatDate(activeAgreement.start_date) : '1 Sept 2026'} — {activeAgreement?.end_date ? formatDate(activeAgreement.end_date) : '31 Aug 2027'}
                 </p>
-                <span style={{ fontSize: '0.6875rem', color: '#2563EB', fontWeight: 700 }}>11 Months Lease</span>
+                <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--info-foreground))', fontWeight: 700 }}>11 Months Lease</span>
               </div>
 
-              <div style={{ background: '#F8FAFC', padding: '0.875rem', borderRadius: '0.625rem', border: '1px solid #F1F5F9' }}>
-                <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Notice Period</p>
-                <p style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0F172A', margin: '0.25rem 0 0' }}>
+              <div style={{ background: 'rgb(var(--background))', padding: '0.875rem', borderRadius: '0.625rem', border: '1px solid rgb(var(--border))' }}>
+                <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Notice Period</p>
+                <p style={{ fontSize: '1.25rem', fontWeight: 900, color: 'rgb(var(--foreground))', margin: '0.25rem 0 0' }}>
                   {activeAgreement?.notice_period_days || 30} Days
                 </p>
-                <span style={{ fontSize: '0.6875rem', color: '#64748B' }}>Prior written notice</span>
+                <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))' }}>Prior written notice</span>
               </div>
             </div>
 
@@ -190,8 +190,8 @@ export default function TenantAgreementPage() {
             </div>
 
             {/* Terms and Policies */}
-            <div style={{ background: '#F8FAFC', padding: '1rem', borderRadius: '0.625rem', border: '1px solid #E2E8F0' }}>
-              <h4 style={{ fontWeight: 800, fontSize: '0.875rem', color: '#0F172A', margin: '0 0 0.5rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+            <div style={{ background: 'rgb(var(--background))', padding: '1rem', borderRadius: '0.625rem', border: '1px solid rgb(var(--border))' }}>
+              <h4 style={{ fontWeight: 800, fontSize: '0.875rem', color: 'rgb(var(--foreground))', margin: '0 0 0.5rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
                 <Info size={15} color="#2563EB" /> Tenancy Clauses & House Rules
               </h4>
               <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.8125rem', color: '#475569', lineHeight: 1.6 }}>

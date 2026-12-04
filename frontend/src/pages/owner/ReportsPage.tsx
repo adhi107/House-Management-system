@@ -227,10 +227,10 @@ export default function ReportsPage() {
       {/* Desktop Header Row */}
       <div className="hidden-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 900, margin: 0, color: '#0F172A', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 900, margin: 0, color: 'rgb(var(--foreground))', letterSpacing: '-0.02em' }}>
             Executive Business Intelligence & Financial Analytics
           </h1>
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
             Multi-building performance metrics, NOI cash flows, expense ratios, yield analysis, and tax audit reports
           </p>
         </div>
@@ -242,7 +242,7 @@ export default function ReportsPage() {
           <button
             className="btn btn-primary btn-sm"
             onClick={handleExportCSV}
-            style={{ gap: '0.375rem', backgroundColor: '#2563EB', borderColor: '#2563EB', fontWeight: 700 }}
+            style={{ gap: '0.375rem', backgroundColor: 'rgb(var(--primary))', borderColor: 'rgb(var(--primary))', fontWeight: 700 }}
           >
             <FileSpreadsheet size={15} /> Export Executive BI Report
           </button>
@@ -260,19 +260,19 @@ export default function ReportsPage() {
           gap: '0.75rem',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: '#FFFFFF',
+          background: 'rgb(var(--card))',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <Building2 size={16} color="#2563EB" />
-          <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#0F172A' }}>Filter Scope:</span>
+          <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'rgb(var(--foreground))' }}>Filter Scope:</span>
           <select
             className="input"
             style={{ height: 36, width: 'auto', minWidth: 180, fontSize: '0.8125rem' }}
             value={selectedPropertyFilter}
             onChange={(e) => setSelectedPropertyFilter(e.target.value)}
           >
-            <option value="">🏢 Portfolio Wide (All Buildings)</option>
+            <option value="">Portfolio Wide (All Buildings)</option>
             {properties.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
@@ -318,11 +318,11 @@ export default function ReportsPage() {
               style={{
                 padding: '1.25rem',
                 borderLeft: `4px solid ${netOperatingIncome >= 0 ? '#10B981' : '#EF4444'}`,
-                background: '#FFFFFF',
+                background: 'rgb(var(--card))',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'rgb(var(--muted-foreground))' }}>
                   Net Operating Income (NOI)
                 </span>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: netOperatingIncome >= 0 ? '#ECFDF5' : '#FEF2F2', color: netOperatingIncome >= 0 ? '#059669' : '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -332,7 +332,7 @@ export default function ReportsPage() {
               <p style={{ fontSize: '1.75rem', fontWeight: 900, margin: '0 0 0.15rem', color: netOperatingIncome >= 0 ? '#047857' : '#DC2626', fontVariantNumeric: 'tabular-nums' }}>
                 {formatCurrency(netOperatingIncome)}
               </p>
-              <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 500 }}>
+              <span style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', fontWeight: 500 }}>
                 Revenue ({formatCurrency(totalCollected)}) - Expenses ({formatCurrency(totalExpenses)})
               </span>
             </div>
@@ -343,21 +343,21 @@ export default function ReportsPage() {
               style={{
                 padding: '1.25rem',
                 borderLeft: '4px solid #2563EB',
-                background: '#FFFFFF',
+                background: 'rgb(var(--card))',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'rgb(var(--muted-foreground))' }}>
                   Collection Efficiency
                 </span>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: '#EFF6FF', color: '#2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgb(var(--info-light))', color: 'rgb(var(--info-foreground))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Percent size={16} />
                 </div>
               </div>
-              <p style={{ fontSize: '1.75rem', fontWeight: 900, margin: '0 0 0.15rem', color: '#1D4ED8', fontVariantNumeric: 'tabular-nums' }}>
+              <p style={{ fontSize: '1.75rem', fontWeight: 900, margin: '0 0 0.15rem', color: 'rgb(var(--info-foreground))', fontVariantNumeric: 'tabular-nums' }}>
                 {collectionEfficiency.toFixed(1)}%
               </p>
-              <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 500 }}>
+              <span style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', fontWeight: 500 }}>
                 {formatCurrency(totalCollected)} of {formatCurrency(totalInvoiced)} billed
               </span>
             </div>
@@ -368,11 +368,11 @@ export default function ReportsPage() {
               style={{
                 padding: '1.25rem',
                 borderLeft: '4px solid #8B5CF6',
-                background: '#FFFFFF',
+                background: 'rgb(var(--card))',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'rgb(var(--muted-foreground))' }}>
                   Portfolio Occupancy
                 </span>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: '#F5F3FF', color: '#7C3AED', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -382,7 +382,7 @@ export default function ReportsPage() {
               <p style={{ fontSize: '1.75rem', fontWeight: 900, margin: '0 0 0.15rem', color: '#6D28D9', fontVariantNumeric: 'tabular-nums' }}>
                 {occupancyRate.toFixed(1)}%
               </p>
-              <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 500 }}>
+              <span style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', fontWeight: 500 }}>
                 {occupiedUnitsCount} filled • {vacantUnitsCount} vacant units
               </span>
             </div>
@@ -393,11 +393,11 @@ export default function ReportsPage() {
               style={{
                 padding: '1.25rem',
                 borderLeft: '4px solid #D97706',
-                background: '#FFFFFF',
+                background: 'rgb(var(--card))',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'rgb(var(--muted-foreground))' }}>
                   Avg Revenue / Unit
                 </span>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -407,7 +407,7 @@ export default function ReportsPage() {
               <p style={{ fontSize: '1.75rem', fontWeight: 900, margin: '0 0 0.15rem', color: '#B45309', fontVariantNumeric: 'tabular-nums' }}>
                 {formatCurrency(arpu)}
               </p>
-              <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 500 }}>
+              <span style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', fontWeight: 500 }}>
                 Monthly average per occupied unit
               </span>
             </div>
@@ -418,13 +418,13 @@ export default function ReportsPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
             
             {/* Chart 1: Revenue vs Expense Timeline */}
-            <div className="card" style={{ padding: '1.25rem', background: '#FFFFFF' }}>
+            <div className="card" style={{ padding: '1.25rem', background: 'rgb(var(--card))' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                 <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+                  <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
                     Cash Flow & Net Profit Trajectory
                   </h3>
-                  <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+                  <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
                     Monthly collections vs operating outflows
                   </p>
                 </div>
@@ -447,7 +447,7 @@ export default function ReportsPage() {
                     <XAxis dataKey="monthLabel" stroke="#64748B" fontSize={11} tickLine={false} />
                     <YAxis stroke="#64748B" fontSize={11} tickLine={false} tickFormatter={(v) => `₹${(v/1000).toFixed(0)}k`} />
                     <Tooltip
-                      contentStyle={{ background: '#0F172A', border: '1px solid #334155', borderRadius: '10px', color: '#fff', fontSize: '12px' }}
+                      contentStyle={{ background: 'rgb(var(--primary))', border: '1px solid #334155', borderRadius: '10px', color: '#fff', fontSize: '12px' }}
                       formatter={(value: any) => [formatCurrency(Number(value)), '']}
                     />
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
@@ -459,13 +459,13 @@ export default function ReportsPage() {
             </div>
 
             {/* Chart 2: Expense Allocation by Category */}
-            <div className="card" style={{ padding: '1.25rem', background: '#FFFFFF' }}>
+            <div className="card" style={{ padding: '1.25rem', background: 'rgb(var(--card))' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                 <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+                  <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
                     Operating Expense Allocation
                   </h3>
-                  <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+                  <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
                     Cost breakdown across maintenance, utilities & operations
                   </p>
                 </div>
@@ -495,7 +495,7 @@ export default function ReportsPage() {
                           ))}
                         </Pie>
                         <Tooltip
-                          contentStyle={{ background: '#0F172A', border: '1px solid #334155', borderRadius: '10px', color: '#fff', fontSize: '12px' }}
+                          contentStyle={{ background: 'rgb(var(--primary))', border: '1px solid #334155', borderRadius: '10px', color: '#fff', fontSize: '12px' }}
                           formatter={(value: any) => [formatCurrency(Number(value)), 'Amount']}
                         />
                       </RechartsPie>
@@ -507,7 +507,7 @@ export default function ReportsPage() {
                       <div key={d.name} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                         <div style={{ width: 10, height: 10, borderRadius: '50%', background: COLORS[i % COLORS.length], flexShrink: 0 }} />
                         <span style={{ color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}:</span>
-                        <strong style={{ color: '#0F172A', marginLeft: 'auto' }}>{formatCurrency(d.value)}</strong>
+                        <strong style={{ color: 'rgb(var(--foreground))', marginLeft: 'auto' }}>{formatCurrency(d.value)}</strong>
                       </div>
                     ))}
                   </div>
@@ -518,13 +518,13 @@ export default function ReportsPage() {
           </div>
 
           {/* BUILDING PERFORMANCE AUDIT MATRIX */}
-          <div className="card" style={{ padding: '1.25rem', background: '#FFFFFF' }}>
+          <div className="card" style={{ padding: '1.25rem', background: 'rgb(var(--card))' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div>
-                <h3 style={{ fontSize: '1.0625rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+                <h3 style={{ fontSize: '1.0625rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
                   Building Performance & Portfolio Matrix
                 </h3>
-                <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+                <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
                   Unit occupancy, collection efficiency, and revenue yield per building
                 </p>
               </div>
@@ -533,7 +533,7 @@ export default function ReportsPage() {
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
                 <thead>
-                  <tr style={{ borderBottom: '2px solid #E2E8F0', textAlign: 'left', color: '#64748B' }}>
+                  <tr style={{ borderBottom: '2px solid #E2E8F0', textAlign: 'left', color: 'rgb(var(--muted-foreground))' }}>
                     <th style={{ padding: '0.625rem 0.75rem', fontWeight: 700 }}>Building Name</th>
                     <th style={{ padding: '0.625rem 0.75rem', fontWeight: 700 }}>Total Units</th>
                     <th style={{ padding: '0.625rem 0.75rem', fontWeight: 700 }}>Occupancy</th>
@@ -552,14 +552,14 @@ export default function ReportsPage() {
                     const pNet = pRev - pExp
 
                     return (
-                      <tr key={p.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                        <td style={{ padding: '0.75rem', fontWeight: 800, color: '#0F172A' }}>
+                      <tr key={p.id} style={{ borderBottom: '1px solid rgb(var(--border))' }}>
+                        <td style={{ padding: '0.75rem', fontWeight: 800, color: 'rgb(var(--foreground))' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <Building2 size={16} color="#2563EB" />
                             {p.name}
                           </div>
                         </td>
-                        <td style={{ padding: '0.75rem', color: '#64748B' }}>
+                        <td style={{ padding: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                           {pUnits.length} Units
                         </td>
                         <td style={{ padding: '0.75rem' }}>

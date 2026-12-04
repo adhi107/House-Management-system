@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import {
   Home, Building2, Users, CreditCard, Wrench, MoreHorizontal,
   FileText, BarChart2, Bell, Settings, LogOut, ChevronLeft, ChevronRight,
@@ -8,6 +8,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar } from '../ui'
+import { notificationApi } from '../../api/client'
+import { PortalBrandMark } from '../branding/PortalBrandMark'
 
 // ================================================
 // MULTI-PERSONA DESKTOP SIDEBAR
@@ -118,529 +120,216 @@ export function DesktopSidebar({ role = 'owner' }: { role?: 'owner' | 'tenant' |
   const portalConfig = {
     super_admin: {
       name: 'Super Admin',
-      badge: 'PLATFORM OS',
-      gradient: 'linear-gradient(135deg, #7C3AED 0%, #A855F7 100%)',
-      activeClass: 'active-superadmin',
+      badge: 'Platform administration',
       icon: ShieldCheck,
       notifLink: '/super-admin/notifications',
       settingsLink: '/super-admin/settings',
     },
     tenant: {
       name: 'PropertyHub',
-      badge: 'RESIDENT PORTAL',
-      gradient: 'linear-gradient(135deg, #059669 0%, #10B981 100%)',
-      activeClass: 'active-tenant',
+      badge: 'Resident portal',
       icon: Home,
       notifLink: '/tenant/notifications',
       settingsLink: '/tenant/settings',
     },
     owner: {
       name: 'PropertyHub',
-      badge: 'OWNER PORTAL',
-      gradient: 'linear-gradient(135deg, #2563EB 0%, #3B82F6 100%)',
-      activeClass: '',
+      badge: 'Owner portal',
       icon: Building2,
       notifLink: '/owner/notifications',
       settingsLink: '/owner/settings',
     },
   }[role]
-
   const BrandIcon = portalConfig.icon
 
   return (
-    <aside className="sidebar hidden-mobile" style={{ width: collapsed ? 76 : 264 }}>
-      {/* Brand Header */}
-      <div
-        style={{
-          padding: '1.125rem 1rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-          backgroundColor: 'rgba(15, 23, 42, 0.4)',
-        }}
-      >
-        <div
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: 12,
-            background: portalConfig.gradient,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
-            border: '1px solid rgba(255, 255, 255, 0.25)',
-          }}
-        >
-          <BrandIcon size={20} color="#FFFFFF" />
-        </div>
+    <aside className="sidebar hidden-mobile" data-collapsed={collapsed}>
+      <div className="sidebar-brand">
+        <span className="sidebar-brand-mark">
+          <BrandIcon size={22} aria-hidden="true" />
+        </span>
         {!collapsed && (
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <span
-              style={{
-                fontWeight: 800,
-                fontSize: '1.0625rem',
-                color: '#FFFFFF',
-                letterSpacing: '-0.02em',
-                lineHeight: 1.2,
-                display: 'block',
-              }}
-            >
-              {portalConfig.name}
-            </span>
-            <span
-              style={{
-                fontSize: '0.625rem',
-                color: '#94A3B8',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                fontWeight: 800,
-              }}
-            >
-              {portalConfig.badge}
-            </span>
+          <div className="sidebar-brand-text">
+            <span className="sidebar-brand-name">{portalConfig.name}</span>
+            <span className="sidebar-brand-role">{portalConfig.badge}</span>
           </div>
         )}
       </div>
-
-      {/* Nav Section Groups */}
-      <nav className="sidebar-nav-container">
-        {sections.map((sec, secIdx) => (
-          <div key={secIdx} style={{ marginBottom: '0.5rem' }}>
-            {!collapsed && sec.title && (
-              <span className="sidebar-section-title">{sec.title}</span>
-            )}
-            {sec.items.map(({ to, icon: Icon, label }) => (
+      <nav className="sidebar-nav-container" aria-label="Main navigation">
+        {sections.map(section => (
+          <div key={section.title} className="sidebar-section">
+            {!collapsed && section.title && <span className="sidebar-section-title">{section.title}</span>}
+            {section.items.map(({ to, icon: Icon, label }) => (
               <NavLink
                 key={to}
                 to={to}
-                className={({ isActive }) =>
-                  `sidebar-nav-item ${isActive ? `active ${portalConfig.activeClass}` : ''}`
-                }
+                className={({ isActive }) => `sidebar-nav-item${isActive ? ' active' : ''}`}
+                aria-label={collapsed ? label : undefined}
                 title={collapsed ? label : undefined}
               >
-                <Icon size={18} style={{ flexShrink: 0 }} />
-                {!collapsed && (
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {label}
-                  </span>
-                )}
+                <Icon size={18} aria-hidden="true" />
+                {!collapsed && <span>{label}</span>}
               </NavLink>
             ))}
           </div>
         ))}
       </nav>
-
-      {/* Footer / User Profile & Logout */}
       <div className="sidebar-footer">
         <NavLink
           to={portalConfig.notifLink}
-          className={({ isActive }) =>
-            `sidebar-nav-item ${isActive ? `active ${portalConfig.activeClass}` : ''}`
-          }
+          className={({ isActive }) => `sidebar-nav-item${isActive ? ' active' : ''}`}
+          aria-label={collapsed ? 'Notifications' : undefined}
           title={collapsed ? 'Notifications' : undefined}
-          style={{ margin: '0.125rem 0.375rem' }}
         >
-          <Bell size={18} style={{ flexShrink: 0 }} />
+          <Bell size={18} aria-hidden="true" />
           {!collapsed && <span>Notifications</span>}
         </NavLink>
         <NavLink
           to={portalConfig.settingsLink}
-          className={({ isActive }) =>
-            `sidebar-nav-item ${isActive ? `active ${portalConfig.activeClass}` : ''}`
-          }
+          className={({ isActive }) => `sidebar-nav-item${isActive ? ' active' : ''}`}
+          aria-label={collapsed ? 'Settings' : undefined}
           title={collapsed ? 'Settings' : undefined}
-          style={{ margin: '0.125rem 0.375rem' }}
         >
-          <Settings size={18} style={{ flexShrink: 0 }} />
+          <Settings size={18} aria-hidden="true" />
           {!collapsed && <span>Settings</span>}
         </NavLink>
 
-        {/* User Capsule Card */}
         {!collapsed && user && (
-          <div
-            style={{
-              margin: '0.5rem 0.25rem 0.25rem',
-              padding: '0.625rem 0.75rem',
-              borderRadius: '0.625rem',
-              background: 'rgba(255, 255, 255, 0.05)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.625rem',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-            }}
-          >
-            <div style={{ position: 'relative' }}>
-              <Avatar name={user.full_name} src={user.profile_photo} size="sm" />
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: -1,
-                  right: -1,
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  backgroundColor: '#10B981',
-                  border: '1.5px solid #0F172A',
-                }}
-              />
+          <div className="sidebar-account">
+            <Avatar name={user.full_name} src={user.profile_photo} size="sm" />
+            <div className="sidebar-account-text">
+              <p>{user.full_name}</p>
+              <span>{user.organization_name || portalConfig.badge}</span>
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: '0.8125rem',
-                  fontWeight: 700,
-                  color: '#FFFFFF',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {user.full_name}
-              </p>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: '0.6875rem',
-                  color: '#94A3B8',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {user.organization_name || (role === 'tenant' ? 'Resident' : role === 'super_admin' ? 'Platform Admin' : 'Property Owner')}
-              </p>
-            </div>
-            <button
-              onClick={handleLogout}
-              style={{
-                background: 'rgba(239, 68, 68, 0.15)',
-                border: '1px solid rgba(239, 68, 68, 0.3)',
-                cursor: 'pointer',
-                color: '#FCA5A5',
-                padding: '0.3rem 0.5rem',
-                borderRadius: '0.375rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.25rem',
-                fontSize: '0.6875rem',
-                fontWeight: 700,
-                transition: 'all 0.15s ease',
-              }}
-              title="Sign Out"
-              aria-label="Sign Out"
-            >
-              <LogOut size={12} />
-              <span>Exit</span>
+            <button className="sidebar-sign-out" type="button" onClick={handleLogout} title="Sign out" aria-label="Sign out">
+              <LogOut size={16} aria-hidden="true" />
             </button>
           </div>
         )}
-
-        {/* Collapse button */}
         <button
+          type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className="sidebar-nav-item"
-          style={{
-            width: '100%',
-            margin: '0.375rem 0 0',
-            justifyContent: collapsed ? 'center' : 'flex-start',
-            color: '#64748B',
-            fontSize: '0.75rem',
-          }}
+          className="sidebar-nav-item sidebar-collapse"
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
         >
-          {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          {!collapsed && <span>Collapse Sidebar</span>}
+          {collapsed ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronLeft size={16} aria-hidden="true" />}
+          {!collapsed && <span>Collapse sidebar</span>}
         </button>
       </div>
     </aside>
   )
 }
 
-// ================================================
-// DESKTOP TOP BAR (SLIM SAAS HEADER WITH BACK BUTTON)
-// ================================================
-
-export function DesktopTopBar() {
+export function AppTopBar() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
-  const [unreadCount, setUnreadCount] = useState<number>(0)
-
-  const loadUnread = async () => {
-    try {
-      const { notificationApi } = await import('../../api/client')
-      const res = await notificationApi.list()
-      setUnreadCount(res.data?.unread_count || 0)
-    } catch {
-      //
-    }
-  }
+  const { pathname } = useLocation()
+  const [unreadCount, setUnreadCount] = useState(0)
+  const portal = user?.role === 'super_admin' ? 'super-admin' : user?.role === 'tenant' ? 'tenant' : 'owner'
+  const isDashboard = pathname.replace(/\/$/, '') === `/${portal}/dashboard`
+  const accountRoute = `/${portal}/${portal === 'super-admin' ? 'more' : 'profile'}`
+  const brand = portal === 'tenant' ? user?.portal_brand : undefined
+  const accountName = user?.full_name?.trim() || 'Account'
+  const portalName = portal === 'super-admin' ? 'Platform administration' : portal === 'tenant' ? 'Resident portal' : 'Owner portal'
 
   React.useEffect(() => {
-    loadUnread()
-    const interval = setInterval(loadUnread, 20000)
-    return () => clearInterval(interval)
-  }, [location.pathname])
+    let active = true
 
-  const isRootDashboard =
-    location.pathname === '/owner/dashboard' ||
-    location.pathname === '/super-admin/dashboard' ||
-    location.pathname === '/tenant/dashboard'
+    async function loadUnread() {
+      try {
+        const { data } = await notificationApi.list()
+        if (active) setUnreadCount(data.unread_count ?? 0)
+      } catch {
+        // Keep the last known count if the notification request fails.
+      }
+    }
 
-  const notifRoute =
-    user?.role === 'super_admin'
-      ? '/super-admin/notifications'
-      : user?.role === 'tenant'
-      ? '/tenant/notifications'
-      : '/owner/notifications'
+    void loadUnread()
+    const interval = window.setInterval(loadUnread, 20000)
+    return () => {
+      active = false
+      window.clearInterval(interval)
+    }
+  }, [pathname, user?.id])
 
   return (
-    <header
-      className="desktop-top-bar hidden-mobile"
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'nowrap',
-        gap: '1rem',
-        height: 56,
-        padding: '0 1.5rem',
-        background: '#FFFFFF',
-        borderBottom: '1px solid #E2E8F0',
-        position: 'sticky',
-        top: 0,
-        zIndex: 20,
-        width: '100%',
-        boxSizing: 'border-box',
-      }}
-    >
-      {/* Left section: Back button + Search */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: '1 1 auto', minWidth: 0, overflow: 'hidden' }}>
-        {!isRootDashboard && (
-          <button
-            onClick={() => navigate(-1)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.375rem',
-              height: 34,
-              padding: '0 0.875rem',
-              borderRadius: 'var(--radius-full)',
-              background: '#F1F5F9',
-              border: '1px solid #E2E8F0',
-              color: '#0F172A',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              flexShrink: 0,
-              transition: 'all 0.15s ease',
-            }}
-            title="Go back to previous page"
-            aria-label="Go back"
-          >
-            <ArrowLeft size={14} /> Back
+    <header className={`app-top-bar${isDashboard ? ' app-top-bar-dashboard' : ''}${brand ? ' app-top-bar-branded' : ''}`}>
+      {brand && <PortalBrandMark brand={brand} />}
+      <div className="app-top-bar-desktop hidden-mobile">
+        {!isDashboard && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate(-1)}>
+            <ArrowLeft size={15} aria-hidden="true" /> Back
           </button>
         )}
-
-        <div style={{ position: 'relative', width: '100%', maxWidth: 360, minWidth: 160 }}>
-          <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+        <label className="app-top-bar-search">
+          <Search size={17} aria-hidden="true" />
           <input
-            type="text"
-            placeholder="Search flats, tenants, invoices..."
+            type="search"
+            aria-label="Search PropertyHub"
+            placeholder="Search flats, tenants, invoices…"
             className="input"
-            style={{
-              paddingLeft: '2.25rem',
-              height: 36,
-              fontSize: '0.8125rem',
-              borderRadius: 'var(--radius-full)',
-              background: '#F8FAFC',
-              border: '1px solid #E2E8F0',
-              width: '100%',
-            }}
           />
-        </div>
+        </label>
       </div>
 
-      {/* Right section: Notifications + User Avatar Capsule */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexShrink: 0 }}>
-        <button
-          onClick={() => navigate(notifRoute)}
-          style={{
-            position: 'relative',
-            width: 36,
-            height: 36,
-            borderRadius: '50%',
-            border: '1px solid #E2E8F0',
-            background: '#F8FAFC',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#0F172A',
-            cursor: 'pointer',
-            flexShrink: 0,
-            transition: 'all 0.15s ease',
-          }}
+      <div className="app-top-bar-actions">
+        <Link to={accountRoute} className="app-account" aria-label={`Account for ${accountName}`}>
+          <span className="app-account-avatar" aria-hidden="true">
+            <Avatar name={accountName} src={user?.profile_photo} size="sm" />
+          </span>
+          <span className="app-account-text">
+            <span className="app-account-name">{accountName}</span>
+            <span className="app-account-context mobile-only">{user?.organization_name || portalName}</span>
+          </span>
+        </Link>
+        <Link
+          to={`/${portal}/notifications`}
+          className="app-notifications"
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
           title="Notifications"
-          aria-label="Notifications"
         >
-          <Bell size={16} />
+          <Bell size={20} aria-hidden="true" />
           {unreadCount > 0 && (
-            <span
-              style={{
-                position: 'absolute',
-                top: -2,
-                right: -2,
-                minWidth: 16,
-                height: 16,
-                borderRadius: 999,
-                background: '#EF4444',
-                color: 'white',
-                fontSize: '0.625rem',
-                fontWeight: 800,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '0 4px',
-                boxShadow: '0 0 0 2px #FFFFFF',
-              }}
-            >
+            <span className="app-notifications-count" aria-hidden="true">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
-        </button>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.25rem 0.75rem 0.25rem 0.35rem',
-            borderRadius: 'var(--radius-full)',
-            background: '#F8FAFC',
-            border: '1px solid #E2E8F0',
-            flexShrink: 0,
-          }}
-        >
-          <div
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: '50%',
-              background: '#0F172A',
-              color: 'white',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '0.6875rem',
-              fontWeight: 800,
-              flexShrink: 0,
-            }}
-          >
-            {user?.full_name?.substring(0, 2).toUpperCase() || 'U'}
-          </div>
-          <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap' }}>
-            {user?.full_name}
-          </span>
-        </div>
+        </Link>
       </div>
     </header>
   )
 }
 
-// ================================================
-// MOBILE APP HEADER (STRICTLY MOBILE ONLY)
-// ================================================
-
 interface MobileHeaderProps {
-  title?: string
+  title: string
   showBack?: boolean
   onBack?: () => void
   rightAction?: React.ReactNode
-  searchPlaceholder?: string
-  chips?: { label: string; active?: boolean; onClick?: () => void }[]
 }
 
-export function MobileHeader({
-  title,
-  showBack,
-  onBack,
-  rightAction,
-  searchPlaceholder,
-  chips,
-}: MobileHeaderProps) {
+export function MobileHeader({ title, showBack = true, onBack, rightAction }: MobileHeaderProps) {
   const navigate = useNavigate()
-  const location = useLocation()
-  const { user } = useAuth()
+  const { pathname } = useLocation()
+  const dashboardPath = pathname.split('/').slice(0, 2).join('/') + '/dashboard'
 
-  const isRootDashboard =
-    location.pathname === '/owner/dashboard' ||
-    location.pathname === '/super-admin/dashboard' ||
-    location.pathname === '/tenant/dashboard'
-
-  // Automatically show back button on every subpage unless explicitly disabled
-  const shouldShowBack = showBack !== undefined ? showBack : !isRootDashboard
+  const goBack = () => {
+    if (window.history.state?.idx > 0) {
+      navigate(-1)
+    } else {
+      navigate(dashboardPath, { replace: true })
+    }
+  }
 
   return (
     <header className="mobile-app-header mobile-only">
-      {shouldShowBack ? (
-        <div className="mobile-header-bar">
-          <button
-            onClick={onBack || (() => navigate(-1))}
-            className="header-icon-btn"
-            style={{
-              width: 36, height: 36, borderRadius: '50%',
-              background: '#F1F5F9', border: '1px solid #E2E8F0',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: '#0F172A', cursor: 'pointer', flexShrink: 0,
-            }}
-            aria-label="Go back"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <h1 className="mobile-header-title">{title || 'PropertyHub'}</h1>
-          <div className="mobile-header-actions">{rightAction}</div>
-        </div>
-      ) : (
-        <div className="playstore-search-bar">
-          <div className="playstore-brand-icon">
-            <Building2 size={18} color="white" />
-          </div>
-          <div className="playstore-search-text" onClick={() => title ? null : navigate(user?.role === 'super_admin' ? '/super-admin/organizations' : '/owner/properties')}>
-            <Search size={16} className="playstore-search-icon" />
-            <span>{searchPlaceholder || title || 'Search in PropertyHub...'}</span>
-          </div>
-          <div className="playstore-actions">
-            {rightAction || (
-              <div
-                className="playstore-avatar-chip"
-                onClick={() => navigate(user?.role === 'super_admin' ? '/super-admin/more' : user?.role === 'tenant' ? '/tenant/more' : '/owner/more')}
-                title={user?.full_name}
-              >
-                {user?.full_name?.substring(0, 2).toUpperCase() || 'PH'}
-              </div>
-            )}
-          </div>
-        </div>
+      {showBack && (
+        <button type="button" className="header-icon-btn" onClick={onBack ?? goBack} aria-label="Go back">
+          <ChevronLeft size={22} aria-hidden="true" />
+        </button>
       )}
-
-      {/* Category Chips (Mobile Viewport Only) */}
-      {chips && chips.length > 0 && !shouldShowBack && (
-        <div className="playstore-chips-scroll">
-          {chips.map((chip, idx) => (
-            <button
-              key={idx}
-              className={`playstore-chip ${chip.active ? 'active' : ''}`}
-              onClick={chip.onClick}
-            >
-              {chip.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <h1 className="mobile-header-title">{title}</h1>
+      {rightAction && <div className="mobile-header-actions">{rightAction}</div>}
     </header>
   )
 }

@@ -18,13 +18,13 @@ import {
   Building2,
   Users,
   CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react'
+  AlertTriangle, TriangleAlert } from 'lucide-react'
 import { tenantApi, propertyApi } from '../../api/client'
 import { Tenant, Property } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
-import { formatCurrency, EmptyState, ErrorState, SkeletonCard, StatusBadge, Avatar, Modal } from '../../components/ui'
+import { formatCurrency, EmptyState, ErrorState, SkeletonCard, StatusBadge, Avatar } from '../../components/ui'
+import { EditTenantModal } from '../../components/tenants/EditTenantModal'
 import { useToast } from '../../contexts/ToastContext'
 
 export default function TenantsPage() {
@@ -119,10 +119,10 @@ export default function TenantsPage() {
       {/* Desktop Header Row */}
       <div className="hidden-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
             Tenants & Residents Management ({tenants.length})
           </h1>
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
             Resident directory, KYC verification, one-touch WhatsApp messaging, and lease profiles
           </p>
         </div>
@@ -145,25 +145,25 @@ export default function TenantsPage() {
           marginBottom: '1.25rem',
         }}
       >
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #3B82F6', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #3B82F6', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Total Residents</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Total Residents</span>
             <Users size={16} color="#3B82F6" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
             {biMetrics.total}
           </div>
-          <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+          <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
             {biMetrics.assigned} Active in flats • {biMetrics.unassigned} Unassigned
           </p>
         </div>
 
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #10B981', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #10B981', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Contracted Rent Potential</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Contracted Rent Potential</span>
             <CheckCircle2 size={16} color="#10B981" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
             {formatCurrency(biMetrics.totalMonthlyRent)}
           </div>
           <p style={{ fontSize: '0.6875rem', color: '#059669', margin: '0.15rem 0 0', fontWeight: 600 }}>
@@ -171,13 +171,13 @@ export default function TenantsPage() {
           </p>
         </div>
 
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #F59E0B', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #F59E0B', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Resident Trust Index</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Resident Trust Index</span>
             <Star size={16} color="#F59E0B" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
-            ⭐ 4.9 / 5.0
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
+            4.9 / 5.0
           </div>
           <p style={{ fontSize: '0.6875rem', color: '#D97706', margin: '0.15rem 0 0', fontWeight: 600 }}>
             High reliability on-time payer index
@@ -186,7 +186,7 @@ export default function TenantsPage() {
       </div>
 
       {/* SEARCH & FILTER BAR */}
-      <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1rem', background: '#FFFFFF' }}>
+      <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1rem', background: 'rgb(var(--card))' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
           {/* Search Box */}
           <div style={{ position: 'relative', flex: '1 1 220px' }}>
@@ -210,7 +210,7 @@ export default function TenantsPage() {
                 value={selectedPropertyId}
                 onChange={(e) => setSelectedPropertyId(e.target.value)}
               >
-                <option value="all">🏢 All Buildings</option>
+                <option value="all">All Buildings</option>
                 {properties.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
@@ -308,8 +308,8 @@ function TenantCard({
       style={{
         padding: '1rem',
         borderRadius: '0.75rem',
-        background: '#FFFFFF',
-        border: '1px solid #E2E8F0',
+        background: 'rgb(var(--card))',
+        border: '1px solid rgb(var(--border))',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -331,7 +331,7 @@ function TenantCard({
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
-                  color: '#0F172A',
+                  color: 'rgb(var(--foreground))',
                   cursor: 'pointer',
                 }}
                 className="hover-underline"
@@ -339,7 +339,7 @@ function TenantCard({
                 {tenant.full_name}
               </h3>
               {tenant.occupation && (
-                <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.1rem 0 0', display: 'flex', alignItems: 'center', gap: 3 }}>
+                <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.1rem 0 0', display: 'flex', alignItems: 'center', gap: 3 }}>
                   <Briefcase size={11} /> {tenant.occupation}
                 </p>
               )}
@@ -353,25 +353,25 @@ function TenantCard({
         </div>
 
         {/* Location & Unit Badge */}
-        <div style={{ background: '#F8FAFC', padding: '0.5rem 0.625rem', borderRadius: '0.5rem', border: '1px solid #F1F5F9', marginBottom: '0.625rem' }}>
+        <div style={{ background: 'rgb(var(--background))', padding: '0.5rem 0.625rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))', marginBottom: '0.625rem' }}>
           {tenant.unit_number ? (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', fontWeight: 700, color: '#0F172A' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--foreground))' }}>
                 <Home size={13} color="#2563EB" />
                 <span>Flat {tenant.unit_number}</span>
-                <span style={{ fontWeight: 500, color: '#64748B' }}>• {tenant.property_name || 'Building'}</span>
+                <span style={{ fontWeight: 500, color: 'rgb(var(--muted-foreground))' }}>• {tenant.property_name || 'Building'}</span>
               </div>
               <span style={{ fontSize: '0.8125rem', fontWeight: 800, color: '#059669', fontVariantNumeric: 'tabular-nums' }}>
                 {tenant.monthly_rent ? formatCurrency(tenant.monthly_rent) : '—'}
               </span>
             </div>
           ) : (
-            <span style={{ fontSize: '0.75rem', color: '#D97706', fontWeight: 600 }}>⚠️ No unit assigned yet</span>
+            <span style={{ fontSize: '0.75rem', color: '#D97706', fontWeight: 600 }}><TriangleAlert className="inline-icon" size={14} aria-hidden="true" />No unit assigned</span>
           )}
         </div>
 
         {/* Contact info row */}
-        <div style={{ fontSize: '0.75rem', color: '#64748B', display: 'flex', flexDirection: 'column', gap: '0.2rem', marginBottom: '0.625rem' }}>
+        <div style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', display: 'flex', flexDirection: 'column', gap: '0.2rem', marginBottom: '0.625rem' }}>
           {tenant.phone && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <Phone size={12} color="#94A3B8" />
@@ -392,7 +392,7 @@ function TenantCard({
         style={{
           display: 'flex',
           gap: '0.35rem',
-          borderTop: '1px solid #F1F5F9',
+          borderTop: '1px solid rgb(var(--border))',
           paddingTop: '0.5rem',
           marginTop: '0.25rem',
         }}
@@ -446,9 +446,9 @@ function TenantCard({
           className="btn btn-secondary btn-sm"
           onClick={onEdit}
           style={{ fontSize: '0.75rem', padding: '0.35rem 0.5rem' }}
-          title="Edit Profile"
+          aria-label={`Edit ${tenant.full_name}`}
         >
-          <Edit3 size={13} />
+          <Edit3 size={15} aria-hidden="true" /> Edit
         </button>
 
         <button
@@ -462,99 +462,5 @@ function TenantCard({
         </button>
       </div>
     </div>
-  )
-}
-
-function EditTenantModal({
-  tenant,
-  onClose,
-  onSaved,
-}: {
-  tenant: Tenant
-  onClose: () => void
-  onSaved: () => void
-}) {
-  const { success, error } = useToast()
-  const [fullName, setFullName] = useState(tenant.full_name)
-  const [phone, setPhone] = useState(tenant.phone || '')
-  const [email, setEmail] = useState(tenant.email || '')
-  const [occupation, setOccupation] = useState(tenant.occupation || '')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsSubmitting(true)
-    try {
-      await tenantApi.update(tenant.id, {
-        full_name: fullName.trim(),
-        phone: phone.trim() || undefined,
-        email: email.trim() || undefined,
-        occupation: occupation.trim() || undefined,
-      })
-      success('Resident profile updated successfully')
-      onSaved()
-    } catch (err: any) {
-      error(err.response?.data?.detail || 'Failed to update tenant')
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  return (
-    <Modal isOpen={true} onClose={onClose} title="Edit Resident Profile" maxWidth="480px">
-      <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
-        <div className="form-group">
-          <label className="input-label">Full Name *</label>
-          <input
-            type="text"
-            className="input"
-            required
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-          />
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-          <div className="form-group">
-            <label className="input-label">Phone Number</label>
-            <input
-              type="tel"
-              className="input"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="input-label">Occupation / Work</label>
-            <input
-              type="text"
-              className="input"
-              value={occupation}
-              onChange={(e) => setOccupation(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div className="form-group">
-          <label className="input-label">Email Address</label>
-          <input
-            type="email"
-            className="input"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.75rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem' }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>
-            Cancel
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={isSubmitting} style={{ fontWeight: 700 }}>
-            {isSubmitting ? 'Saving...' : 'Save Changes'}
-          </button>
-        </div>
-      </form>
-    </Modal>
   )
 }

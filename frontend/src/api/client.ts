@@ -1,4 +1,5 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
+import type { PortalBrand, SharedDocument } from '../types'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
@@ -28,57 +29,78 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 // Response Interceptor — Handle 401 / Refresh
 // ================================================
 
-let isRefreshing = false
-let refreshQueue: Array<(token: string) => void> = []
+export interface SessionTokens {
+  access_token: string
+  refresh_token: string
+}
+
+export function storeSessionTokens(tokens: SessionTokens) {
+  localStorage.setItem('access_token', tokens.access_token)
+  localStorage.setItem('refresh_token', tokens.refresh_token)
+}
+
+let refreshRequest: Promise<unknown> | null = null
 
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const original = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
-
-    if (error.response?.status === 401 && !original._retry) {
-      const refreshToken = localStorage.getItem('refresh_token')
-      if (!refreshToken) {
-        clearAuth()
-        window.location.href = '/login'
-        return Promise.reject(error)
-      }
-
-      if (isRefreshing) {
-        return new Promise((resolve) => {
-          refreshQueue.push((token) => {
-            original.headers.Authorization = `Bearer ${token}`
-            resolve(api(original))
-          })
-        })
-      }
-
-      original._retry = true
-      isRefreshing = true
-
-      try {
-        const { data } = await axios.post(`${BASE_URL}/auth/refresh`, { refresh_token: refreshToken })
-        const { access_token, refresh_token: newRefresh } = data
-        localStorage.setItem('access_token', access_token)
-        localStorage.setItem('refresh_token', newRefresh)
-
-        refreshQueue.forEach((cb) => cb(access_token))
-        refreshQueue = []
-
-        original.headers.Authorization = `Bearer ${access_token}`
-        return api(original)
-      } catch (refreshErr) {
-        clearAuth()
-        window.location.href = '/login'
-        return Promise.reject(refreshErr)
-      } finally {
-        isRefreshing = false
-      }
+    const request = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined
+    if (
+      error.response?.status !== 401 || !request || request._retry ||
+      request.url === '/auth/login' || request.url === '/auth/register'
+    ) {
+      throw error
     }
 
-    return Promise.reject(error)
-  }
+    request._retry = true
+    const accessToken = localStorage.getItem('access_token')
+    const refreshToken = localStorage.getItem('refresh_token')
+    if (accessToken && request.headers.Authorization !== `Bearer ${accessToken}`) return api(request)
+    if (!refreshToken) {
+      redirectToLogin()
+      throw error
+    }
+
+    if (!refreshRequest) {
+      refreshRequest = axios.post<SessionTokens>(`${BASE_URL}/auth/refresh`, { refresh_token: refreshToken }, { timeout: 30000 })
+        .then(({ data }) => {
+          if (localStorage.getItem('refresh_token') === refreshToken) storeSessionTokens(data)
+        })
+        .finally(() => { refreshRequest = null })
+    }
+
+    try {
+      await refreshRequest
+    } catch (refreshError) {
+      if (
+        axios.isAxiosError(refreshError) && refreshError.response?.status === 401 &&
+        localStorage.getItem('refresh_token') === refreshToken
+      ) {
+        redirectToLogin()
+      }
+      throw refreshError
+    }
+    if (!localStorage.getItem('access_token')) throw error
+    return api(request)
+  },
 )
+
+function redirectToLogin() {
+  clearAuth()
+  if (window.location.pathname !== '/login') window.location.replace('/login')
+}
+
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (!axios.isAxiosError<{ detail?: unknown }>(error)) return fallback
+
+  const detail = error.response?.data?.detail
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const message = detail.find(item => typeof item?.msg === 'string')?.msg
+    if (message) return message
+  }
+  return fallback
+}
 
 export function clearAuth() {
   localStorage.removeItem('access_token')
@@ -92,11 +114,13 @@ export function clearAuth() {
 
 // Auth
 export const authApi = {
-  login: (data: object) => api.post('/auth/login', data),
+  login: (data: { email: string; password: string }) => api.post<SessionTokens>('/auth/login', data),
   register: (data: object) => api.post('/auth/register', data),
   logout: () => api.post('/auth/logout'),
   getMe: () => api.get('/auth/me'),
-  changePassword: (data: object) => api.post('/auth/change-password', data),
+  getPortalBrand: (invite: string) => api.get<PortalBrand>('/auth/portal-brand', { params: { invite } }),
+  getOwnerPortalBrand: (invite: string) => api.get<PortalBrand>('/auth/owner-portal-brand', { params: { invite } }),
+  changePassword: (data: { current_password: string; new_password: string }) => api.post<{ data: SessionTokens }>('/auth/change-password', data),
   forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
   resetPassword: (data: object) => api.post('/auth/reset-password', data),
 }
@@ -113,6 +137,8 @@ export const superAdminApi = {
   listOwners: (params?: object) => api.get('/super-admin/owners', { params }),
   createOwner: (data: object) => api.post('/super-admin/owners', data),
   updateOwner: (id: string, data: object) => api.put(`/super-admin/owners/${id}`, data),
+  getOrCreateOwnerPortalLink: (id: string) =>
+    api.post<{ data: { portal_link_key: string } }>(`/super-admin/owners/${id}/portal-link`),
   resetOwnerPassword: (id: string, new_password: string) =>
     api.put(`/super-admin/owners/${id}/reset-password`, { new_password }),
   listAuditLogs: (params?: object) => api.get('/super-admin/audit-logs', { params }),
@@ -149,8 +175,11 @@ export const unitApi = {
 export const tenantApi = {
   list: (params?: object) => api.get('/tenants', { params }),
   get: (id: string) => api.get(`/tenants/${id}`),
-  create: (data: object) => api.post('/tenants', data),
+  create: (data: object) => api.post<{ data: { id: string; portal_login_id: string | null; portal_link_key: string | null } }>('/tenants', data),
   update: (id: string, data: object) => api.put(`/tenants/${id}`, data),
+  setPortalPassword: (id: string, temporary_password: string) =>
+    api.put<{ data: { portal_login_id: string; portal_link_key: string } }>(`/tenants/${id}/portal-access`, { temporary_password }),
+  getOrCreatePortalLink: (id: string) => api.post<{ data: { portal_link_key: string } }>(`/tenants/${id}/portal-link`),
   assign: (data: object) => api.post('/tenants/assign', data),
   vacate: (id: string) => api.post(`/tenants/${id}/vacate`),
 }
@@ -192,10 +221,24 @@ export const agreementApi = {
 }
 
 // Documents
+const uploadDocument = (formData: FormData) =>
+  api.post<{ data: { id: string; filename: string; url: string } }>(
+    '/documents/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } },
+  )
+
 export const documentApi = {
-  list: (params?: object) => api.get('/documents', { params }),
-  upload: (formData: FormData) =>
-    api.post('/documents/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  list: (params?: object) => api.get<{ data: SharedDocument[] }>('/documents', { params }),
+  upload: uploadDocument,
+  uploadPaymentProof: async (invoiceId: string, invoiceNumber: string | undefined, file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('entity_type', 'payment')
+    formData.append('entity_id', invoiceId)
+    formData.append('name', invoiceNumber ? `Payment proof for ${invoiceNumber}` : 'Payment proof')
+    const { data } = await uploadDocument(formData)
+    return data.data.url
+  },
+  download: (id: string) => api.get<Blob>(`/documents/${id}/download`, { responseType: 'blob' }),
   delete: (id: string) => api.delete(`/documents/${id}`),
 }
 

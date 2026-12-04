@@ -348,7 +348,7 @@ export default function SuperAdminSettingsPage() {
             <div className="card" style={{ padding: '1.25rem', borderRadius: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.75rem' }}>
                 <h3 style={{ fontWeight: 800, fontSize: '1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <div style={{ width: 28, height: 28, borderRadius: '8px', background: 'rgba(37,99,235,0.12)', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: 28, height: 28, borderRadius: '8px', background: 'rgba(37,99,235,0.12)', color: 'rgb(var(--info-foreground))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <ShieldCheck size={18} />
                   </div>
                   Multi-Tenant Governance & Growth Policies
@@ -394,7 +394,7 @@ export default function SuperAdminSettingsPage() {
                       width: 18,
                       left: settings.allow_self_registration ? 22 : 3,
                       bottom: 3,
-                      backgroundColor: 'white',
+                      backgroundColor: 'rgb(var(--card))',
                       borderRadius: '50%',
                       transition: '0.2s',
                       boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
@@ -441,7 +441,7 @@ export default function SuperAdminSettingsPage() {
                       width: 18,
                       left: settings.auto_approve_organizations ? 22 : 3,
                       bottom: 3,
-                      backgroundColor: 'white',
+                      backgroundColor: 'rgb(var(--card))',
                       borderRadius: '50%',
                       transition: '0.2s',
                       boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
@@ -555,7 +555,7 @@ export default function SuperAdminSettingsPage() {
                       width: 18,
                       left: settings.auto_generate_invoices ? 22 : 3,
                       bottom: 3,
-                      backgroundColor: 'white',
+                      backgroundColor: 'rgb(var(--card))',
                       borderRadius: '50%',
                       transition: '0.2s',
                       boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
@@ -721,7 +721,7 @@ export default function SuperAdminSettingsPage() {
                         width: 18,
                         left: settings.enable_instant_qr ? 22 : 3,
                         bottom: 3,
-                        backgroundColor: 'white',
+                        backgroundColor: 'rgb(var(--card))',
                         borderRadius: '50%',
                         transition: '0.2s'
                       }} />
@@ -765,7 +765,7 @@ export default function SuperAdminSettingsPage() {
                         width: 18,
                         left: settings.enable_utr_auto_reconcile ? 22 : 3,
                         bottom: 3,
-                        backgroundColor: 'white',
+                        backgroundColor: 'rgb(var(--card))',
                         borderRadius: '50%',
                         transition: '0.2s'
                       }} />
@@ -836,7 +836,7 @@ export default function SuperAdminSettingsPage() {
                       width: 20,
                       left: settings.maintenance_mode ? 24 : 3,
                       bottom: 3,
-                      backgroundColor: 'white',
+                      backgroundColor: 'rgb(var(--card))',
                       borderRadius: '50%',
                       transition: '0.2s',
                       boxShadow: '0 2px 4px rgba(0,0,0,0.25)'
@@ -997,7 +997,7 @@ export default function SuperAdminSettingsPage() {
 
                 <div style={{ padding: '0.75rem', borderRadius: '12px', background: 'rgb(var(--background))', border: '1px solid rgb(var(--border))' }}>
                   <div style={{ fontSize: '0.7rem', color: 'rgb(var(--muted-foreground))', fontWeight: 600 }}>API Framework</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 800, marginTop: '2px', color: '#2563eb' }}>FastAPI + Uvicorn</div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, marginTop: '2px', color: 'rgb(var(--info-foreground))' }}>FastAPI + Uvicorn</div>
                   <div style={{ fontSize: '0.65rem', color: 'rgb(var(--muted-foreground))' }}>Async Workers Active</div>
                 </div>
 

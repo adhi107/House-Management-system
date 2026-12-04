@@ -3,7 +3,7 @@ import { rentApi } from '../../api/client'
 import { RentInvoice, PaymentMethod } from '../../types'
 import { useToast } from '../../contexts/ToastContext'
 import { BottomSheet, formatCurrency } from '../../components/ui'
-import { CheckCircle, CreditCard } from 'lucide-react'
+import { CheckCircle, CreditCard, Smartphone, Banknote, Landmark, FilePenLine, Wallet } from 'lucide-react'
 import { AxiosError } from 'axios'
 
 interface Props {
@@ -12,13 +12,13 @@ interface Props {
   onSuccess: (receiptNumber: string) => void
 }
 
-const PAYMENT_METHODS: { value: PaymentMethod; label: string; icon: string }[] = [
-  { value: 'upi', label: 'UPI', icon: '📱' },
-  { value: 'cash', label: 'Cash', icon: '💵' },
-  { value: 'bank_transfer', label: 'Bank Transfer', icon: '🏦' },
-  { value: 'card', label: 'Card', icon: '💳' },
-  { value: 'cheque', label: 'Cheque', icon: '📝' },
-  { value: 'other', label: 'Other', icon: '💰' },
+const PAYMENT_METHODS: { value: PaymentMethod; label: string; icon: React.ReactNode }[] = [
+  { value: 'upi', label: 'UPI', icon: <Smartphone size={18} aria-hidden="true" /> },
+  { value: 'cash', label: 'Cash', icon: <Banknote size={18} aria-hidden="true" /> },
+  { value: 'bank_transfer', label: 'Bank Transfer', icon: <Landmark size={18} aria-hidden="true" /> },
+  { value: 'card', label: 'Card', icon: <CreditCard size={18} aria-hidden="true" /> },
+  { value: 'cheque', label: 'Cheque', icon: <FilePenLine size={18} aria-hidden="true" /> },
+  { value: 'other', label: 'Other', icon: <Wallet size={18} aria-hidden="true" /> },
 ]
 
 export default function PaymentSheet({ invoice, onClose, onSuccess }: Props) {

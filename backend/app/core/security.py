@@ -1,8 +1,30 @@
+import re
+from uuid import uuid4
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from jose import JWTError, jwt
 import bcrypt
 from app.config.settings import settings
+
+
+def tenant_phone_login_id(phone: str) -> str:
+    digits = re.sub(r"[^0-9]", "", phone)
+    return f"{digits}@tenant.propertyhub.dev"
+
+
+def normalize_login_id(identifier: str) -> str:
+    identifier = identifier.strip().lower()
+    if re.fullmatch(r"[0-9+(). -]+", identifier):
+        return tenant_phone_login_id(identifier)
+    return identifier
+
+
+def password_policy_error(password: str) -> Optional[str]:
+    if len(password) < 8 or not password.strip():
+        return "Enter a password with at least 8 characters"
+    if len(password.encode("utf-8")) > 72:
+        return "Use a shorter password (maximum 72 UTF-8 bytes)"
+    return None
 
 
 def hash_password(password: str) -> str:
@@ -32,7 +54,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
 def create_refresh_token(data: dict) -> str:
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(days=settings.JWT_REFRESH_EXPIRE_DAYS)
-    to_encode.update({"exp": expire, "type": "refresh"})
+    to_encode.update({"exp": expire, "type": "refresh", "jti": uuid4().hex})
     return jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 

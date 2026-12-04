@@ -22,8 +22,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Navigation,
-  Share2,
-} from 'lucide-react'
+  Share2, UserRound } from 'lucide-react'
 import { propertyApi, unitApi, tenantApi, expenseApi, maintenanceApi } from '../../api/client'
 import { Property, Floor, Unit, Tenant } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
@@ -143,7 +142,7 @@ export default function PropertyDetailPage() {
       await unitApi.create({
         property_id: propertyId,
         unit_number: newUnitNumber,
-        floor_number: parseInt(newFloorNumber) || 1,
+        floor_number: Number(newFloorNumber),
         unit_type: newUnitType,
         monthly_rent: parseFloat(newMonthlyRent),
         maintenance_charge: 0,
@@ -237,14 +236,14 @@ export default function PropertyDetailPage() {
       <div className="hidden-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <h1 style={{ fontSize: '1.375rem', fontWeight: 900, margin: 0, color: '#0F172A' }}>
+            <h1 style={{ fontSize: '1.375rem', fontWeight: 900, margin: 0, color: 'rgb(var(--foreground))' }}>
               {property?.name || 'Property Details'}
             </h1>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '1rem', background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE' }}>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '1rem', background: 'rgb(var(--info-light))', color: 'rgb(var(--info-foreground))', border: '1px solid #BFDBFE' }}>
               {property?.total_floors || 1} Floors • {property?.total_units || 0} Flats
             </span>
           </div>
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0.2rem 0 0', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0.2rem 0 0', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
             <MapPin size={13} color="#2563EB" /> {property?.address}, {property?.city}, {property?.state} {property?.pincode}
           </p>
         </div>
@@ -253,9 +252,9 @@ export default function PropertyDetailPage() {
           <button
             className="btn btn-secondary btn-sm"
             onClick={() => navigate(`/owner/rent/generate?property_id=${propertyId}`)}
-            style={{ gap: '0.375rem', fontWeight: 600, color: '#2563EB', background: '#EFF6FF', borderColor: '#BFDBFE' }}
+            style={{ gap: '0.375rem', fontWeight: 600, color: 'rgb(var(--info-foreground))', background: 'rgb(var(--info-light))', borderColor: 'rgb(var(--border))' }}
           >
-            ⚡ Generate Invoices
+            <Zap size={15} aria-hidden="true" /> Generate invoices
           </button>
           <button
             className="btn btn-secondary btn-sm"
@@ -292,12 +291,12 @@ export default function PropertyDetailPage() {
               marginBottom: '1rem',
             }}
           >
-            <div className="card" style={{ padding: '0.875rem 1rem', borderLeft: '4px solid #10B981', background: '#FFFFFF' }}>
+            <div className="card" style={{ padding: '0.875rem 1rem', borderLeft: '4px solid #10B981', background: 'rgb(var(--card))' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
-                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Occupancy Rate</span>
+                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Occupancy Rate</span>
                 <CheckCircle2 size={16} color="#10B981" />
               </div>
-              <div style={{ fontSize: '1.375rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ fontSize: '1.375rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
                 {biMetrics.occRate.toFixed(0)}%
               </div>
               <p style={{ fontSize: '0.6875rem', color: '#059669', margin: '0.1rem 0 0', fontWeight: 600 }}>
@@ -305,51 +304,51 @@ export default function PropertyDetailPage() {
               </p>
             </div>
 
-            <div className="card" style={{ padding: '0.875rem 1rem', borderLeft: '4px solid #3B82F6', background: '#FFFFFF' }}>
+            <div className="card" style={{ padding: '0.875rem 1rem', borderLeft: '4px solid #3B82F6', background: 'rgb(var(--card))' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
-                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Contracted Rent</span>
+                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Contracted Rent</span>
                 <DollarSign size={16} color="#3B82F6" />
               </div>
-              <div style={{ fontSize: '1.375rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ fontSize: '1.375rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
                 {formatCurrency(biMetrics.currentContractedRent)}
               </div>
-              <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.1rem 0 0' }}>
+              <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.1rem 0 0' }}>
                 Potential: {formatCurrency(biMetrics.totalPotentialRent)}/mo
               </p>
             </div>
 
-            <div className="card" style={{ padding: '0.875rem 1rem', borderLeft: '4px solid #F59E0B', background: '#FFFFFF' }}>
+            <div className="card" style={{ padding: '0.875rem 1rem', borderLeft: '4px solid #F59E0B', background: 'rgb(var(--card))' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
-                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Active Repairs</span>
+                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Active Repairs</span>
                 <Wrench size={16} color="#F59E0B" />
               </div>
               <div style={{ fontSize: '1.375rem', fontWeight: 900, color: activeIssuesCount > 0 ? '#B45309' : '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
                 {activeIssuesCount} Open
               </div>
-              <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.1rem 0 0' }}>
+              <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.1rem 0 0' }}>
                 <button
                   type="button"
                   onClick={() => navigate('/owner/maintenance')}
-                  style={{ background: 'none', border: 'none', padding: 0, color: '#2563EB', fontWeight: 600, fontSize: '0.6875rem', cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'rgb(var(--info-foreground))', fontWeight: 600, fontSize: '0.6875rem', cursor: 'pointer' }}
                 >
                   View tickets →
                 </button>
               </p>
             </div>
 
-            <div className="card" style={{ padding: '0.875rem 1rem', borderLeft: '4px solid #8B5CF6', background: '#FFFFFF' }}>
+            <div className="card" style={{ padding: '0.875rem 1rem', borderLeft: '4px solid #8B5CF6', background: 'rgb(var(--card))' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
-                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Building OPEX</span>
+                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Building OPEX</span>
                 <Receipt size={16} color="#8B5CF6" />
               </div>
-              <div style={{ fontSize: '1.375rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ fontSize: '1.375rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
                 {formatCurrency(totalExpenses)}
               </div>
-              <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.1rem 0 0' }}>
+              <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.1rem 0 0' }}>
                 <button
                   type="button"
                   onClick={() => navigate('/owner/expenses')}
-                  style={{ background: 'none', border: 'none', padding: 0, color: '#2563EB', fontWeight: 600, fontSize: '0.6875rem', cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'rgb(var(--info-foreground))', fontWeight: 600, fontSize: '0.6875rem', cursor: 'pointer' }}
                 >
                   View expenses →
                 </button>
@@ -363,7 +362,7 @@ export default function PropertyDetailPage() {
             style={{
               padding: '1rem',
               marginBottom: '1rem',
-              background: '#FFFFFF',
+              background: 'rgb(var(--card))',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -374,13 +373,13 @@ export default function PropertyDetailPage() {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
                 <MapPin size={15} color="#DC2626" />
-                <span style={{ fontWeight: 800, fontSize: '0.875rem', color: '#0F172A' }}>Address & Location</span>
+                <span style={{ fontWeight: 800, fontSize: '0.875rem', color: 'rgb(var(--foreground))' }}>Address & Location</span>
               </div>
               <p style={{ fontSize: '0.8125rem', color: '#475569', margin: 0 }}>
                 {property.address}, {property.city}, {property.state} {property.pincode}
               </p>
               {property.description && (
-                <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.25rem 0 0' }}>
+                <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.25rem 0 0' }}>
                   {property.description}
                 </p>
               )}
@@ -408,13 +407,13 @@ export default function PropertyDetailPage() {
           </div>
 
           {/* FLOORS & UNITS MATRIX SECTION */}
-          <div className="card" style={{ padding: '1.25rem', background: '#FFFFFF', borderRadius: '0.75rem', border: '1px solid #E2E8F0', marginBottom: '1.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #F1F5F9', paddingBottom: '0.75rem' }}>
+          <div className="card" style={{ padding: '1.25rem', background: 'rgb(var(--card))', borderRadius: '0.75rem', border: '1px solid rgb(var(--border))', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.75rem' }}>
               <div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+                <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
                   Interactive Floor Stacking Matrix
                 </h3>
-                <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.1rem 0 0' }}>
+                <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.1rem 0 0' }}>
                   Click on any flat to view tenant details, assign new residents, or manage rent
                 </p>
               </div>
@@ -444,18 +443,18 @@ export default function PropertyDetailPage() {
                       <div
                         key={floor.floor_number}
                         style={{
-                          background: '#F8FAFC',
+                          background: 'rgb(var(--background))',
                           borderRadius: '0.75rem',
                           padding: '0.875rem',
-                          border: '1px solid #E2E8F0',
+                          border: '1px solid rgb(var(--border))',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.625rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <span style={{ fontWeight: 800, fontSize: '0.875rem', color: '#0F172A' }}>
-                              Floor {floor.floor_number}
+                            <span style={{ fontWeight: 800, fontSize: '0.875rem', color: 'rgb(var(--foreground))' }}>
+                              {floor.floor_number === 0 ? 'Ground floor' : `Floor ${floor.floor_number}`}
                             </span>
-                            <span style={{ fontSize: '0.6875rem', color: '#64748B' }}>
+                            <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))' }}>
                               ({floor.units.length} Flats)
                             </span>
                           </div>
@@ -487,7 +486,7 @@ export default function PropertyDetailPage() {
                               >
                                 <div>
                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
-                                    <span style={{ fontWeight: 900, fontSize: '1.0625rem', color: '#0F172A' }}>
+                                    <span style={{ fontWeight: 900, fontSize: '1.0625rem', color: 'rgb(var(--foreground))' }}>
                                       {unit.unit_number}
                                     </span>
                                     <span
@@ -496,7 +495,7 @@ export default function PropertyDetailPage() {
                                         fontWeight: 800,
                                         padding: '0.1rem 0.35rem',
                                         borderRadius: '0.25rem',
-                                        background: '#FFFFFF',
+                                        background: 'rgb(var(--card))',
                                         color: isOcc ? '#059669' : '#1D4ED8',
                                         border: `1px solid ${isOcc ? '#A7F3D0' : '#BFDBFE'}`,
                                         textTransform: 'uppercase',
@@ -513,7 +512,7 @@ export default function PropertyDetailPage() {
 
                                 <div style={{ borderTop: `1px dashed ${isOcc ? '#A7F3D0' : '#BFDBFE'}`, paddingTop: '0.35rem', marginTop: '0.35rem' }}>
                                   <p style={{ fontSize: '0.6875rem', color: isOcc ? '#065F46' : '#64748B', margin: 0, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {isOcc ? `👤 ${unit.tenant_name || 'Resident'}` : '+ Click to Assign'}
+                                    {isOcc ? <><UserRound size={13} className="inline-icon" aria-hidden="true" />{unit.tenant_name || 'Resident'}</> : 'Assign tenant'}
                                   </p>
                                 </div>
                               </div>
@@ -542,25 +541,25 @@ export default function PropertyDetailPage() {
           {selectedUnit && (
             <Modal isOpen={true} onClose={() => setSelectedUnit(null)} title={`Flat ${selectedUnit.unit_number} Overview`} maxWidth="480px">
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #E2E8F0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgb(var(--background))', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))' }}>
                   <div>
-                    <h3 style={{ fontSize: '1.125rem', fontWeight: 900, margin: 0, color: '#0F172A' }}>
+                    <h3 style={{ fontSize: '1.125rem', fontWeight: 900, margin: 0, color: 'rgb(var(--foreground))' }}>
                       Flat {selectedUnit.unit_number} ({selectedUnit.unit_type || '2BHK'})
                     </h3>
-                    <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.1rem 0 0' }}>
-                      Floor {selectedUnit.floor_number} • {property.name}
+                    <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.1rem 0 0' }}>
+                      {selectedUnit.floor_number === 0 ? 'Ground floor' : `Floor ${selectedUnit.floor_number}`} • {property.name}
                     </p>
                   </div>
                   <StatusBadge status={selectedUnit.status} />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.625rem', background: '#FFFFFF', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #E2E8F0' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.625rem', background: 'rgb(var(--card))', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid rgb(var(--border))' }}>
                   <div>
-                    <span style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 600 }}>Monthly Rent:</span>
-                    <p style={{ fontWeight: 800, fontSize: '1rem', margin: 0, color: '#0F172A' }}>{formatCurrency(selectedUnit.monthly_rent)}</p>
+                    <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', fontWeight: 600 }}>Monthly Rent:</span>
+                    <p style={{ fontWeight: 800, fontSize: '1rem', margin: 0, color: 'rgb(var(--foreground))' }}>{formatCurrency(selectedUnit.monthly_rent)}</p>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 600 }}>Security Deposit:</span>
+                    <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', fontWeight: 600 }}>Security Deposit:</span>
                     <p style={{ fontWeight: 800, fontSize: '1rem', margin: 0, color: '#059669' }}>{formatCurrency(selectedUnit.security_deposit || selectedUnit.monthly_rent * 2)}</p>
                   </div>
                 </div>
@@ -571,7 +570,7 @@ export default function PropertyDetailPage() {
                       <div>
                         <span style={{ fontSize: '0.6875rem', color: '#047857', fontWeight: 700, textTransform: 'uppercase' }}>Current Resident</span>
                         <p style={{ fontWeight: 800, fontSize: '0.9375rem', color: '#065F46', margin: '0.1rem 0 0' }}>
-                          👤 {selectedUnit.tenant_name}
+                          <UserRound className="inline-icon" size={14} aria-hidden="true" />{selectedUnit.tenant_name}
                         </p>
                       </div>
                     </div>
@@ -598,14 +597,14 @@ export default function PropertyDetailPage() {
                     )}
                   </div>
                 ) : (
-                  <div style={{ background: '#EFF6FF', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #BFDBFE' }}>
+                  <div style={{ background: 'rgb(var(--info-light))', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #BFDBFE' }}>
                     <p style={{ fontSize: '0.8125rem', color: '#1E40AF', margin: 0, fontWeight: 600 }}>
-                      ℹ️ This flat is vacant and ready for tenant allocation.
+                      This flat is vacant and ready for tenant allocation.
                     </p>
                   </div>
                 )}
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '0.75rem' }}>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
@@ -617,7 +616,7 @@ export default function PropertyDetailPage() {
                         property_name: property?.name,
                       })
                     }}
-                    style={{ gap: '0.35rem', fontWeight: 700, color: '#2563EB', borderColor: '#BFDBFE', background: '#EFF6FF' }}
+                    style={{ gap: '0.35rem', fontWeight: 700, color: 'rgb(var(--info-foreground))', borderColor: 'rgb(var(--border))', background: 'rgb(var(--info-light))' }}
                   >
                     <Edit3 size={14} /> Edit Flat
                   </button>
@@ -675,7 +674,7 @@ export default function PropertyDetailPage() {
           <Modal isOpen={showAddUnitModal} onClose={() => setShowAddUnitModal(false)} title={`Add Flat to ${property.name}`} maxWidth="520px">
             <form onSubmit={handleAddUnit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               
-              {/* Flat No. & Floor Number */}
+              {/* Flat No. & Floor (0 for ground floor)/}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div className="form-group">
                   <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8125rem' }}>Flat / Unit No. *</label>
@@ -690,13 +689,13 @@ export default function PropertyDetailPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8125rem' }}>Floor Number *</label>
+                  <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8125rem' }}>Floor (0 for ground floor)</label>
                   <input
                     type="number"
                     className="input"
                     required
                     min={0}
-                    max={50}
+                    max={100}
                     value={newFloorNumber}
                     onChange={(e) => setNewFloorNumber(e.target.value)}
                   />
@@ -733,7 +732,7 @@ export default function PropertyDetailPage() {
               </div>
 
               {/* Financials: Monthly Rent + Smart Deposit Multipliers */}
-              <div style={{ background: '#F8FAFC', padding: '0.75rem', borderRadius: '0.625rem', border: '1px solid #E2E8F0' }}>
+              <div style={{ background: 'rgb(var(--background))', padding: '0.75rem', borderRadius: '0.625rem', border: '1px solid rgb(var(--border))' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.5rem' }}>
                   <div className="form-group">
                     <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8125rem' }}>Monthly Rent (₹) *</label>
@@ -769,7 +768,7 @@ export default function PropertyDetailPage() {
 
                 {/* Deposit Multiplier Quick Pills */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.6875rem' }}>
-                  <span style={{ color: '#64748B', fontWeight: 600 }}>Quick Deposit:</span>
+                  <span style={{ color: 'rgb(var(--muted-foreground))', fontWeight: 600 }}>Quick Deposit:</span>
                   {[
                     { label: '1x Rent', mul: 1 },
                     { label: '2x Rent', mul: 2 },
@@ -788,8 +787,8 @@ export default function PropertyDetailPage() {
                         padding: '0.15rem 0.45rem',
                         borderRadius: '0.25rem',
                         fontSize: '0.6875rem',
-                        background: '#FFFFFF',
-                        border: '1px solid #CBD5E1',
+                        background: 'rgb(var(--card))',
+                        border: '1px solid rgb(var(--border))',
                         color: '#334155',
                         cursor: 'pointer',
                         fontWeight: 600,
@@ -823,11 +822,11 @@ export default function PropertyDetailPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '0.75rem' }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setShowAddUnitModal(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary" disabled={isSubmitting} style={{ fontWeight: 800, padding: '0.5rem 1.25rem', background: '#0F172A', borderColor: '#0F172A' }}>
+                <button type="submit" className="btn btn-primary" disabled={isSubmitting} style={{ fontWeight: 800, padding: '0.5rem 1.25rem', background: 'rgb(var(--primary))', borderColor: 'rgb(var(--primary))' }}>
                   {isSubmitting ? 'Creating...' : 'Create Flat'}
                 </button>
               </div>

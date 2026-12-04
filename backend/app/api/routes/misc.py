@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
+from fastapi.responses import FileResponse
 from app.database.connection import get_db
 from app.api.dependencies.auth import get_current_user, require_owner, require_tenant
 from app.utils.helpers import utcnow, serialize_doc
@@ -7,7 +8,7 @@ from app.models.enums import UserRole
 from bson import ObjectId
 from pydantic import BaseModel
 from typing import Optional, List
-import os
+from pathlib import Path
 import uuid
 import aiofiles
 
@@ -17,43 +18,145 @@ import aiofiles
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
-ALLOWED_TYPES = {"application/pdf", "image/jpeg", "image/jpg", "image/png",
-                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
+DOCUMENT_EXTENSIONS = {
+    "application/pdf": ".pdf",
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+}
+TENANT_DOCUMENT_CATEGORIES = {"tenant", "kyc", "agreement", "receipt", "other"}
+DOCUMENT_CATEGORIES = TENANT_DOCUMENT_CATEGORIES | {"property", "invoice", "payment"}
 MAX_SIZE = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+
+
+async def _document_user(request: Request, current_user=Depends(get_current_user), db=Depends(get_db)):
+    if current_user["role"] == UserRole.OWNER:
+        return await require_owner(request, current_user, db)
+    if current_user["role"] == UserRole.TENANT:
+        tenant = await db.tenants.find_one(
+            {"user_id": current_user["id"]},
+            {"organization_id": 1, "full_name": 1},
+        )
+        if not tenant or not tenant.get("organization_id"):
+            raise HTTPException(status_code=404, detail="Tenant profile not found")
+        return {
+            **current_user,
+            "organization_id": tenant["organization_id"],
+            "tenant_id": str(tenant["_id"]),
+            "tenant_name": tenant.get("full_name") or current_user.get("full_name"),
+        }
+    if current_user["role"] != UserRole.SUPER_ADMIN:
+        raise HTTPException(status_code=403, detail="Document access denied")
+    return current_user
+
+
+async def _document_filter(db, user: dict) -> dict:
+    organization_id = user.get("organization_id")
+    if user["role"] == UserRole.OWNER:
+        # Older uploads sometimes omitted the organization and can be attributed by their uploader.
+        tenant_user_ids = await db.tenants.distinct("user_id", {"organization_id": organization_id})
+        uploaders = [user["id"], *(user_id for user_id in tenant_user_ids if user_id)]
+        return {"$or": [
+            {"organization_id": organization_id},
+            {"organization_id": None, "uploaded_by": {"$in": uploaders}},
+        ]}
+    if user["role"] == UserRole.TENANT:
+        tenant_id = user["tenant_id"]
+        return {"$or": [
+            {
+                "organization_id": organization_id,
+                "$or": [
+                    {"tenant_id": tenant_id},
+                    {"entity_type": "tenant", "entity_id": tenant_id},
+                    {"uploaded_by": user["id"]},
+                ],
+            },
+            {"organization_id": None, "uploaded_by": user["id"]},
+        ]}
+    return {}
+
+
+async def _get_document(db, user: dict, doc_id: str) -> dict:
+    if not ObjectId.is_valid(doc_id):
+        raise HTTPException(status_code=404, detail="Document not found")
+    doc = await db.documents.find_one({"_id": ObjectId(doc_id), **await _document_filter(db, user)})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return doc
+
+
+def _private_document_dir() -> Path:
+    # Use a sibling directory so new files are outside the publicly mounted /uploads tree.
+    public_dir = Path(settings.UPLOAD_DIR).resolve()
+    return public_dir.with_name(f"{public_dir.name}_private")
+
+
+def _document_path(doc: dict) -> Path:
+    if doc.get("storage") == "private":
+        root = _private_document_dir()
+        filepath = (root / doc["filename"]).resolve()
+    else:
+        root = Path(settings.UPLOAD_DIR).resolve()
+        filepath = (root / doc["entity_type"] / doc["filename"]).resolve()
+    if not filepath.is_relative_to(root):
+        raise HTTPException(status_code=404, detail="Document file not found")
+    return filepath
+
+
+def _serialize_doc_item(doc: dict) -> dict:
+    data = serialize_doc(doc)
+    data["id"] = data.pop("_id")
+    data.pop("storage", None)
+    return data
+
+
+async def _serialize_documents(db, docs: list[dict]) -> list[dict]:
+    def tenant_reference(doc):
+        return doc.get("tenant_id") or (doc.get("entity_id") if doc.get("entity_type") == "tenant" else None)
+
+    legacy_docs = [doc for doc in docs if not doc.get("tenant_name")]
+    tenant_ids = {ObjectId(value) for doc in legacy_docs if ObjectId.is_valid(value := tenant_reference(doc))}
+    uploader_ids = {doc["uploaded_by"] for doc in legacy_docs if doc.get("uploaded_by") and not doc.get("uploaded_by_role")}
+
+    tenants = []
+    if tenant_ids or uploader_ids:
+        tenants = await db.tenants.find(
+            {"$or": [{"_id": {"$in": list(tenant_ids)}}, {"user_id": {"$in": list(uploader_ids)}}]},
+            {"user_id": 1, "full_name": 1, "organization_id": 1},
+        ).to_list(None)
+    tenants_by_id = {str(tenant["_id"]): tenant for tenant in tenants}
+    tenants_by_user = {tenant.get("user_id"): tenant for tenant in tenants if tenant.get("user_id")}
+
+    result = []
+    for doc in docs:
+        data = _serialize_doc_item(doc)
+        submitter = tenants_by_user.get(doc.get("uploaded_by"))
+        tenant = tenants_by_id.get(str(tenant_reference(doc))) or submitter
+        if tenant and (not doc.get("organization_id") or doc["organization_id"] == tenant.get("organization_id")):
+            data.setdefault("tenant_id", str(tenant["_id"]))
+            data.setdefault("tenant_name", tenant.get("full_name"))
+            if submitter and submitter["_id"] == tenant["_id"]:
+                data.setdefault("uploaded_by_role", UserRole.TENANT)
+        result.append(data)
+    return result
 
 
 @router.get("")
 async def list_documents(
     entity_type: Optional[str] = None,
     entity_id: Optional[str] = None,
-    current_user=Depends(get_current_user),
+    current_user=Depends(_document_user),
     db=Depends(get_db),
 ):
-    flt = {}
-    if current_user["role"] == UserRole.OWNER:
-        org_id = current_user.get("organization_id")
-        if not org_id:
-            org = await db.organizations.find_one({"owner_user_id": current_user["id"]})
-            org_id = str(org["_id"]) if org else None
-        flt["organization_id"] = org_id
-        if entity_type:
-            flt["entity_type"] = entity_type
-        if entity_id:
-            flt["entity_id"] = entity_id
-    elif current_user["role"] == UserRole.TENANT:
-        tenant = await db.tenants.find_one({"user_id": current_user["id"]})
-        if not tenant:
-            raise HTTPException(status_code=404, detail="Tenant not found")
-        t_id = str(tenant["_id"])
-        flt["$or"] = [
-            {"entity_type": "tenant", "entity_id": t_id},
-            {"entity_type": "agreement", "tenant_id": t_id},
-            {"entity_type": "payment", "tenant_id": t_id},
-        ]
+    flt = await _document_filter(db, current_user)
+    if entity_type:
+        flt["entity_type"] = entity_type
+    if entity_id:
+        flt["entity_id"] = entity_id
 
-    docs = await db.documents.find(flt).sort("created_at", -1).to_list(100)
-    result = [_serialize_doc_item(d) for d in docs]
-    return {"success": True, "data": result}
+    docs = await db.documents.find(flt).sort("created_at", -1).to_list(None)
+    return {"success": True, "data": await _serialize_documents(db, docs)}
 
 
 @router.post("/upload")
@@ -62,79 +165,109 @@ async def upload_document(
     entity_type: str = Form(...),
     entity_id: str = Form(...),
     name: Optional[str] = Form(None),
-    current_user=Depends(get_current_user),
+    current_user=Depends(_document_user),
     db=Depends(get_db),
 ):
-    if file.content_type not in ALLOWED_TYPES:
+    extension = DOCUMENT_EXTENSIONS.get(file.content_type)
+    if not extension:
         raise HTTPException(status_code=400, detail="File type not allowed")
+    if entity_type not in DOCUMENT_CATEGORIES:
+        raise HTTPException(status_code=400, detail="Document category not allowed")
 
-    content = await file.read()
+    organization_id = current_user.get("organization_id")
+    tenant_id = current_user.get("tenant_id")
+    if tenant_id:
+        if entity_type == "payment":
+            if not ObjectId.is_valid(entity_id) or not await db.rent_invoices.find_one(
+                {"_id": ObjectId(entity_id), "tenant_id": tenant_id, "organization_id": organization_id},
+                {"_id": 1},
+            ):
+                raise HTTPException(status_code=404, detail="Invoice not found")
+        else:
+            if entity_type not in TENANT_DOCUMENT_CATEGORIES:
+                raise HTTPException(status_code=403, detail="You cannot submit this document category")
+            if entity_id not in ("self", tenant_id):
+                raise HTTPException(status_code=403, detail="You can only submit documents for your own account")
+            entity_id = tenant_id
+
+    content = await file.read(MAX_SIZE + 1)
+    if not content:
+        raise HTTPException(status_code=400, detail="The uploaded file is empty")
     if len(content) > MAX_SIZE:
         raise HTTPException(status_code=400, detail=f"File too large. Max {settings.MAX_UPLOAD_SIZE_MB}MB")
 
-    ext = os.path.splitext(file.filename or "")[1]
-    filename = f"{uuid.uuid4()}{ext}"
-    upload_dir = os.path.join(settings.UPLOAD_DIR, entity_type)
-    os.makedirs(upload_dir, exist_ok=True)
-    filepath = os.path.join(upload_dir, filename)
-
-    async with aiofiles.open(filepath, "wb") as f:
-        await f.write(content)
-
+    original_filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip() or f"document{extension}"
+    filename = f"{uuid.uuid4()}{extension}"
+    upload_dir = _private_document_dir()
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    filepath = upload_dir / filename
     doc = {
-        "name": name or file.filename,
+        "_id": ObjectId(),
+        "name": (name or "").strip() or original_filename,
         "filename": filename,
+        "original_filename": original_filename,
         "entity_type": entity_type,
         "entity_id": entity_id,
-        "organization_id": current_user.get("organization_id"),
+        "organization_id": organization_id,
         "content_type": file.content_type,
         "size": len(content),
         "uploaded_by": current_user["id"],
+        "uploaded_by_role": current_user["role"],
+        "storage": "private",
         "created_at": utcnow(),
     }
-    result = await db.documents.insert_one(doc)
+    if tenant_id:
+        doc["tenant_id"] = tenant_id
+        doc["tenant_name"] = current_user["tenant_name"]
+
+    try:
+        async with aiofiles.open(filepath, "wb") as handle:
+            await handle.write(content)
+        await db.documents.insert_one(doc)
+    except Exception:
+        filepath.unlink(missing_ok=True)
+        raise
 
     return {
         "success": True,
         "message": "Document uploaded",
         "data": {
-            "id": str(result.inserted_id),
-            "filename": filename,
-            "url": f"/uploads/{entity_type}/{filename}",
-        }
+            **_serialize_doc_item(doc),
+            "url": f"/api/v1/documents/{doc['_id']}/download",
+        },
     }
 
 
+@router.get("/{doc_id}/download")
+async def download_document(doc_id: str, current_user=Depends(_document_user), db=Depends(get_db)):
+    doc = await _get_document(db, current_user, doc_id)
+    filepath = _document_path(doc)
+    if not filepath.is_file():
+        raise HTTPException(status_code=404, detail="Document file not found")
+
+    filename = doc.get("original_filename")
+    if not filename:
+        name = doc.get("name") or filepath.name
+        filename = name if Path(name).suffix else f"{name}{filepath.suffix}"
+    return FileResponse(
+        filepath,
+        media_type=doc.get("content_type") or "application/octet-stream",
+        filename=filename,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
 @router.delete("/{doc_id}")
-async def delete_document(
-    doc_id: str,
-    current_user=Depends(get_current_user),
-    db=Depends(get_db),
-):
-    try:
-        doc = await db.documents.find_one({"_id": ObjectId(doc_id)})
-    except Exception:
-        raise HTTPException(status_code=404, detail="Document not found")
+async def delete_document(doc_id: str, current_user=Depends(_document_user), db=Depends(get_db)):
+    doc = await _get_document(db, current_user, doc_id)
+    if current_user["role"] == UserRole.TENANT and doc.get("uploaded_by") != current_user["id"]:
+        raise HTTPException(status_code=403, detail="You can only delete documents you uploaded")
 
-    if not doc:
-        raise HTTPException(status_code=404, detail="Document not found")
-
-    if current_user["role"] == UserRole.OWNER and doc.get("organization_id") != current_user.get("organization_id"):
-        raise HTTPException(status_code=403, detail="Access denied")
-
-    upload_dir = os.path.join(settings.UPLOAD_DIR, doc["entity_type"])
-    filepath = os.path.join(upload_dir, doc["filename"])
-    if os.path.exists(filepath):
-        os.remove(filepath)
-
-    await db.documents.delete_one({"_id": ObjectId(doc_id)})
+    filepath = _document_path(doc)
+    filepath.unlink(missing_ok=True)
+    await db.documents.delete_one({"_id": doc["_id"]})
     return {"success": True, "message": "Document deleted"}
 
-
-def _serialize_doc_item(d: dict) -> dict:
-    data = serialize_doc(d)
-    data["id"] = data.pop("_id", data.get("id"))
-    return data
 
 
 # ================================================
@@ -600,6 +733,7 @@ async def tenant_dashboard(
                 "id": str(unit["_id"]),
                 "unit_number": unit.get("unit_number"),
                 "unit_type": unit.get("unit_type"),
+                "floor_number": unit.get("floor_number"),
                 "monthly_rent": unit.get("monthly_rent", 0),
             }
         if prop:

@@ -1,5 +1,6 @@
 import React from 'react'
 import { clsx } from 'clsx'
+import { Check, Circle, Clock3, Minus, TriangleAlert, X } from 'lucide-react'
 
 // ================================================
 // SKELETON LOADER
@@ -106,26 +107,43 @@ export function ErrorState({ title = 'Something went wrong', message = "We could
 // ================================================
 
 const STATUS_LABELS: Record<string, string> = {
-  paid: '✓ Paid',
-  pending: '● Pending',
-  partially_paid: '◐ Partial',
-  overdue: '⚠ Overdue',
-  waived: '– Waived',
-  occupied: '● Occupied',
+  paid: 'Paid',
+  pending: 'Pending',
+  partially_paid: 'Partial',
+  overdue: 'Overdue',
+  waived: 'Waived',
+  occupied: 'Occupied',
   vacant: '○ Vacant',
-  maintenance: '⚠ Maintenance',
+  maintenance: 'Maintenance',
   reserved: '◈ Reserved',
-  inactive: '– Inactive',
-  open: '● Open',
+  inactive: 'Inactive',
+  open: 'Open',
   in_progress: '↻ In Progress',
   on_hold: '⏸ On Hold',
-  resolved: '✓ Resolved',
-  closed: '– Closed',
-  rejected: '✗ Rejected',
-  active: '✓ Active',
-  expiring: '⚠ Expiring',
-  expired: '✗ Expired',
-  terminated: '– Terminated',
+  resolved: 'Resolved',
+  closed: 'Closed',
+  rejected: 'Rejected',
+  active: 'Active',
+  expiring: 'Expiring',
+  expired: 'Expired',
+  terminated: 'Terminated',
+}
+
+const STATUS_ICONS: Record<string, typeof Circle> = {
+  paid: Check,
+  resolved: Check,
+  active: Check,
+  overdue: TriangleAlert,
+  maintenance: TriangleAlert,
+  expiring: TriangleAlert,
+  partially_paid: Clock3,
+  in_progress: Clock3,
+  on_hold: Clock3,
+  waived: Minus,
+  inactive: Minus,
+  rejected: X,
+  expired: X,
+  terminated: X,
 }
 
 interface StatusBadgeProps {
@@ -135,8 +153,10 @@ interface StatusBadgeProps {
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {
   const label = STATUS_LABELS[status] || status
+  const Icon = STATUS_ICONS[status] || Circle
   return (
     <span className={clsx('badge', `badge-${status}`, className)}>
+      <Icon size={12} aria-hidden="true" />
       {label}
     </span>
   )
@@ -294,6 +314,7 @@ interface ModalProps {
 }
 
 export function Modal({ isOpen, onClose, title, children, maxWidth = '480px' }: ModalProps) {
+  const titleId = React.useId()
   React.useEffect(() => {
     if (isOpen) document.body.style.overflow = 'hidden'
     else document.body.style.overflow = ''
@@ -303,12 +324,12 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = '480px' }: 
   if (!isOpen) return null
 
   return (
-    <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose() }} role="dialog" aria-modal>
+    <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose() }} role="dialog" aria-modal aria-labelledby={title ? titleId : undefined}>
       <div className="modal" style={{ maxWidth }}>
         {title && (
           <div style={{ padding: '1.25rem 1.25rem 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h3 style={{ fontWeight: 700, fontSize: '1.125rem', margin: 0 }}>{title}</h3>
-            <button onClick={onClose} className="btn btn-ghost btn-icon" aria-label="Close" style={{ minHeight: 36, minWidth: 36 }}>
+            <h3 id={titleId} style={{ fontWeight: 700, fontSize: '1.125rem', margin: 0 }}>{title}</h3>
+            <button type="button" onClick={onClose} className="btn btn-ghost btn-icon" aria-label="Close" style={{ minHeight: 36, minWidth: 36 }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <line x1="18" y1="6" x2="6" y2="18" />
                 <line x1="6" y1="6" x2="18" y2="18" />

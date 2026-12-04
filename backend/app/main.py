@@ -3,7 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from app.config.settings import settings
-from app.database.connection import connect_db, close_db
+from app.database.connection import connect_db, close_db, get_db
+from app.services.bootstrap import bootstrap_accounts, configured_bootstrap_accounts
 from app.api.routes import auth, dashboard, properties, units, tenants, rent, maintenance, super_admin, smtp
 from app.api.routes.misc import (
     router as document_router,
@@ -22,12 +23,17 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    accounts = configured_bootstrap_accounts(settings)
     await connect_db()
-    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-    logger.info(f"PropertyHub API started — {settings.APP_ENV}")
-    yield
-    await close_db()
-    logger.info("PropertyHub API stopped")
+    try:
+        if accounts:
+            await bootstrap_accounts(get_db(), accounts)
+        os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+        logger.info(f"PropertyHub API started — {settings.APP_ENV}")
+        yield
+    finally:
+        await close_db()
+        logger.info("PropertyHub API stopped")
 
 
 app = FastAPI(

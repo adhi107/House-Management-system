@@ -20,21 +20,20 @@ import {
   CheckCircle2,
   DollarSign,
   ShieldAlert,
-  Percent,
-} from 'lucide-react'
+  Percent, BarChart3, Wrench, Lightbulb, BrushCleaning, ShieldCheck, Landmark, FileText, BriefcaseBusiness, Package, UserRound, CreditCard } from 'lucide-react'
 import { useToast } from '../../contexts/ToastContext'
 import { AxiosError } from 'axios'
 
 const EXPENSE_CATEGORIES = [
-  { key: 'all', label: 'All Expenses', icon: '📊' },
-  { key: 'maintenance', label: 'Maintenance & Repairs', icon: '🔧', color: '#EF4444' },
-  { key: 'utility', label: 'Electricity & Water', icon: '💡', color: '#F59E0B' },
-  { key: 'cleaning', label: 'Cleaning & Waste', icon: '🧹', color: '#10B981' },
-  { key: 'security', label: 'Security & Watchman', icon: '🛡️', color: '#3B82F6' },
-  { key: 'tax', label: 'Property Tax & Legal', icon: '🏛️', color: '#8B5CF6' },
-  { key: 'insurance', label: 'Building Insurance', icon: '📄', color: '#06B6D4' },
-  { key: 'salary', label: 'Staff Salary & Wages', icon: '💼', color: '#EC4899' },
-  { key: 'other', label: 'General / Misc', icon: '📦', color: '#64748B' },
+  { key: 'all', label: 'All Expenses', icon: <BarChart3 size={18} aria-hidden="true" /> },
+  { key: 'maintenance', label: 'Maintenance & Repairs', icon: <Wrench size={18} aria-hidden="true" />, color: '#EF4444' },
+  { key: 'utility', label: 'Electricity & Water', icon: <Lightbulb size={18} aria-hidden="true" />, color: '#F59E0B' },
+  { key: 'cleaning', label: 'Cleaning & Waste', icon: <BrushCleaning size={18} aria-hidden="true" />, color: '#10B981' },
+  { key: 'security', label: 'Security & Watchman', icon: <ShieldCheck size={18} aria-hidden="true" />, color: '#3B82F6' },
+  { key: 'tax', label: 'Property Tax & Legal', icon: <Landmark size={18} aria-hidden="true" />, color: '#8B5CF6' },
+  { key: 'insurance', label: 'Building Insurance', icon: <FileText size={18} aria-hidden="true" />, color: '#06B6D4' },
+  { key: 'salary', label: 'Staff Salary & Wages', icon: <BriefcaseBusiness size={18} aria-hidden="true" />, color: '#EC4899' },
+  { key: 'other', label: 'General / Misc', icon: <Package size={18} aria-hidden="true" />, color: 'rgb(var(--muted-foreground))' },
 ]
 
 export default function ExpensesPage() {
@@ -180,10 +179,10 @@ export default function ExpensesPage() {
       {/* Desktop Header Row */}
       <div className="hidden-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
             Property Expenses & Outflows
           </h1>
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
             Real-time OPEX tracking, vendor disbursements, utility bills, and tax-deductible items
           </p>
         </div>
@@ -216,25 +215,25 @@ export default function ExpensesPage() {
           marginBottom: '1.25rem',
         }}
       >
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #EF4444', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #EF4444', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Total OPEX Recorded</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Total OPEX Recorded</span>
             <TrendingDown size={16} color="#EF4444" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
             {formatCurrency(biMetrics.total)}
           </div>
-          <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+          <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
             Across {biMetrics.count} recorded transactions
           </p>
         </div>
 
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #F59E0B', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #F59E0B', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Highest Spend Category</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Highest Spend Category</span>
             <Percent size={16} color="#F59E0B" />
           </div>
-          <div style={{ fontSize: '1.125rem', fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <div style={{ fontSize: '1.125rem', fontWeight: 800, color: 'rgb(var(--foreground))', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {biMetrics.topCategory}
           </div>
           <p style={{ fontSize: '0.6875rem', color: '#D97706', margin: '0.15rem 0 0', fontWeight: 600 }}>
@@ -242,22 +241,22 @@ export default function ExpensesPage() {
           </p>
         </div>
 
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #3B82F6', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #3B82F6', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Average Ticket Size</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Average Ticket Size</span>
             <DollarSign size={16} color="#3B82F6" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
             {formatCurrency(biMetrics.avgExpense)}
           </div>
-          <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+          <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
             Average per expense record
           </p>
         </div>
       </div>
 
       {/* FILTER & SEARCH BAR */}
-      <div className="card" style={{ padding: '0.875rem', marginBottom: '1rem', background: '#FFFFFF' }}>
+      <div className="card" style={{ padding: '0.875rem', marginBottom: '1rem', background: 'rgb(var(--card))' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
           {/* Search Box */}
           <div style={{ position: 'relative', flex: '1 1 220px' }}>
@@ -280,7 +279,7 @@ export default function ExpensesPage() {
               value={selectedPropertyId}
               onChange={(e) => setSelectedPropertyId(e.target.value)}
             >
-              <option value="all">🏢 All Properties</option>
+              <option value="all">All Properties</option>
               {properties.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
@@ -296,7 +295,7 @@ export default function ExpensesPage() {
             overflowX: 'auto',
             paddingTop: '0.75rem',
             marginTop: '0.75rem',
-            borderTop: '1px solid #F1F5F9',
+            borderTop: '1px solid rgb(var(--border))',
           }}
         >
           {EXPENSE_CATEGORIES.map((cat) => {
@@ -363,8 +362,8 @@ export default function ExpensesPage() {
                 style={{
                   padding: '0.875rem 1rem',
                   borderRadius: '0.75rem',
-                  background: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
+                  background: 'rgb(var(--card))',
+                  border: '1px solid rgb(var(--border))',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
@@ -379,7 +378,7 @@ export default function ExpensesPage() {
                           width: 34,
                           height: 34,
                           borderRadius: '0.5rem',
-                          background: '#F1F5F9',
+                          background: 'rgb(var(--secondary))',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -387,7 +386,7 @@ export default function ExpensesPage() {
                           flexShrink: 0,
                         }}
                       >
-                        {cat?.icon || '📦'}
+                        {cat?.icon || <Package size={18} aria-hidden="true" />}
                       </div>
                       <div style={{ minWidth: 0 }}>
                         <h4
@@ -395,7 +394,7 @@ export default function ExpensesPage() {
                             fontWeight: 800,
                             fontSize: '0.875rem',
                             margin: 0,
-                            color: '#0F172A',
+                            color: 'rgb(var(--foreground))',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
@@ -403,7 +402,7 @@ export default function ExpensesPage() {
                         >
                           {e.description}
                         </h4>
-                        <span style={{ fontSize: '0.6875rem', color: '#64748B' }}>
+                        <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))' }}>
                           {formatDate(e.date)}
                         </span>
                       </div>
@@ -435,8 +434,8 @@ export default function ExpensesPage() {
                   >
                     <span
                       style={{
-                        background: '#EFF6FF',
-                        color: '#1D4ED8',
+                        background: 'rgb(var(--info-light))',
+                        color: 'rgb(var(--info-foreground))',
                         padding: '0.1rem 0.4rem',
                         borderRadius: '0.25rem',
                         fontWeight: 600,
@@ -445,13 +444,13 @@ export default function ExpensesPage() {
                       {cat?.label || e.category}
                     </span>
                     {e.property_name && (
-                      <span style={{ background: '#F1F5F9', color: '#475569', padding: '0.1rem 0.4rem', borderRadius: '0.25rem' }}>
-                        🏢 {e.property_name}
+                      <span style={{ background: 'rgb(var(--secondary))', color: '#475569', padding: '0.1rem 0.4rem', borderRadius: '0.25rem' }}>
+                        <Building2 className="inline-icon" size={15} aria-hidden="true" />{e.property_name}
                       </span>
                     )}
                     {e.vendor && (
-                      <span style={{ background: '#F8FAFC', color: '#64748B', padding: '0.1rem 0.4rem', borderRadius: '0.25rem', border: '1px solid #E2E8F0' }}>
-                        👤 {e.vendor}
+                      <span style={{ background: 'rgb(var(--background))', color: 'rgb(var(--muted-foreground))', padding: '0.1rem 0.4rem', borderRadius: '0.25rem', border: '1px solid rgb(var(--border))' }}>
+                        <UserRound className="inline-icon" size={15} aria-hidden="true" />{e.vendor}
                       </span>
                     )}
                   </div>
@@ -462,13 +461,13 @@ export default function ExpensesPage() {
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    borderTop: '1px solid #F1F5F9',
+                    borderTop: '1px solid rgb(var(--border))',
                     paddingTop: '0.5rem',
                     marginTop: '0.25rem',
                   }}
                 >
-                  <span style={{ fontSize: '0.6875rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 600 }}>
-                    💳 {e.payment_method?.toUpperCase() || 'UPI'}
+                  <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase', fontWeight: 600 }}>
+                    <CreditCard className="inline-icon" size={15} aria-hidden="true" />{e.payment_method?.toUpperCase() || 'UPI'}
                   </span>
 
                   <button
@@ -659,11 +658,11 @@ function AddExpenseModal({
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value)}
             >
-              <option value="upi">📱 UPI / GPay / PhonePe</option>
-              <option value="cash">💵 Cash Out</option>
-              <option value="bank_transfer">🏦 Bank Transfer / NEFT</option>
-              <option value="card">💳 Company Debit Card</option>
-              <option value="cheque">📝 Cheque</option>
+              <option value="upi">UPI / GPay / PhonePe</option>
+              <option value="cash">Cash Out</option>
+              <option value="bank_transfer">Bank Transfer / NEFT</option>
+              <option value="card">Company Debit Card</option>
+              <option value="cheque">Cheque</option>
             </select>
           </div>
         </div>
@@ -679,7 +678,7 @@ function AddExpenseModal({
           />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem', borderTop: '1px solid #F1F5F9', paddingTop: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '1rem' }}>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isLoading}>
             Cancel
           </button>

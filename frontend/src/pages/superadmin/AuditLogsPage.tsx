@@ -160,7 +160,7 @@ export default function AuditLogsPage() {
         <input
           type="search"
           className="input"
-          style={{ paddingLeft: 42, background: '#FFFFFF', borderRadius: 'var(--radius-full)' }}
+          style={{ paddingLeft: 42, background: 'rgb(var(--card))', borderRadius: 'var(--radius-full)' }}
           placeholder="Search by action, actor email, or payload..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -208,7 +208,7 @@ export default function AuditLogsPage() {
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '0.625rem',
-                  background: '#FFFFFF',
+                  background: 'rgb(var(--card))',
                 }}
               >
                 {/* Header: Action Badge + Timestamp */}
@@ -235,14 +235,14 @@ export default function AuditLogsPage() {
                     </span>
 
                     {log.ip_address && (
-                      <span style={{ fontSize: '0.6875rem', color: '#64748B', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                         <Globe size={12} />
                         {log.ip_address}
                       </span>
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', color: '#64748B' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
                     <Clock size={13} color="#94A3B8" />
                     <span>{formatDate(log.created_at)}</span>
                   </div>
@@ -250,18 +250,18 @@ export default function AuditLogsPage() {
 
                 {/* Actor Info */}
                 <div style={{ fontSize: '0.8125rem', color: '#334155' }}>
-                  <span style={{ color: '#64748B', fontWeight: 600 }}>Actor: </span>
-                  <strong style={{ color: '#0F172A' }}>{log.actor_email || 'System'}</strong>
+                  <span style={{ color: 'rgb(var(--muted-foreground))', fontWeight: 600 }}>Actor: </span>
+                  <strong style={{ color: 'rgb(var(--foreground))' }}>{log.actor_email || 'System'}</strong>
                 </div>
 
                 {/* Structured Payload / Metadata Grid */}
                 {detailKeys.length > 0 && (
                   <div
                     style={{
-                      background: '#F8FAFC',
+                      background: 'rgb(var(--background))',
                       padding: '0.5rem 0.75rem',
                       borderRadius: 'var(--radius-sm)',
-                      border: '1px solid #E2E8F0',
+                      border: '1px solid rgb(var(--border))',
                       display: 'flex',
                       flexWrap: 'wrap',
                       gap: '0.5rem',
@@ -281,13 +281,13 @@ export default function AuditLogsPage() {
                             gap: '0.3rem',
                             padding: '0.15rem 0.5rem',
                             borderRadius: 'var(--radius-full)',
-                            background: '#FFFFFF',
-                            border: '1px solid #E2E8F0',
+                            background: 'rgb(var(--card))',
+                            border: '1px solid rgb(var(--border))',
                             fontSize: '0.75rem',
                           }}
                         >
-                          <span style={{ color: '#64748B', fontWeight: 600 }}>{key}:</span>
-                          <span style={{ color: '#0F172A', fontWeight: 700 }}>{displayVal}</span>
+                          <span style={{ color: 'rgb(var(--muted-foreground))', fontWeight: 600 }}>{key}:</span>
+                          <span style={{ color: 'rgb(var(--foreground))', fontWeight: 700 }}>{displayVal}</span>
                         </div>
                       )
                     })}

@@ -22,8 +22,7 @@ import {
   ShieldCheck,
   Zap,
   Lock,
-  Inbox
-} from 'lucide-react'
+  Inbox, Megaphone } from 'lucide-react'
 
 interface OwnerSmtpConfig {
   use_custom_smtp: boolean
@@ -399,7 +398,7 @@ export default function OwnerSmtpPage() {
                 {/* Custom SMTP Server inputs */}
                 {config.use_custom_smtp && (
                   <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '1.25rem' }}>
-                    <h4 style={{ fontSize: '0.85rem', fontWeight: 800, margin: '0 0 1rem', color: '#2563eb' }}>Custom SMTP Server Parameters</h4>
+                    <h4 style={{ fontSize: '0.85rem', fontWeight: 800, margin: '0 0 1rem', color: 'rgb(var(--info-foreground))' }}>Custom SMTP Server Parameters</h4>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
                       <div className="form-group">
                         <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8rem' }}>SMTP Host</label>
@@ -525,7 +524,7 @@ export default function OwnerSmtpPage() {
           {activeTab === 'compose' && (
             <form onSubmit={handleComposeSend} className="card" style={{ padding: '1.5rem', borderRadius: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.75rem' }}>
-                <div style={{ width: 34, height: 34, borderRadius: '10px', background: 'rgba(37,99,235,0.12)', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: 34, height: 34, borderRadius: '10px', background: 'rgba(37,99,235,0.12)', color: 'rgb(var(--info-foreground))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Send size={18} />
                 </div>
                 <div>
@@ -553,7 +552,7 @@ export default function OwnerSmtpPage() {
                         cursor: 'pointer'
                       }}
                     >
-                      📢 All Active Residents / Tenants
+                      <Megaphone className="inline-icon" size={15} aria-hidden="true" />All active tenants
                     </button>
                     <button
                       type="button"
@@ -570,7 +569,7 @@ export default function OwnerSmtpPage() {
                         cursor: 'pointer'
                       }}
                     >
-                      ✉️ Specific Email Recipient
+                      <Mail className="inline-icon" size={15} aria-hidden="true" />Specific email recipient
                     </button>
                   </div>
                 </div>

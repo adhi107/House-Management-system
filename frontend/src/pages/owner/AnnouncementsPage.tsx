@@ -161,12 +161,12 @@ function AnnouncementCard({ announcement }: { announcement: AnnouncementItem }) 
           >
             {badge.label}
           </span>
-          <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+          <span style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
             <Calendar size={12} /> {formatDate(announcement.created_at)}
           </span>
         </div>
 
-        <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 0.5rem 0', color: '#0F172A' }}>
+        <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 0.5rem 0', color: 'rgb(var(--foreground))' }}>
           {announcement.title}
         </h3>
 
@@ -186,7 +186,7 @@ function AnnouncementCard({ announcement }: { announcement: AnnouncementItem }) 
 
       <div
         style={{
-          borderTop: '1px solid #F1F5F9',
+          borderTop: '1px solid rgb(var(--border))',
           paddingTop: '0.625rem',
           marginTop: '1rem',
           display: 'flex',
@@ -266,7 +266,7 @@ function CreateAnnouncementModal({
         style={{
           width: '100%',
           maxWidth: '520px',
-          backgroundColor: '#ffffff',
+          backgroundColor: 'rgb(var(--card))',
           borderRadius: '1rem',
           padding: '1.5rem',
         }}
@@ -278,8 +278,8 @@ function CreateAnnouncementModal({
               width: 36,
               height: 36,
               borderRadius: '0.5rem',
-              backgroundColor: '#EFF6FF',
-              color: '#2563EB',
+              backgroundColor: 'rgb(var(--info-light))',
+              color: 'rgb(var(--info-foreground))',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -288,10 +288,10 @@ function CreateAnnouncementModal({
             <Megaphone size={20} />
           </div>
           <div>
-            <h2 style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0, color: '#0F172A' }}>
+            <h2 style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0, color: 'rgb(var(--foreground))' }}>
               Broadcast Announcement
             </h2>
-            <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: 0 }}>
+            <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
               Send an instant notification to your tenants
             </p>
           </div>

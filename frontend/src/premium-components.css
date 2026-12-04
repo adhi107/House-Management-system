@@ -1,0 +1,297 @@
+/* Shared surfaces for the signed-in portals */
+.app-shell-root :is(.module-header-title, .page-title) {
+  color: rgb(var(--foreground));
+  font-family: var(--display-font, Georgia), serif;
+  font-size: clamp(1.55rem, 2.2vw, 2.15rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.app-shell-root :is(.module-header-subtitle, .page-subtitle) {
+  color: rgb(var(--muted-foreground));
+  line-height: 1.55;
+}
+
+.app-shell-root .module-header:not(.hidden-mobile),
+.app-shell-root .page-header-row:not(.hidden-mobile) {
+  flex-wrap: wrap;
+}
+
+.app-shell-root .module-header-action {
+  flex-wrap: wrap;
+}
+
+.app-shell-root :is(.card, .quick-action-item, .kpi-card) {
+  background: rgb(var(--card));
+  border-color: rgb(var(--card-border));
+  box-shadow: var(--shadow-sm);
+}
+
+.app-shell-root :is(.card, .quick-action-item) {
+  transition-property: background-color, border-color, box-shadow, transform;
+  transition-timing-function: ease;
+}
+
+.app-shell-root :is(.card-hover, .card[role="button"], button.card, .quick-action-item):hover {
+  border-color: rgb(var(--ring) / 0.48);
+  box-shadow: var(--shadow-md);
+}
+
+.app-shell-root .quick-action-icon {
+  border-color: rgb(var(--border));
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-foreground));
+}
+
+.app-shell-root .quick-action-item:hover .quick-action-icon {
+  border-color: rgb(var(--ring) / 0.36);
+  background: rgb(var(--accent));
+}
+
+.app-shell-root .hero-banner {
+  background: linear-gradient(135deg, #14243a, #233b51);
+  box-shadow: 0 12px 25px -14px rgb(20 36 58 / 0.6);
+}
+
+.app-shell-root .hero-banner::after {
+  background: radial-gradient(circle, rgb(210 172 119 / 0.2), transparent 70%);
+}
+
+.app-shell-root .btn-primary {
+  background: rgb(var(--primary));
+  color: rgb(var(--primary-foreground));
+  box-shadow: 0 3px 8px -3px rgb(var(--primary) / 0.32);
+}
+
+.app-shell-root .btn-primary:hover:not(:disabled) {
+  background: rgb(var(--primary-hover));
+  box-shadow: 0 6px 12px -5px rgb(var(--primary) / 0.42);
+}
+
+.app-shell-root .btn-secondary {
+  border-color: rgb(var(--border));
+  background: rgb(var(--card));
+  color: rgb(var(--foreground));
+}
+
+.app-shell-root .btn-secondary:hover:not(:disabled),
+.app-shell-root .btn-ghost:hover:not(:disabled) {
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-foreground));
+}
+
+.app-shell-root :is(.btn, .tab-item, .building-filter):focus-visible {
+  outline: 2px solid rgb(var(--ring));
+  outline-offset: 3px;
+}
+
+.app-shell-root .input {
+  border-radius: 0.625rem;
+  box-shadow: 0 1px 2px rgb(var(--foreground) / 0.025);
+}
+
+.app-shell-root .input::placeholder {
+  color: rgb(var(--muted-foreground));
+  opacity: 1;
+}
+
+.app-shell-root .input:focus {
+  box-shadow: 0 0 0 3px rgb(var(--ring) / 0.16);
+}
+
+.app-shell-root .input-error:focus,
+.app-shell-root .input[aria-invalid="true"]:focus {
+  border-color: rgb(var(--danger));
+  box-shadow: 0 0 0 3px rgb(var(--danger) / 0.12);
+}
+
+.app-shell-root .input-label {
+  font-size: 0.8125rem;
+}
+
+.app-shell-root .account-text-button {
+  color: rgb(var(--accent-foreground));
+}
+
+.app-shell-root .tab-item {
+  border-color: rgb(var(--border));
+  background: rgb(var(--card));
+  color: rgb(var(--muted-foreground));
+  box-shadow: none;
+  transition-property: background-color, border-color, color;
+}
+
+.app-shell-root .tab-item:hover {
+  border-color: rgb(var(--ring) / 0.48);
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-foreground));
+  transform: none;
+}
+
+.app-shell-root .tab-item.active {
+  border-color: rgb(var(--ring) / 0.4);
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-foreground));
+  font-weight: 700;
+  box-shadow: none;
+  transform: none;
+}
+
+.app-shell-root .empty-state {
+  padding-block: clamp(2rem, 6vw, 3.5rem);
+  border: 1px dashed rgb(var(--ring) / 0.5);
+  background: rgb(var(--card));
+  box-shadow: none;
+}
+
+.app-shell-root .empty-state-icon {
+  border: 1px solid rgb(var(--border));
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-foreground));
+  box-shadow: none;
+}
+
+.app-shell-root .empty-state:hover .empty-state-icon {
+  transform: none;
+}
+
+.app-shell-root .badge {
+  font-weight: 750;
+  letter-spacing: 0.025em;
+}
+
+.app-shell-root :is(.badge-paid, .badge-active, .badge-resolved) {
+  background: rgb(var(--success-light));
+  color: rgb(var(--success-foreground));
+  border-color: rgb(var(--success-foreground) / 0.24);
+}
+
+.app-shell-root :is(.badge-pending, .badge-in_progress, .badge-growth) {
+  background: rgb(var(--warning-light));
+  color: rgb(var(--warning-foreground));
+  border-color: rgb(var(--warning-foreground) / 0.24);
+}
+
+.app-shell-root :is(.badge-overdue, .badge-suspended, .badge-urgent, .badge-danger) {
+  background: rgb(var(--danger-light));
+  color: rgb(var(--danger-foreground));
+  border-color: rgb(var(--danger-foreground) / 0.24);
+}
+
+.app-shell-root :is(.badge-info, .badge-enterprise) {
+  background: rgb(var(--info-light));
+  color: rgb(var(--info-foreground));
+  border-color: rgb(var(--info-foreground) / 0.24);
+}
+
+.app-shell-root :is(.badge-inactive, .badge-closed) {
+  background: rgb(var(--muted));
+  color: rgb(var(--muted-foreground));
+  border-color: rgb(var(--border));
+}
+
+.app-shell-root table {
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell-root table th {
+  color: rgb(var(--muted-foreground));
+  font-weight: 700;
+}
+
+.app-shell-root table thead {
+  background: rgb(var(--muted));
+}
+
+.app-shell-root table tbody tr + tr {
+  border-top: 1px solid rgb(var(--border));
+}
+
+.app-shell-root .progress-track {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: rgb(var(--muted));
+}
+
+.app-shell-root .progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(var(--ring));
+  transition: width 0.24s ease;
+}
+
+.app-shell-root .progress-fill.success {
+  background: rgb(var(--success));
+}
+
+.app-shell-root .progress-fill.warning {
+  background: rgb(var(--warning));
+}
+
+.app-shell-root .progress-fill.danger {
+  background: rgb(var(--danger));
+}
+
+.app-shell-root .bottom-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.app-shell-root :is(.modal-overlay, .bottom-sheet-overlay) {
+  background: rgb(14 25 40 / 0.67);
+  backdrop-filter: blur(5px);
+}
+
+.app-shell-root :is(.modal, .bottom-sheet) {
+  border: 1px solid rgb(var(--card-border));
+  background: rgb(var(--card));
+  color: rgb(var(--foreground));
+  box-shadow: var(--shadow-xl);
+}
+
+.app-shell-root :is(.modal, .bottom-sheet) h3 {
+  font-family: var(--display-font, Georgia), serif;
+  letter-spacing: -0.025em;
+}
+
+.app-shell-root .bottom-sheet {
+  width: min(100%, 34rem);
+  max-height: min(90dvh, 52rem);
+  padding: 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-xl);
+}
+
+.app-shell-root .bottom-sheet-handle {
+  display: none;
+}
+
+@media (width <= 640px) {
+  .app-shell-root .bottom-sheet-overlay {
+    align-items: end;
+    padding: 0;
+  }
+
+  .app-shell-root .bottom-sheet {
+    width: 100%;
+    padding-bottom: calc(1.25rem + var(--safe-bottom));
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .app-shell-root .bottom-sheet-handle {
+    display: block;
+    width: 2rem;
+    height: 0.25rem;
+    margin: -0.45rem auto 0.85rem;
+    border-radius: var(--radius-full);
+    background: rgb(var(--ring) / 0.35);
+  }
+}

@@ -15,8 +15,7 @@ import {
   Layers,
   ArrowRight,
   TrendingUp,
-  Sparkles,
-} from 'lucide-react'
+  Sparkles, Zap } from 'lucide-react'
 import { propertyApi } from '../../api/client'
 import { Property } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
@@ -118,10 +117,10 @@ export default function PropertiesPage() {
       {/* Desktop Header Row */}
       <div className="hidden-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'rgb(var(--foreground))' }}>
             Real Estate Portfolio & Buildings ({properties.length})
           </h1>
-          <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0.125rem 0 0' }}>
+          <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0.125rem 0 0' }}>
             Manage buildings, floor stacking layouts, occupancy distribution, and rental yields
           </p>
         </div>
@@ -144,25 +143,25 @@ export default function PropertiesPage() {
           marginBottom: '1.25rem',
         }}
       >
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #3B82F6', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #3B82F6', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Portfolio Assets</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Portfolio Assets</span>
             <Building2 size={16} color="#3B82F6" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
-            {biMetrics.totalBuildings} <span style={{ fontSize: '0.875rem', fontWeight: 600, color: '#64748B' }}>Buildings</span>
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
+            {biMetrics.totalBuildings} <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'rgb(var(--muted-foreground))' }}>Buildings</span>
           </div>
-          <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+          <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
             {biMetrics.totalUnits} Total Flats / Units
           </p>
         </div>
 
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #10B981', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #10B981', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Average Occupancy</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Average Occupancy</span>
             <CheckCircle2 size={16} color="#10B981" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
             {biMetrics.avgOccupancy}%
           </div>
           <p style={{ fontSize: '0.6875rem', color: '#059669', margin: '0.15rem 0 0', fontWeight: 600 }}>
@@ -170,22 +169,22 @@ export default function PropertiesPage() {
           </p>
         </div>
 
-        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #8B5CF6', background: '#FFFFFF' }}>
+        <div className="card" style={{ padding: '1rem', borderLeft: '4px solid #8B5CF6', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Monthly Rent Potential</span>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase' }}>Monthly Rent Potential</span>
             <DollarSign size={16} color="#8B5CF6" />
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgb(var(--foreground))', fontVariantNumeric: 'tabular-nums' }}>
             {formatCurrency(biMetrics.totalMonthlyRent)}
           </div>
-          <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: '0.15rem 0 0' }}>
+          <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0' }}>
             Combined portfolio gross target
           </p>
         </div>
       </div>
 
       {/* SEARCH & FILTER BAR */}
-      <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1rem', background: '#FFFFFF' }}>
+      <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1rem', background: 'rgb(var(--card))' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
           {/* Search Box */}
           <div style={{ position: 'relative', flex: '1 1 240px' }}>
@@ -218,7 +217,7 @@ export default function PropertiesPage() {
                 className={`btn btn-sm ${cityFilter === city ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}
               >
-                📍 {city}
+                <MapPin className="inline-icon" size={14} aria-hidden="true" />{city}
               </button>
             ))}
           </div>
@@ -295,8 +294,8 @@ function PropertyCard({
       style={{
         padding: '1.125rem',
         borderRadius: '0.875rem',
-        background: '#FFFFFF',
-        border: '1px solid #E2E8F0',
+        background: 'rgb(var(--card))',
+        border: '1px solid rgb(var(--border))',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -316,7 +315,7 @@ function PropertyCard({
                 width: 44,
                 height: 44,
                 borderRadius: 12,
-                background: '#0F172A',
+                background: 'rgb(var(--primary))',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -335,7 +334,7 @@ function PropertyCard({
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
-                  color: '#0F172A',
+                  color: 'rgb(var(--foreground))',
                 }}
                 className="hover-underline"
               >
@@ -344,7 +343,7 @@ function PropertyCard({
               <p
                 style={{
                   fontSize: '0.75rem',
-                  color: '#64748B',
+                  color: 'rgb(var(--muted-foreground))',
                   margin: '0.15rem 0 0',
                   display: 'flex',
                   alignItems: 'center',
@@ -374,8 +373,8 @@ function PropertyCard({
               fontWeight: 600,
               borderRadius: 6,
               gap: '0.25rem',
-              color: '#2563EB',
-              background: '#EFF6FF',
+              color: 'rgb(var(--info-foreground))',
+              background: 'rgb(var(--info-light))',
               border: '1px solid #DBEAFE',
             }}
             title="Edit property details"
@@ -387,11 +386,11 @@ function PropertyCard({
 
         {/* Stats Pill Row */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.375rem', textAlign: 'center', marginBottom: '0.75rem' }}>
-          <div style={{ background: '#F8FAFC', borderRadius: '0.5rem', padding: '0.45rem 0.25rem', border: '1px solid #F1F5F9' }}>
-            <p style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, fontVariantNumeric: 'tabular-nums', color: '#0F172A' }}>
+          <div style={{ background: 'rgb(var(--background))', borderRadius: '0.5rem', padding: '0.45rem 0.25rem', border: '1px solid rgb(var(--border))' }}>
+            <p style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, fontVariantNumeric: 'tabular-nums', color: 'rgb(var(--foreground))' }}>
               {property.total_units}
             </p>
-            <p style={{ fontSize: '0.625rem', color: '#64748B', margin: 0, fontWeight: 600 }}>Total Flats</p>
+            <p style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Total Flats</p>
           </div>
           <div style={{ background: '#ECFDF5', borderRadius: '0.5rem', padding: '0.45rem 0.25rem', border: '1px solid #D1FAE5' }}>
             <p style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, color: '#059669', fontVariantNumeric: 'tabular-nums' }}>
@@ -410,8 +409,8 @@ function PropertyCard({
         {/* Occupancy Progress Bar */}
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', fontSize: '0.6875rem' }}>
-            <span style={{ color: '#64748B', fontWeight: 600 }}>Occupancy Health</span>
-            <span style={{ fontWeight: 800, color: '#0F172A' }}>{occ}%</span>
+            <span style={{ color: 'rgb(var(--muted-foreground))', fontWeight: 600 }}>Occupancy Health</span>
+            <span style={{ fontWeight: 800, color: 'rgb(var(--foreground))' }}>{occ}%</span>
           </div>
           <ProgressBar value={occ} color={occColor} />
         </div>
@@ -422,7 +421,7 @@ function PropertyCard({
         style={{
           display: 'flex',
           gap: '0.5rem',
-          borderTop: '1px solid #F1F5F9',
+          borderTop: '1px solid rgb(var(--border))',
           paddingTop: '0.75rem',
           marginTop: '0.25rem',
         }}
@@ -431,9 +430,9 @@ function PropertyCard({
           type="button"
           className="btn btn-secondary btn-sm"
           onClick={onGenerateRent}
-          style={{ flex: 1, fontSize: '0.75rem', color: '#2563EB', background: '#EFF6FF', borderColor: '#BFDBFE', fontWeight: 600, gap: '0.25rem' }}
+          style={{ flex: 1, fontSize: '0.75rem', color: 'rgb(var(--info-foreground))', background: 'rgb(var(--info-light))', borderColor: 'rgb(var(--border))', fontWeight: 600, gap: '0.25rem' }}
         >
-          ⚡ Rent Invoices
+          <Zap size={15} aria-hidden="true" /> Rent invoices
         </button>
 
         <button

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Wrench, CreditCard, ChevronRight, Upload, Image as ImageIcon, FileText, X, CheckCircle2, Loader2 } from 'lucide-react'
+import { Plus, Wrench, CreditCard, ChevronRight, Upload, Image as ImageIcon, FileText, X, CheckCircle2, Loader2, Zap, Droplets, Snowflake, BrushCleaning, Wifi, Tv, Hammer, Receipt, Bell, UserRound, Settings, CircleCheck } from 'lucide-react'
 import { rentApi, maintenanceApi, documentApi } from '../../api/client'
 import { RentInvoice, MaintenanceRequest } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
@@ -62,23 +62,9 @@ export function TenantRentPage() {
     if (!reportingInvoice) return
     setIsSubmitting(true)
     try {
-      let uploadedProofUrl: string | undefined = undefined
-      if (proofFile) {
-        try {
-          const formData = new FormData()
-          formData.append('file', proofFile)
-          formData.append('entity_type', 'payment')
-          formData.append('entity_id', reportingInvoice.id)
-          formData.append('name', `Proof_${reportingInvoice.invoice_number}`)
-          const uploadRes = await documentApi.upload(formData)
-          uploadedProofUrl = uploadRes.data?.data?.url || uploadRes.data?.data?.filename
-        } catch (uploadErr) {
-          console.warn('Document upload error, falling back to base64 preview if possible', uploadErr)
-          if (proofPreview && proofPreview.length < 500000) {
-            uploadedProofUrl = proofPreview
-          }
-        }
-      }
+      const uploadedProofUrl = proofFile
+        ? await documentApi.uploadPaymentProof(reportingInvoice.id, reportingInvoice.invoice_number, proofFile)
+        : undefined
 
       await rentApi.reportPayment(reportingInvoice.id, {
         amount: reportingInvoice.total_amount,
@@ -102,7 +88,7 @@ export function TenantRentPage() {
 
   const shareViaWhatsApp = (inv: RentInvoice) => {
     const month = new Date(inv.billing_month + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
-    const text = `🏠 Official Rent Statement\nInvoice: ${inv.invoice_number}\nBilling Period: ${month}\nTotal Amount: ${formatCurrency(inv.total_amount)}\nStatus: ${inv.status.toUpperCase()}\nDue Date: ${formatDate(inv.due_date)}`
+    const text = `Official Rent Statement\nInvoice: ${inv.invoice_number}\nBilling Period: ${month}\nTotal Amount: ${formatCurrency(inv.total_amount)}\nStatus: ${inv.status.toUpperCase()}\nDue Date: ${formatDate(inv.due_date)}`
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
   }
 
@@ -142,7 +128,7 @@ export function TenantRentPage() {
                   padding: '1rem 1.125rem',
                   borderRadius: '0.875rem',
                   borderLeft: `4px solid ${borderCol}`,
-                  background: '#FFFFFF',
+                  background: 'rgb(var(--card))',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
@@ -156,10 +142,10 @@ export function TenantRentPage() {
                   {/* Top Bar: Invoice # + Title + Status */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.625rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <span style={{ fontSize: '0.65rem', fontWeight: 800, color: '#2563EB', background: '#EFF6FF', padding: '0.15rem 0.4rem', borderRadius: 4, border: '1px solid #DBEAFE' }}>
+                      <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'rgb(var(--info-foreground))', background: 'rgb(var(--info-light))', padding: '0.15rem 0.4rem', borderRadius: 4, border: '1px solid #DBEAFE' }}>
                         {inv.invoice_number}
                       </span>
-                      <span style={{ fontWeight: 800, fontSize: '0.925rem', color: '#0F172A' }}>
+                      <span style={{ fontWeight: 800, fontSize: '0.925rem', color: 'rgb(var(--foreground))' }}>
                         {new Date(inv.billing_month + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })} Rent
                       </span>
                     </div>
@@ -167,23 +153,23 @@ export function TenantRentPage() {
                   </div>
 
                   {/* Middle Row: Amount & Due Summary */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', background: '#F8FAFC', padding: '0.625rem 0.75rem', borderRadius: '0.625rem', border: '1px solid #F1F5F9', marginBottom: '0.625rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', background: 'rgb(var(--background))', padding: '0.625rem 0.75rem', borderRadius: '0.625rem', border: '1px solid rgb(var(--border))', marginBottom: '0.625rem' }}>
                     <div>
-                      <span style={{ fontSize: '0.625rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Amount</span>
+                      <span style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Amount</span>
                       <div style={{ fontWeight: 900, fontSize: '1.25rem', margin: 0, fontVariantNumeric: 'tabular-nums', color: isPaid ? '#059669' : '#0F172A', lineHeight: 1.1 }}>
                         {formatCurrency(inv.total_amount)}
                       </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <span style={{ fontSize: '0.6875rem', color: '#64748B', display: 'block' }}>
+                      <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', display: 'block' }}>
                         Due: <strong style={{ color: isOverdue ? '#DC2626' : '#334155' }}>{formatDate(inv.due_date)}</strong>
                       </span>
                       {isPaid ? (
                         <span style={{ fontSize: '0.72rem', color: '#059669', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.2rem' }}>
-                          ✓ Cleared in Full
+                          Cleared in Full
                         </span>
                       ) : isUnderReview ? (
-                        <span style={{ fontSize: '0.72rem', color: '#D97706', fontWeight: 700 }}>⏳ Under Review</span>
+                        <span style={{ fontSize: '0.72rem', color: '#D97706', fontWeight: 700 }}>Under Review</span>
                       ) : (
                         <span style={{ fontSize: '0.72rem', color: '#DC2626', fontWeight: 700 }}>Pending: {formatCurrency(inv.pending_amount)}</span>
                       )}
@@ -192,16 +178,16 @@ export function TenantRentPage() {
 
                   {/* Micro Breakdown Badges */}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.75rem', fontSize: '0.7rem' }}>
-                    <span style={{ background: '#F1F5F9', padding: '0.15rem 0.45rem', borderRadius: '0.35rem', color: '#475569' }}>
+                    <span style={{ background: 'rgb(var(--secondary))', padding: '0.15rem 0.45rem', borderRadius: '0.35rem', color: '#475569' }}>
                       Rent: <strong>{formatCurrency(inv.rent_amount)}</strong>
                     </span>
                     {inv.maintenance_amount > 0 && (
-                      <span style={{ background: '#F1F5F9', padding: '0.15rem 0.45rem', borderRadius: '0.35rem', color: '#475569' }}>
+                      <span style={{ background: 'rgb(var(--secondary))', padding: '0.15rem 0.45rem', borderRadius: '0.35rem', color: '#475569' }}>
                         Maint: <strong>{formatCurrency(inv.maintenance_amount)}</strong>
                       </span>
                     )}
                     {inv.utility_amount > 0 && (
-                      <span style={{ background: '#F1F5F9', padding: '0.15rem 0.45rem', borderRadius: '0.35rem', color: '#475569' }}>
+                      <span style={{ background: 'rgb(var(--secondary))', padding: '0.15rem 0.45rem', borderRadius: '0.35rem', color: '#475569' }}>
                         Util: <strong>{formatCurrency(inv.utility_amount)}</strong>
                       </span>
                     )}
@@ -259,7 +245,7 @@ export function TenantRentPage() {
                         gap: '0.4rem',
                       }}
                     >
-                      <span>⏳</span>
+                      <span></span>
                       <span>Proof submitted • Tap to view status</span>
                     </div>
                   )}
@@ -274,7 +260,7 @@ export function TenantRentPage() {
                             justifyContent: 'space-between',
                             alignItems: 'center',
                             fontSize: '0.72rem',
-                            color: '#64748B',
+                            color: 'rgb(var(--muted-foreground))',
                           }}
                         >
                           <span style={{ fontWeight: 600 }}>#{p.receipt_number} • {formatDate(p.payment_date)}</span>
@@ -311,7 +297,7 @@ export function TenantRentPage() {
             style={{
               width: '100%',
               maxWidth: '520px',
-              backgroundColor: '#ffffff',
+              backgroundColor: 'rgb(var(--card))',
               borderRadius: '1.25rem',
               padding: '1.5rem',
               maxHeight: '90vh',
@@ -320,22 +306,22 @@ export function TenantRentPage() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.85rem' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
-                  <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#2563EB', background: '#EFF6FF', padding: '0.15rem 0.5rem', borderRadius: 4, border: '1px solid #DBEAFE' }}>
+                  <span style={{ fontSize: '0.7rem', fontWeight: 800, color: 'rgb(var(--info-foreground))', background: 'rgb(var(--info-light))', padding: '0.15rem 0.5rem', borderRadius: 4, border: '1px solid #DBEAFE' }}>
                     {viewingInvoice.invoice_number}
                   </span>
                   <StatusBadge status={viewingInvoice.status} />
                 </div>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: '#0F172A' }}>
+                <h2 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: 'rgb(var(--foreground))' }}>
                   {new Date(viewingInvoice.billing_month + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })} Rent Statement
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setViewingInvoice(null)}
-                style={{ background: '#F1F5F9', border: 'none', borderRadius: '50%', width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748B' }}
+                style={{ background: 'rgb(var(--secondary))', border: 'none', borderRadius: '50%', width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'rgb(var(--muted-foreground))' }}
               >
                 <X size={18} />
               </button>
@@ -361,8 +347,8 @@ export function TenantRentPage() {
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: '0.7rem', color: '#64748B' }}>Due Date</span>
-                <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0F172A' }}>
+                <span style={{ fontSize: '0.7rem', color: 'rgb(var(--muted-foreground))' }}>Due Date</span>
+                <div style={{ fontWeight: 800, fontSize: '0.9rem', color: 'rgb(var(--foreground))' }}>
                   {formatDate(viewingInvoice.due_date)}
                 </div>
               </div>
@@ -370,21 +356,21 @@ export function TenantRentPage() {
 
             {/* Detailed Line Items Breakdown */}
             <h4 style={{ fontSize: '0.85rem', fontWeight: 800, margin: '0 0 0.5rem', color: '#334155' }}>Line Items & Charges</h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.25rem', background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '0.75rem', padding: '0.75rem 1rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.25rem', background: 'rgb(var(--card))', border: '1px solid rgb(var(--border))', borderRadius: '0.75rem', padding: '0.75rem 1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
-                <span style={{ color: '#64748B' }}>Base Monthly Rent:</span>
-                <strong style={{ color: '#0F172A' }}>{formatCurrency(viewingInvoice.rent_amount)}</strong>
+                <span style={{ color: 'rgb(var(--muted-foreground))' }}>Base Monthly Rent:</span>
+                <strong style={{ color: 'rgb(var(--foreground))' }}>{formatCurrency(viewingInvoice.rent_amount)}</strong>
               </div>
               {viewingInvoice.maintenance_amount > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
-                  <span style={{ color: '#64748B' }}>Maintenance & Society Dues:</span>
-                  <strong style={{ color: '#0F172A' }}>{formatCurrency(viewingInvoice.maintenance_amount)}</strong>
+                  <span style={{ color: 'rgb(var(--muted-foreground))' }}>Maintenance & Society Dues:</span>
+                  <strong style={{ color: 'rgb(var(--foreground))' }}>{formatCurrency(viewingInvoice.maintenance_amount)}</strong>
                 </div>
               )}
               {viewingInvoice.utility_amount > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
-                  <span style={{ color: '#64748B' }}>Utilities (Electricity / Water):</span>
-                  <strong style={{ color: '#0F172A' }}>{formatCurrency(viewingInvoice.utility_amount)}</strong>
+                  <span style={{ color: 'rgb(var(--muted-foreground))' }}>Utilities (Electricity / Water):</span>
+                  <strong style={{ color: 'rgb(var(--foreground))' }}>{formatCurrency(viewingInvoice.utility_amount)}</strong>
                 </div>
               )}
               {viewingInvoice.discount > 0 && (
@@ -393,8 +379,8 @@ export function TenantRentPage() {
                   <strong>-{formatCurrency(viewingInvoice.discount)}</strong>
                 </div>
               )}
-              <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '0.5rem', marginTop: '0.25rem', display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 900 }}>
-                <span style={{ color: '#0F172A' }}>Net Payable:</span>
+              <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '0.5rem', marginTop: '0.25rem', display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 900 }}>
+                <span style={{ color: 'rgb(var(--foreground))' }}>Net Payable:</span>
                 <span style={{ color: viewingInvoice.status === 'paid' ? '#059669' : '#0F172A' }}>{formatCurrency(viewingInvoice.total_amount)}</span>
               </div>
             </div>
@@ -488,7 +474,7 @@ export function TenantRentPage() {
             style={{
               width: '100%',
               maxWidth: '480px',
-              backgroundColor: '#ffffff',
+              backgroundColor: 'rgb(var(--card))',
               borderRadius: '1rem',
               padding: '1.5rem',
               maxHeight: '90vh',
@@ -496,10 +482,10 @@ export function TenantRentPage() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={{ fontSize: '1.125rem', fontWeight: 800, margin: '0 0 0.25rem', color: '#0F172A' }}>
+            <h2 style={{ fontSize: '1.125rem', fontWeight: 800, margin: '0 0 0.25rem', color: 'rgb(var(--foreground))' }}>
               Submit Payment Proof / Already Paid
             </h2>
-            <p style={{ fontSize: '0.8125rem', color: '#64748B', margin: '0 0 1rem' }}>
+            <p style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))', margin: '0 0 1rem' }}>
               Invoice #{reportingInvoice.invoice_number} • Total: <strong>{formatCurrency(reportingInvoice.total_amount)}</strong>
             </p>
 
@@ -510,10 +496,10 @@ export function TenantRentPage() {
                 </label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                   {[
-                    { value: 'upi', label: '📱 UPI / PhonePe' },
-                    { value: 'bank_transfer', label: '🏦 Bank Transfer' },
-                    { value: 'cash', label: '💵 Cash to Owner' },
-                    { value: 'cheque', label: '📝 Cheque' },
+                    { value: 'upi', label: 'UPI / PhonePe' },
+                    { value: 'bank_transfer', label: 'Bank Transfer' },
+                    { value: 'cash', label: 'Cash to Owner' },
+                    { value: 'cheque', label: 'Cheque' },
                   ].map((m) => (
                     <button
                       type="button"
@@ -530,13 +516,13 @@ export function TenantRentPage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label className="label" style={{ fontWeight: 700, fontSize: '0.8125rem', marginBottom: '0.25rem', display: 'block' }}>
-                    Transaction / UTR Ref *
+                  <label htmlFor="invoice-transaction-reference" className="label" style={{ fontWeight: 700, fontSize: '0.8125rem', marginBottom: '0.25rem', display: 'block' }}>
+                    Transaction / UTR reference (optional)
                   </label>
                   <input
+                    id="invoice-transaction-reference"
                     type="text"
                     className="input"
-                    required
                     placeholder="e.g. 42398712398"
                     value={reference}
                     onChange={(e) => setReference(e.target.value)}
@@ -574,7 +560,7 @@ export function TenantRentPage() {
               <div>
                 <label className="label" style={{ fontWeight: 700, fontSize: '0.8125rem', marginBottom: '0.35rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>Upload Payment Proof / Screenshot</span>
-                  <span style={{ fontSize: '0.6875rem', fontWeight: 500, color: '#64748B' }}>Optional (JPG, PNG, PDF)</span>
+                  <span style={{ fontSize: '0.6875rem', fontWeight: 500, color: 'rgb(var(--muted-foreground))' }}>Optional (JPG, PNG, PDF)</span>
                 </label>
 
                 {!proofFile ? (
@@ -587,7 +573,7 @@ export function TenantRentPage() {
                       padding: '1.25rem 1rem',
                       border: '2px dashed #CBD5E1',
                       borderRadius: '0.75rem',
-                      backgroundColor: '#F8FAFC',
+                      backgroundColor: 'rgb(var(--background))',
                       cursor: 'pointer',
                       transition: 'all 0.2s ease',
                     }}
@@ -604,8 +590,8 @@ export function TenantRentPage() {
                         width: 40,
                         height: 40,
                         borderRadius: '50%',
-                        backgroundColor: '#EFF6FF',
-                        color: '#2563EB',
+                        backgroundColor: 'rgb(var(--info-light))',
+                        color: 'rgb(var(--info-foreground))',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -617,7 +603,7 @@ export function TenantRentPage() {
                     <p style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#1E293B', margin: '0 0 0.2rem' }}>
                       Click to upload payment screenshot
                     </p>
-                    <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0 }}>
+                    <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                       PNG, JPG, WebP or PDF receipt up to 10MB
                     </p>
                   </label>
@@ -629,8 +615,8 @@ export function TenantRentPage() {
                       justifyContent: 'space-between',
                       padding: '0.75rem',
                       borderRadius: '0.75rem',
-                      border: '1px solid #E2E8F0',
-                      backgroundColor: '#F1F5F9',
+                      border: '1px solid rgb(var(--border))',
+                      backgroundColor: 'rgb(var(--secondary))',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -638,18 +624,18 @@ export function TenantRentPage() {
                         <img
                           src={proofPreview}
                           alt="Proof preview"
-                          style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: '0.375rem', border: '1px solid #CBD5E1' }}
+                          style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: '0.375rem', border: '1px solid rgb(var(--border))' }}
                         />
                       ) : (
-                        <div style={{ width: 48, height: 48, borderRadius: '0.375rem', background: '#E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B' }}>
+                        <div style={{ width: 48, height: 48, borderRadius: '0.375rem', background: '#E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgb(var(--muted-foreground))' }}>
                           <FileText size={24} />
                         </div>
                       )}
                       <div>
-                        <p style={{ fontSize: '0.8125rem', fontWeight: 700, margin: 0, color: '#0F172A', maxWidth: 200, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <p style={{ fontSize: '0.8125rem', fontWeight: 700, margin: 0, color: 'rgb(var(--foreground))', maxWidth: 200, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {proofFile.name}
                         </p>
-                        <p style={{ fontSize: '0.6875rem', color: '#64748B', margin: 0 }}>
+                        <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
                           {(proofFile.size / 1024).toFixed(1)} KB • Ready to submit
                         </p>
                       </div>
@@ -658,8 +644,8 @@ export function TenantRentPage() {
                       type="button"
                       onClick={handleClearFile}
                       style={{
-                        background: '#FFFFFF',
-                        border: '1px solid #CBD5E1',
+                        background: 'rgb(var(--card))',
+                        border: '1px solid rgb(var(--border))',
                         borderRadius: '50%',
                         width: 28,
                         height: 28,
@@ -703,14 +689,14 @@ export function TenantRentPage() {
 // ================================================
 
 const CATEGORIES = [
-  { value: 'plumbing', label: 'Plumbing', icon: '🔧' },
-  { value: 'electrical', label: 'Electrical', icon: '⚡' },
-  { value: 'water', label: 'Water', icon: '💧' },
-  { value: 'ac', label: 'AC', icon: '❄️' },
-  { value: 'cleaning', label: 'Cleaning', icon: '🧹' },
-  { value: 'internet', label: 'Internet', icon: '🌐' },
-  { value: 'appliance', label: 'Appliance', icon: '📺' },
-  { value: 'other', label: 'Other', icon: '🔨' },
+  { value: 'plumbing', label: 'Plumbing', icon: <Wrench size={18} aria-hidden="true" /> },
+  { value: 'electrical', label: 'Electrical', icon: <Zap size={18} aria-hidden="true" /> },
+  { value: 'water', label: 'Water', icon: <Droplets size={18} aria-hidden="true" /> },
+  { value: 'ac', label: 'AC', icon: <Snowflake size={18} aria-hidden="true" /> },
+  { value: 'cleaning', label: 'Cleaning', icon: <BrushCleaning size={18} aria-hidden="true" /> },
+  { value: 'internet', label: 'Internet', icon: <Wifi size={18} aria-hidden="true" /> },
+  { value: 'appliance', label: 'Appliance', icon: <Tv size={18} aria-hidden="true" /> },
+  { value: 'other', label: 'Other', icon: <Hammer size={18} aria-hidden="true" /> },
 ]
 
 export function TenantMaintenancePage() {
@@ -742,7 +728,7 @@ export function TenantMaintenancePage() {
         ) : requests.length === 0 ? (
           <EmptyState
             icon={<Wrench size={32} />}
-            title="Everything looks good 🎉"
+            title="Everything looks good"
             description="No active maintenance requests. Tap below to report an issue."
             action={
               <button className="btn btn-primary" onClick={() => setShowNewForm(true)}>
@@ -821,7 +807,7 @@ function NewMaintenanceForm({ onClose }: { onClose: () => void }) {
     return (
       <MobilePage role="tenant" header={<MobileHeader title="Request Submitted" />} showBottomNav={false}>
         <div style={{ textAlign: 'center', padding: '2rem 0' }}>
-          <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>✅</div>
+          <CircleCheck size={56} className="mb-4 text-emerald-600" aria-hidden="true" />
           <h2 style={{ fontWeight: 800, fontSize: '1.5rem', margin: '0 0 0.5rem' }}>Request Submitted!</h2>
           <p style={{ color: 'rgb(var(--muted-foreground))', marginBottom: '0.5rem' }}>Your maintenance request has been submitted.</p>
           <p style={{ fontWeight: 700, fontSize: '1.125rem', color: 'rgb(var(--primary))', marginBottom: '2rem' }}>Request ID: #{requestNumber}</p>
@@ -937,12 +923,12 @@ export function TenantMorePage() {
   const navigate = useNavigate()
   const { logout } = useAuth()
   const items = [
-    { label: 'Payments', icon: '💳', to: '/tenant/payments' },
-    { label: 'Receipts', icon: '🧾', to: '/tenant/payments' },
-    { label: 'Agreement', icon: '📄', to: '/tenant/agreements' },
-    { label: 'Notifications', icon: '🔔', to: '/tenant/notifications' },
-    { label: 'Profile', icon: '👤', to: '/tenant/profile' },
-    { label: 'Settings', icon: '⚙️', to: '/tenant/settings' },
+    { label: 'Payments', icon: <CreditCard size={18} aria-hidden="true" />, to: '/tenant/payments' },
+    { label: 'Receipts', icon: <Receipt size={18} aria-hidden="true" />, to: '/tenant/payments' },
+    { label: 'Agreement', icon: <FileText size={18} aria-hidden="true" />, to: '/tenant/agreements' },
+    { label: 'Notifications', icon: <Bell size={18} aria-hidden="true" />, to: '/tenant/notifications' },
+    { label: 'Profile', icon: <UserRound size={18} aria-hidden="true" />, to: '/tenant/profile' },
+    { label: 'Settings', icon: <Settings size={18} aria-hidden="true" />, to: '/tenant/settings' },
   ]
   return (
     <MobilePage role="tenant" header={<MobileHeader title="More" />}>

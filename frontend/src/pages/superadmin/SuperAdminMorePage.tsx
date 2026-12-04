@@ -68,7 +68,7 @@ export default function SuperAdminMorePage() {
   }
 
   const quickShortcuts = [
-    { label: 'New Org', icon: Plus, to: '/super-admin/organizations?new=true', color: '#2563EB', bg: '#EFF6FF' },
+    { label: 'New Org', icon: Plus, to: '/super-admin/organizations?new=true', color: 'rgb(var(--info-foreground))', bg: '#EFF6FF' },
     { label: 'Landlords', icon: Users, to: '/super-admin/owners', color: '#059669', bg: '#ECFDF5' },
     { label: 'SMTP Relay', icon: Mail, to: '/super-admin/smtp', color: '#0284C7', bg: '#E0F2FE' },
     { label: 'Audit Logs', icon: ScrollText, to: '/super-admin/audit-logs', color: '#7C3AED', bg: '#F5F3FF' },
@@ -83,7 +83,7 @@ export default function SuperAdminMorePage() {
           subtitle: 'Manage client accounts, tiers, and quotas',
           icon: Building,
           to: '/super-admin/organizations',
-          color: '#2563EB',
+          color: 'rgb(var(--info-foreground))',
           bg: '#EFF6FF',
           badge: stats.orgs ? `${stats.orgs} Active` : undefined,
         },
@@ -146,7 +146,7 @@ export default function SuperAdminMorePage() {
           style={{
             padding: '1.25rem',
             marginBottom: '1rem',
-            background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+            background: 'linear-gradient(135deg, #14243a 0%, #27415c 100%)',
             color: '#FFFFFF',
             borderRadius: '1rem',
             boxShadow: '0 8px 24px -4px rgba(15, 23, 42, 0.35)',
@@ -235,14 +235,14 @@ export default function SuperAdminMorePage() {
             </div>
             <div style={{ textAlign: 'center' }}>
               <span style={{ fontSize: '0.6875rem', color: '#94A3B8', fontWeight: 600, display: 'block' }}>System Health</span>
-              <span style={{ fontSize: '1.125rem', fontWeight: 800, color: '#4ADE80' }}>100% 🟢</span>
+              <span style={{ fontSize: '1.125rem', fontWeight: 800, color: '#4ADE80' }}>100%</span>
             </div>
           </div>
         </div>
 
         {/* Quick Action Shortcuts */}
         <div style={{ marginBottom: '1.25rem' }}>
-          <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: '0.5rem', paddingLeft: '0.25rem' }}>
+          <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: '0.5rem', paddingLeft: '0.25rem' }}>
             Quick Actions
           </span>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
@@ -259,9 +259,9 @@ export default function SuperAdminMorePage() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     padding: '0.75rem 0.35rem',
-                    background: '#FFFFFF',
+                    background: 'rgb(var(--card))',
                     borderRadius: '0.75rem',
-                    border: '1px solid #E2E8F0',
+                    border: '1px solid rgb(var(--border))',
                     cursor: 'pointer',
                     boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
                     transition: 'all 0.15s ease',
@@ -294,10 +294,10 @@ export default function SuperAdminMorePage() {
         {/* Grouped Menu Sections */}
         {menuSections.map((sec) => (
           <div key={sec.title} style={{ marginBottom: '1.25rem' }}>
-            <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: '0.5rem', paddingLeft: '0.25rem' }}>
+            <span style={{ fontSize: '0.6875rem', fontWeight: 800, color: 'rgb(var(--muted-foreground))', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: '0.5rem', paddingLeft: '0.25rem' }}>
               {sec.title}
             </span>
-            <div className="card" style={{ overflow: 'hidden', padding: 0, borderRadius: '0.875rem', border: '1px solid #E2E8F0' }}>
+            <div className="card" style={{ overflow: 'hidden', padding: 0, borderRadius: '0.875rem', border: '1px solid rgb(var(--border))' }}>
               {sec.items.map((item, i) => {
                 const Icon = item.icon
                 return (
@@ -338,7 +338,7 @@ export default function SuperAdminMorePage() {
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <h4 style={{ fontWeight: 700, fontSize: '0.875rem', margin: 0, color: '#0F172A' }}>
+                        <h4 style={{ fontWeight: 700, fontSize: '0.875rem', margin: 0, color: 'rgb(var(--foreground))' }}>
                           {item.title}
                         </h4>
                         {item.badge && (
@@ -346,7 +346,7 @@ export default function SuperAdminMorePage() {
                             style={{
                               fontSize: '0.625rem',
                               fontWeight: 800,
-                              background: '#F1F5F9',
+                              background: 'rgb(var(--secondary))',
                               color: '#475569',
                               padding: '0.1rem 0.4rem',
                               borderRadius: '999px',
@@ -356,7 +356,7 @@ export default function SuperAdminMorePage() {
                           </span>
                         )}
                       </div>
-                      <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '0.1rem 0 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: '0.1rem 0 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {item.subtitle}
                       </p>
                     </div>
@@ -374,15 +374,15 @@ export default function SuperAdminMorePage() {
           style={{
             padding: '1rem 1.25rem',
             marginBottom: '1.25rem',
-            background: '#F8FAFC',
-            border: '1px solid #E2E8F0',
+            background: 'rgb(var(--background))',
+            border: '1px solid rgb(var(--border))',
             borderRadius: '0.875rem',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Radio size={16} color="#10B981" />
-              <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0F172A', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'rgb(var(--foreground))', textTransform: 'uppercase' }}>
                 Cluster Telemetry
               </span>
             </div>
@@ -390,11 +390,11 @@ export default function SuperAdminMorePage() {
               ● Operational (14ms)
             </span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.75rem', color: '#64748B' }}>
-            <div>Database: <strong style={{ color: '#0F172A' }}>MongoDB Atlas 7.0</strong></div>
-            <div>Isolation: <strong style={{ color: '#0F172A' }}>Multi-Tenant Row</strong></div>
-            <div>Mail SMTP: <strong style={{ color: '#0F172A' }}>aiosmtplib Async</strong></div>
-            <div>Platform OS: <strong style={{ color: '#0F172A' }}>v2.5.0-PRO</strong></div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
+            <div>Database: <strong style={{ color: 'rgb(var(--foreground))' }}>MongoDB Atlas 7.0</strong></div>
+            <div>Isolation: <strong style={{ color: 'rgb(var(--foreground))' }}>Multi-Tenant Row</strong></div>
+            <div>Mail SMTP: <strong style={{ color: 'rgb(var(--foreground))' }}>aiosmtplib Async</strong></div>
+            <div>Platform OS: <strong style={{ color: 'rgb(var(--foreground))' }}>v2.5.0-PRO</strong></div>
           </div>
         </div>
 

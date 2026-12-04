@@ -1,3 +1,4 @@
+import { LogoUpload } from '../branding/LogoUpload'
 import React, { useState, useEffect } from 'react'
 import { Building2, Save, X, Trash2 } from 'lucide-react'
 import { propertyApi } from '../../api/client'
@@ -23,6 +24,7 @@ export function EditPropertyModal({
 }: EditPropertyModalProps) {
   const { success, error } = useToast()
   const [isLoading, setIsLoading] = useState(false)
+  const [logo, setLogo] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
 
@@ -39,6 +41,7 @@ export function EditPropertyModal({
 
   useEffect(() => {
     if (property) {
+      setLogo(property.logo_image ?? null)
       setForm({
         name: property.name || '',
         address: property.address || '',
@@ -78,6 +81,7 @@ export function EditPropertyModal({
         pincode: form.pincode.trim(),
         total_floors: parseInt(form.total_floors) || 1,
         description: form.description.trim(),
+        logo_image: logo,
       }
 
       await propertyApi.update(property.id, payload)
@@ -218,6 +222,8 @@ export function EditPropertyModal({
           />
         </div>
 
+        <LogoUpload label="Building logo (optional)" value={logo} onChange={setLogo} />
+
         {/* Delete confirmation section */}
         {showDeleteConfirm ? (
           <div style={{ padding: '0.875rem', borderRadius: 8, background: '#FEF2F2', border: '1px solid #FECACA', marginBottom: '1rem' }}>
@@ -249,7 +255,7 @@ export function EditPropertyModal({
         ) : null}
 
         {/* Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginTop: '1.25rem', borderTop: '1px solid #F1F5F9', paddingTop: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginTop: '1.25rem', borderTop: '1px solid rgb(var(--border))', paddingTop: '1rem' }}>
           <div>
             {!showDeleteConfirm && (
               <button
