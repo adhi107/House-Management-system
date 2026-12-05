@@ -1766,8 +1766,7 @@ input, textarea, select {
 
 .temporary-password-row .btn,
 .temporary-password-row .input,
-.tenant-dialog-actions .btn,
-.tenant-portal-summary .btn {
+.tenant-dialog-actions .btn {
   min-height: 44px;
 }
 
@@ -1782,40 +1781,6 @@ input, textarea, select {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: 0.75rem;
-}
-
-.tenant-detail-heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  margin-bottom: 1rem;
-}
-
-.tenant-detail-heading .btn {
-  min-height: 44px;
-}
-
-.tenant-portal-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  padding: 1rem;
-  margin-bottom: 1rem;
-}
-
-.tenant-portal-summary > div {
-  min-width: 0;
-}
-
-@media (width < 480px) {
-  .tenant-detail-heading .btn,
-  .tenant-portal-summary .btn {
-    width: 100%;
-  }
 }
 
 /* Login and portal branding */

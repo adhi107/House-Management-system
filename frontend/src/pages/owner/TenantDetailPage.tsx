@@ -13,6 +13,7 @@ import { bookingDate } from '../../api/roomBookings'
 import { RoomTransferDialog, tenantSpaceLabel } from '../../components/tenants/RoomTransferDialog'
 import { indiaToday } from '../../components/tenants/TenantAssignmentFields'
 import { useToast } from '../../contexts/ToastContext'
+import './TenantDetailPage.css'
 
 export default function TenantDetailPage() {
   const { tenantId } = useParams<{ tenantId: string }>()
@@ -113,150 +114,154 @@ export default function TenantDetailPage() {
 
   return (
     <MobilePage role="owner" header={<MobileHeader title="Tenant Details" showBack />}>
-      {/* Header Card */}
-      <div className="card tenant-detail-heading">
-        <Avatar name={tenant.full_name} src={tenant.profile_photo} size="lg" />
-        <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-          <h2 style={{ fontWeight: 800, fontSize: '1.125rem', margin: '0 0 0.25rem' }}>{tenant.full_name}</h2>
-          {tenant.unit_number && (
-            <p style={{ fontSize: '0.875rem', color: 'rgb(var(--muted-foreground))', margin: '0 0 0.25rem' }}>
-              {tenantSpaceLabel(tenant)} · {tenant.property_name}
-            </p>
-          )}
-          <p style={{ fontSize: '0.875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>{tenant.phone}</p>
-        </div>
-        <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
-          <Pencil size={17} aria-hidden="true" /> Edit details
-        </button>
-      </div>
+      <div className="tenant-details">
+        <div className="tenant-details-stack">
+          <section className="card tenant-details-card tenant-details-profile" aria-labelledby="tenant-name">
+            <Avatar name={tenant.full_name} src={tenant.profile_photo} size="lg" />
+            <div className="tenant-details-identity">
+              <h2 id="tenant-name">{tenant.full_name}</h2>
+              {tenant.unit_number && <p>{[tenantSpaceLabel(tenant), tenant.property_name].filter(Boolean).join(' · ')}</p>}
+              {tenant.phone && <a href={`tel:${tenant.phone}`}>{tenant.phone}</a>}
+            </div>
+            <button type="button" className="btn btn-secondary tenant-details-edit" onClick={() => setEditing(true)}>
+              <Pencil size={17} aria-hidden="true" /> Edit details
+            </button>
+          </section>
 
-      {(tenant.tenant_assignment_id || transfer) && (
-        <section className="card mb-4 grid gap-3 p-4" aria-labelledby="room-transfer-heading">
-          <div className="flex flex-wrap justify-between items-center gap-3">
-            <h3 id="room-transfer-heading" className="font-bold">Room assignment</h3>
-            {canChangeRoom && (
-              <button type="button" className="btn btn-secondary" onClick={() => setChangingRoom(true)}>
-                <ArrowRightLeft size={16} aria-hidden="true" /> Change room
-              </button>
-            )}
-          </div>
-          {transfer && (
-            <div className="flex flex-wrap justify-between items-center gap-3 rounded-lg border p-3">
-              <div className="min-w-0">
-                <p className="text-sm font-bold">{transfer.state === 'scheduled' ? 'Scheduled transfer' : 'Transfer processing'}</p>
-                <p className="text-sm break-words">{tenantSpaceLabel(transfer)} · {transfer.property_name}</p>
-                <p className="text-sm text-muted">{bookingDate(transfer.effective_date)}</p>
+          {(tenant.tenant_assignment_id || transfer) && (
+            <section className="card tenant-details-card tenant-details-assignment" aria-labelledby="room-transfer-heading">
+              <div className="tenant-details-section-row">
+                <h3 id="room-transfer-heading">Room assignment</h3>
+                {canChangeRoom && (
+                  <button type="button" className="btn btn-secondary" onClick={() => setChangingRoom(true)}>
+                    <ArrowRightLeft size={16} aria-hidden="true" /> Change room
+                  </button>
+                )}
               </div>
-              {transfer.state === 'scheduled' && <button type="button" className="btn btn-secondary" onClick={() => setConfirmCancel(true)}>Cancel transfer</button>}
-            </div>
+              {transfer && (
+                <div className="tenant-details-transfer">
+                  <div className="tenant-details-transfer-text">
+                    <p><strong>{transfer.state === 'scheduled' ? 'Scheduled transfer' : 'Transfer processing'}</strong></p>
+                    <p>{tenantSpaceLabel(transfer)} · {transfer.property_name}</p>
+                    <p className="tenant-details-muted">{bookingDate(transfer.effective_date)}</p>
+                  </div>
+                  {transfer.state === 'scheduled' && <button type="button" className="btn btn-secondary" onClick={() => setConfirmCancel(true)}>Cancel transfer</button>}
+                </div>
+              )}
+            </section>
           )}
-        </section>
-      )}
 
-      {/* Info */}
-      <div className="card" style={{ padding: '1rem', marginBottom: '1rem' }}>
-        <InfoRow label="Monthly Rent" value={tenant.monthly_rent != null ? formatCurrency(tenant.monthly_rent) : '—'} />
-        <InfoRow label="Due Day" value={tenant.rent_due_day ? `${tenant.rent_due_day}th of month` : '—'} />
-        <InfoRow label="Joining Date" value={tenant.joining_date ? formatDate(tenant.joining_date) : '—'} />
-        <InfoRow label="Email" value={tenant.email || '—'} />
-        <InfoRow label="Occupation" value={tenant.occupation || '—'} />
-        <InfoRow label="Permanent address" value={tenant.permanent_address || '—'} />
-        <InfoRow label="Emergency contact" value={[tenant.emergency_contact_name, tenant.emergency_contact_phone].filter(Boolean).join(' · ') || '—'} />
-        <InfoRow label="ID" value={[tenant.id_type, tenant.id_number].filter(Boolean).join(' · ') || '—'} />
-        {tenant.notes && <InfoRow label="Private notes" value={tenant.notes} />}
-      </div>
+          <div className="tenant-details-columns">
+            <section className="card tenant-details-card tenant-details-info" aria-labelledby="tenant-info-heading">
+              <h3 id="tenant-info-heading">Resident information</h3>
+              <dl>
+                <InfoRow label="Monthly rent" value={tenant.monthly_rent != null ? formatCurrency(tenant.monthly_rent) : '—'} />
+                <InfoRow label="Rent due day" value={tenant.rent_due_day ? `Day ${tenant.rent_due_day} of each month` : '—'} />
+                <InfoRow label="Joining date" value={tenant.joining_date ? formatDate(tenant.joining_date) : '—'} />
+                <InfoRow multiline label="Email" value={tenant.email || '—'} />
+                <InfoRow multiline label="Occupation" value={tenant.occupation || '—'} />
+                <InfoRow multiline label="Permanent address" value={tenant.permanent_address || '—'} />
+                <InfoRow multiline label="Emergency contact" value={[tenant.emergency_contact_name, tenant.emergency_contact_phone].filter(Boolean).join(' · ') || '—'} />
+                <InfoRow label="ID" value={[tenant.id_type, tenant.id_number].filter(Boolean).join(' · ') || '—'} />
+                {tenant.notes && <InfoRow multiline label="Private notes" value={tenant.notes} />}
+              </dl>
+            </section>
 
-      <section className="card tenant-portal-summary" aria-labelledby="tenant-login-heading">
-        <div>
-          <h3 id="tenant-login-heading" className="font-bold">Tenant login</h3>
-          {tenant.portal_login_id ? (
-            <p className="text-muted text-sm break-words">Sign-in ID <strong>{tenant.portal_login_id}</strong></p>
-          ) : (
-            <p className="text-muted text-sm">Portal access can be set up with a temporary password.</p>
-          )}
-        </div>
-        {tenant.portal_login_id && (
-          <button type="button" className="btn btn-secondary" onClick={shareLogin} disabled={sharing}>
-            <Link2 size={17} aria-hidden="true" /> Share sign-in link
-          </button>
-        )}
-        <button type="button" className="btn btn-secondary" onClick={() => setShowPortal(true)}>
-          <KeyRound size={17} aria-hidden="true" />
-          {tenant.has_portal_access ? 'Reset password' : 'Set up login'}
-        </button>
-      </section>
+            <div className="tenant-details-side">
+              <section className="card tenant-details-card tenant-details-login" aria-labelledby="tenant-login-heading">
+                <div>
+                  <h3 id="tenant-login-heading">Tenant login</h3>
+                  {tenant.portal_login_id ? (
+                    <p className="tenant-details-muted">Sign-in ID <strong>{tenant.portal_login_id}</strong></p>
+                  ) : (
+                    <p className="tenant-details-muted">Portal access can be set up with a temporary password.</p>
+                  )}
+                </div>
+                <div className="tenant-details-buttons">
+                  {tenant.portal_login_id && (
+                    <button type="button" className="btn btn-secondary" onClick={shareLogin} disabled={sharing}>
+                      <Link2 size={17} aria-hidden="true" /> Share sign-in link
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-secondary" onClick={() => setShowPortal(true)}>
+                    <KeyRound size={17} aria-hidden="true" />
+                    {tenant.has_portal_access ? 'Reset password' : 'Set up login'}
+                  </button>
+                </div>
+              </section>
 
-      {/* Quick actions */}
-      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-        {pendingInvoice && (
-          <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => setPayInvoice(pendingInvoice)}>
-            <CreditCard size={16} aria-hidden="true" /> Record payment
-          </button>
-        )}
-        <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => navigate(`/owner/maintenance?tenant_id=${tenantId}`)}>
-          <Wrench size={16} aria-hidden="true" /> Maintenance
-        </button>
-      </div>
-
-      {/* Recent Invoices */}
-      <h3 style={{ fontWeight: 700, fontSize: '1rem', margin: '0 0 0.75rem' }}>Rent History</h3>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        {invoices.map((inv) => (
-          <div key={inv.id} className="card" style={{ padding: '0.875rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderLeft: `3px solid rgb(var(--${inv.status === 'paid' ? 'success' : inv.status === 'overdue' ? 'danger' : 'warning'}))` }}>
-            <div>
-              <p style={{ fontWeight: 600, margin: '0 0 0.125rem', fontSize: '0.875rem' }}>
-                {new Date(inv.billing_month + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
-              </p>
-              <p style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>Due {formatDate(inv.due_date)}</p>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <p style={{ fontWeight: 700, margin: '0 0 0.25rem', fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(inv.total_amount)}</p>
-              <StatusBadge status={inv.status} />
+              <div className="tenant-details-buttons" role="group" aria-label="Resident actions">
+                {pendingInvoice && (
+                  <button type="button" className="btn btn-primary" onClick={() => setPayInvoice(pendingInvoice)}>
+                    <CreditCard size={16} aria-hidden="true" /> Record payment
+                  </button>
+                )}
+                <button type="button" className="btn btn-secondary" onClick={() => navigate(`/owner/maintenance?tenant_id=${tenantId}`)}>
+                  <Wrench size={16} aria-hidden="true" /> Maintenance
+                </button>
+              </div>
             </div>
           </div>
-        ))}
-        {invoices.length === 0 && (
-          <p style={{ color: 'rgb(var(--muted-foreground))', textAlign: 'center', padding: '1.5rem 0' }}>No rent history yet</p>
-        )}
+
+          <section className="tenant-details-rent" aria-labelledby="tenant-rent-heading">
+            <h3 id="tenant-rent-heading">Rent history</h3>
+            {invoices.map(inv => (
+              <div key={inv.id} className="card tenant-details-card tenant-details-invoice"
+                style={{ borderInlineStartColor: `rgb(var(--${inv.status === 'paid' ? 'success' : inv.status === 'overdue' ? 'danger' : 'warning'}))` }}>
+                <div>
+                  <p><strong>{new Date(inv.billing_month + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</strong></p>
+                  <p className="tenant-details-muted">Due {formatDate(inv.due_date)}</p>
+                </div>
+                <div className="tenant-details-invoice-amount">
+                  <p><strong>{formatCurrency(inv.total_amount)}</strong></p>
+                  <StatusBadge status={inv.status} />
+                </div>
+              </div>
+            ))}
+            {invoices.length === 0 && <p className="card tenant-details-card tenant-details-muted">No rent history yet</p>}
+          </section>
+        </div>
       </div>
 
-      {changingRoom && canChangeRoom && tenant.id === tenantId && <RoomTransferDialog tenant={tenant} onClose={() => setChangingRoom(false)} onSaved={result => {
-        setChangingRoom(false)
-        success(result.state === 'completed' ? 'Tenant moved to the new room' : 'Room transfer scheduled')
-        void load()
-      }} />}
-      {confirmCancel && transfer && <ConfirmDialog isOpen isLoading={cancelling} isDestructive
-        title="Cancel this room transfer?" message="The destination will be available for booking again."
-        confirmLabel="Cancel transfer" onConfirm={cancelScheduledTransfer} onClose={() => { if (!cancelling) setConfirmCancel(false) }} />}
-
-      {editing && (
-        <EditTenantModal tenant={tenant} onClose={() => setEditing(false)} onSaved={() => {
-          setEditing(false)
-          success('Tenant details saved')
+      <div className="tenant-details-dialogs">
+        {changingRoom && canChangeRoom && tenant.id === tenantId && <RoomTransferDialog tenant={tenant} onClose={() => setChangingRoom(false)} onSaved={result => {
+          setChangingRoom(false)
+          success(result.state === 'completed' ? 'Tenant moved to the new room' : 'Room transfer scheduled')
           void load()
-        }} />
-      )}
-      {showPortal && (
-        <TenantPortalModal tenant={tenant} onClose={() => setShowPortal(false)} onSaved={value => {
-          setShowPortal(false)
-          setCredentials(value)
-          void load()
-        }} />
-      )}
-      {credentials && <TenantCredentialsDialog credentials={credentials} onClose={() => setCredentials(null)} />}
+        }} />}
+        {confirmCancel && transfer && <ConfirmDialog isOpen isLoading={cancelling} isDestructive
+          title="Cancel this room transfer?" message="The destination will be available for booking again."
+          confirmLabel="Cancel transfer" onConfirm={cancelScheduledTransfer} onClose={() => { if (!cancelling) setConfirmCancel(false) }} />}
 
-      {payInvoice && (
-        <PaymentSheet invoice={payInvoice} onClose={() => setPayInvoice(null)} onSuccess={() => { setPayInvoice(null); load() }} />
-      )}
+        {editing && (
+          <EditTenantModal tenant={tenant} onClose={() => setEditing(false)} onSaved={() => {
+            setEditing(false)
+            success('Tenant details saved')
+            void load()
+          }} />
+        )}
+        {showPortal && (
+          <TenantPortalModal tenant={tenant} onClose={() => setShowPortal(false)} onSaved={value => {
+            setShowPortal(false)
+            setCredentials(value)
+            void load()
+          }} />
+        )}
+        {credentials && <TenantCredentialsDialog credentials={credentials} onClose={() => setCredentials(null)} />}
+
+        {payInvoice && (
+          <PaymentSheet invoice={payInvoice} onClose={() => setPayInvoice(null)} onSuccess={() => { setPayInvoice(null); load() }} />
+        )}
+      </div>
     </MobilePage>
   )
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value, multiline }: { label: string; value: string; multiline?: boolean }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem', padding: '0.5rem 0', borderBottom: '1px solid rgb(var(--border))' }}>
-      <span style={{ fontSize: '0.8125rem', color: 'rgb(var(--muted-foreground))' }}>{label}</span>
-      <span style={{ fontSize: '0.875rem', fontWeight: 600, textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0 }}>{value}</span>
+    <div className={multiline && value !== "—" ? "tenant-details-info-row tenant-details-info-row--multiline" : "tenant-details-info-row"}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
   )
 }

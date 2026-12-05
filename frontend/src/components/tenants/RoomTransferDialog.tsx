@@ -65,14 +65,14 @@ export function RoomTransferDialog({ tenant, onClose, onSaved }: {
 
   return (
     <Modal isOpen onClose={() => { if (!saving) onClose() }} title="Change room" maxWidth="36rem">
-      <form className="grid min-w-0 gap-4" onSubmit={submit}>
+      <form className="tenant-transfer-form" onSubmit={submit}>
         <div className="rounded-lg border p-3 text-sm">
           <strong>Current space</strong>
           <p className="break-words">{[tenantSpaceLabel(tenant), tenant.property_name].filter(Boolean).join(' · ')}</p>
         </div>
         <TenantAssignmentFields draft={draft} onChange={setDraft} minimumDate={earliest} error={error} saving={saving} />
         <p className="text-sm text-muted">A future transfer reserves the destination. The tenant keeps their current room until the transfer runs on the selected date.</p>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="tenant-transfer-actions">
           <button type="button" className="btn btn-secondary" disabled={saving} onClick={onClose}>Cancel</button>
           <button type="submit" className="btn btn-primary" disabled={saving || !draft.unit}>
             {saving ? 'Saving…' : draft.moveIn > today ? 'Schedule transfer' : 'Change room now'}

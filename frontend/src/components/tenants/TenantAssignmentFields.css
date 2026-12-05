@@ -63,3 +63,19 @@
 }
 
 .tenant-assign--transfer { margin-bottom: 0; padding: 0; }
+
+.tenant-assign--transfer .tenant-assign-field input[type='date']::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: start;
+}
+
+@media (max-width: 360px) {
+  .tenant-assign--transfer .tenant-assign-charges { grid-template-columns: minmax(0, 1fr); }
+  .tenant-assign--transfer .tenant-assign-charges > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+  }
+}
