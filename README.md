@@ -1,25 +1,51 @@
 <div align="center">
   <img src="frontend/public/favicon.svg" width="44" height="44" alt="">
   <h1>PropertyHub</h1>
-  <p>Rental operations for property owners, residents, and platform administrators.</p>
+  <p>Rental operations for apartments, hostels, PGs, and co-living properties.</p>
   <p>
     <a href="#workspaces">Workspaces</a> &middot;
+    <a href="#rental-workflows">Rental workflows</a> &middot;
     <a href="#quick-start">Quick start</a> &middot;
     <a href="#starter-accounts">Starter accounts</a> &middot;
     <a href="#deployment">Deployment</a>
   </p>
-  <img src="docs/images/sign-in.png" width="960" alt="PropertyHub desktop sign-in screen with an apartment exterior and an ivory sign-in panel">
+  <img src="docs/images/sign-in.png" width="960" alt="PropertyHub sign-in and Book my room options beside an apartment exterior">
 </div>
 
 ## Workspaces
 
 | Workspace | What you can do |
 | --- | --- |
+| **Applicant** | Browse public rental inventory, choose a building and move-in date, and request a flat, room, or individual bed. |
+| **Owner** | Plan buildings and floors, review bookings, register residents, and manage rent, maintenance, expenses, agreements, and documents. |
+| **Tenant** | Sign in through a branded link, change a temporary password on first sign-in, view rent invoices and receipts, report payments, upload documents, and request maintenance. |
 | **Super admin** | Manage organizations and owner accounts, review audit activity, and configure owner logos and branded sign-in links. |
-| **Owner** | Manage buildings, units, and tenant records. Issue temporary tenant passwords, generate rent invoices in rupees, review payment claims, and track expenses, maintenance, agreements, and resident documents. Units support floor `0` for ground level. |
-| **Tenant** | Sign in through a branded link, replace a temporary password on first sign-in, view invoices and receipts, report payments, upload documents, and submit maintenance requests. Payment claims can be submitted without a transaction or UTR reference. |
 
 The web app uses React, TypeScript, Vite, and Tailwind CSS. FastAPI and MongoDB power the API, with role-based access and organization-scoped records.
+
+## Rental workflows
+
+### Plan a building
+
+Use the **Floor and room planner** when adding a property. Building type sets the starting layouts for apartments, independent homes, villas, commercial spaces, hostels, paying guest (PG) accommodation, and co-living properties. Set the starting floor to `0` for ground level and customize room counts, room numbers, and layouts floor by floor. Floors can be left out of the rental inventory.
+
+Mix whole units, private rooms, and two- to five-sharing rooms. Set rent, security deposit, and monthly maintenance per unit or per bed, with optional price overrides for individual beds. The planner previews the totals before saving. Shared rooms track occupancy and bookings separately for each bed.
+
+### Book a flat, room, or bed
+
+Applicants open **Book my room** from the sign-in page. The selected building determines the sharing choices and address. Owners can set a public booking phone when adding or editing a building. Listings show current and expected availability dates, occupied and open beds, and a breakdown of rent, deposit, and maintenance in rupees.
+
+A request places a 24-hour hold on the selected space and appears on the owner's dashboard and in-app notifications. Accepting extends the hold through at least the requested move-in date. Rejecting releases the space according to its current availability. A hold on a future opening preserves the resident's current assignment.
+
+### Register and assign a tenant
+
+Owners can create a tenant profile on its own or use **Assign now** to select a vacant flat, room, or bed during registration. The assignment records the move-in date, rent due day, and the selected space's charges. Starting from an approved booking preselects the held space for the matching applicant when it is vacant. Owners grant portal access and issue temporary passwords separately from booking approval.
+
+### Track move-outs and review documents
+
+Set **Vacate on date** on an occupied space to show the days remaining and expected availability on its card and the owner dashboard. Overdue dates stay flagged until the owner updates or clears the notice or records the move-out. Vacant cards are red and occupied cards are green.
+
+Tenant submissions appear in the owner's **Document Repository**. PDF and image files can be previewed inline. Word files have a text preview. Owners can download the original upload with its filename. Tenant payment claims support optional proof and an optional transaction or UTR reference.
 
 ## Quick start
 
@@ -55,7 +81,8 @@ npm run dev
 
 | Service | Local URL |
 | --- | --- |
-| Web app | `http://localhost:5173` |
+| Sign-in | `http://localhost:5173/login` |
+| Public booking | `http://localhost:5173/book-room` |
 | Interactive API reference | `http://127.0.0.1:8000/api/docs` |
 | API health | `http://127.0.0.1:8000/api/health` |
 
@@ -71,7 +98,7 @@ With `BOOTSTRAP_ACCOUNTS=true`, the API creates missing starter accounts on star
 | Owner | `owner` | `12345` |
 | Tenant | `tenant` | `12345` |
 
-Startup also creates the starter organization and tenant profile. Existing account passwords and property records are preserved. Use the demo seed below when you want to explore the app with sample buildings, units, and invoices.
+Startup creates the starter organization and tenant profile and preserves existing account passwords and property records. Use the demo seed below to explore sample buildings, units, and invoices.
 
 ## Demo data and tests
 
@@ -88,6 +115,8 @@ $env:MONGODB_DATABASE = "propertyhub_test"
 .\env\Scripts\python.exe -m pytest -v
 ```
 
+The backend suite covers organization isolation, booking holds, floor and bed pricing, assignment during registration, move-out dates, and document access. Run `npm run build` from `frontend/` to check TypeScript and build the web app.
+
 ## Deployment
 
 - Start the API with `APP_ENV=production` and configure MongoDB, `SECRET_KEY`, `JWT_SECRET_KEY`, and comma-separated `CORS_ORIGINS` in the server environment. See [.env.example](.env.example) for the settings template.
@@ -99,8 +128,8 @@ $env:MONGODB_DATABASE = "propertyhub_test"
 
 | Path | Contents |
 | --- | --- |
-| [`backend/app/`](backend/app/) | API routes, database access, permissions, and services |
-| [`backend/tests/`](backend/tests/) | API, account provisioning, and organization isolation tests |
-| [`frontend/src/`](frontend/src/) | Role-based workspaces, shared UI, and API client |
+| [`backend/app/`](backend/app/) | API routes, database access, permissions, and rental services |
+| [`backend/tests/`](backend/tests/) | API, account provisioning, rental workflows, and organization isolation tests |
+| [`frontend/src/`](frontend/src/) | Applicant booking, role-based workspaces, floor planner, and shared UI components |
 
 For changes, open a pull request with a short description and the checks you ran.
