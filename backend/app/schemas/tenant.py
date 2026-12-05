@@ -25,6 +25,10 @@ class TenantRegistrationAssignment(BaseModel):
         raise ValueError("Enter a valid move-in date")
 
 
+class TenantRoomTransfer(TenantRegistrationAssignment):
+    source_assignment_id: str
+
+
 class TenantCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
     phone: str = Field(min_length=10, max_length=15)

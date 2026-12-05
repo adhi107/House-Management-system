@@ -43,6 +43,8 @@ async def unit_views(db, org_id: str, units: list[dict]) -> list[dict]:
         view = serialize_doc(unit)
         view["id"] = view.pop("_id")
         view.pop("booking_hold", None)
+        view["transfer_reserved"] = bool(view.pop("transfer_hold", None))
+        view.pop("room_transfer_release", None)
         hold = active_hold(unit, utcnow())
         if hold:
             view["booking_request_id"] = hold["id"]

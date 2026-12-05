@@ -61,3 +61,5 @@
   .tenant-assign-grid { grid-template-columns: minmax(0, 1fr); }
   .tenant-assign-field input { font-size: 1rem; }
 }
+
+.tenant-assign--transfer { margin-bottom: 0; padding: 0; }

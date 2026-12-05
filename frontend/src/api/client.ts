@@ -1,5 +1,5 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
-import type { PortalBrand, SharedDocument } from '../types'
+import type { PendingRoomTransfer, PortalBrand, SharedDocument } from '../types'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
@@ -187,6 +187,8 @@ export const tenantApi = {
   getOrCreatePortalLink: (id: string) => api.post<{ data: { portal_link_key: string } }>(`/tenants/${id}/portal-link`),
   assign: (data: object) => api.post('/tenants/assign', data),
   vacate: (id: string) => api.post(`/tenants/${id}/vacate`),
+  transferRoom: (id: string, data: object) => api.post<{ data: PendingRoomTransfer }>(`/tenants/${id}/room-transfer`, data),
+  cancelRoomTransfer: (id: string, transferId: string) => api.delete(`/tenants/${id}/room-transfer/${transferId}`),
 }
 
 // Rent & Payments

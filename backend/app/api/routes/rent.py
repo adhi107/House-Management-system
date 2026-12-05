@@ -276,19 +276,29 @@ async def generate_monthly_rent(
         tenant_id = a["tenant_id"]
         prop_id = a["property_id"]
 
-        # Check existing invoice for this unit + month
+        transferred = bool(a.get("transfer_from_assignment_id"))
+        if transferred and data.billing_month < a["joining_date"][:7]:
+            skipped_count += 1
+            continue
+        invoice_units = [{"unit_id": unit_id}]
+        if transferred:
+            invoice_units.append({"tenant_id": tenant_id})
         existing = await db.rent_invoices.find_one({
             "organization_id": org_id,
-            "unit_id": unit_id,
             "billing_month": data.billing_month,
+            "$or": invoice_units,
         })
         if existing:
             skipped_count += 1
             continue
 
         unit = await db.units.find_one({"_id": ObjectId(unit_id)})
-        rent_amount = a.get("monthly_rent") or (unit.get("monthly_rent") if unit else 0)
-        maint_amount = a.get("maintenance_charge") or (unit.get("maintenance_charge") if unit else 0)
+        rent_amount = a.get("monthly_rent")
+        if rent_amount is None:
+            rent_amount = (unit or {}).get("monthly_rent", 0)
+        maint_amount = a.get("maintenance_charge")
+        if maint_amount is None:
+            maint_amount = (unit or {}).get("maintenance_charge", 0)
         utility_amount = data.utility_surcharge or 0.0
         total_amount = rent_amount + maint_amount + utility_amount
 

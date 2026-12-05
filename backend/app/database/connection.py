@@ -66,6 +66,7 @@ async def _create_indexes(database):
         await database.tenant_assignments.create_index([("organization_id", 1), ("unit_id", 1), ("is_active", 1)])
         await database.tenant_assignments.create_index("tenant_id")
         await database.tenant_assignments.create_index("unit_id")
+        await database.tenant_assignments.create_index([("room_transfer.state", 1), ("room_transfer.effective_date", 1)])
 
         # Rental Agreements (Organization Scoped)
         await database.rental_agreements.create_index([("organization_id", 1), ("agreement_number", 1)], unique=True)

@@ -42,12 +42,13 @@ function details(unit: Unit) {
   return [floor, unit.sharing_capacity ? sharingLabel(unit.sharing_capacity) : unit.unit_type].filter(Boolean).join(' · ')
 }
 
-export function TenantAssignmentFields({ draft, onChange, booking, error, saving }: {
+export function TenantAssignmentFields({ draft, onChange, booking, error, saving, minimumDate }: {
   draft: AssignmentDraft
   onChange: Dispatch<SetStateAction<AssignmentDraft>>
   booking?: BookingAssignment
   error?: string
   saving: boolean
+  minimumDate?: string
 }) {
   const [buildings, setBuildings] = useState<Property[]>([])
   const [rooms, setRooms] = useState<Unit[]>([])
@@ -87,7 +88,7 @@ export function TenantAssignmentFields({ draft, onChange, booking, error, saving
     unitApi.list({ property_id: propertyId, status: 'vacant' }).then(({ data }) => {
       if (!active) return
       const available = ((data.data ?? []) as Unit[]).filter(candidate =>
-        candidate.property_id === propertyId && candidate.status === 'vacant' &&
+        candidate.property_id === propertyId && candidate.status === 'vacant' && !candidate.transfer_reserved &&
         (!candidate.booking_request_id || candidate.booking_request_id === booking?.id) &&
         Object.values(assignmentCharges(candidate)).every(value => Number.isFinite(value) && value >= 0),
       )
@@ -117,8 +118,8 @@ export function TenantAssignmentFields({ draft, onChange, booking, error, saving
   const bookingUnavailable = booking?.propertyId === propertyId && !rooms.some(candidate => candidate.booking_request_id === booking?.id)
 
   return (
-    <section className="tenant-assign card" aria-labelledby="tenant-assign-title">
-      <div className="tenant-assign-header">
+    <section className={minimumDate ? "tenant-assign tenant-assign--transfer" : "tenant-assign card"} aria-labelledby={minimumDate ? undefined : "tenant-assign-title"}>
+      {!minimumDate && <div className="tenant-assign-header">
         <span className="tenant-assign-icon"><BedDouble size={22} aria-hidden="true" /></span>
         <div>
           <h2 id="tenant-assign-title">Assign a flat, room, or bed</h2>
@@ -128,7 +129,7 @@ export function TenantAssignmentFields({ draft, onChange, booking, error, saving
           <input type="checkbox" checked={enabled} disabled={saving} onChange={event => update({ enabled: event.target.checked })} />
           Assign now
         </label>
-      </div>
+      </div>}
       {enabled && (
         <>
           <div className="tenant-assign-grid">
@@ -142,8 +143,8 @@ export function TenantAssignmentFields({ draft, onChange, booking, error, saving
                 update({ unit: chosen, ...(booking && chosen?.booking_request_id === booking.id && draft.moveIn < booking.moveIn ? { moveIn: booking.moveIn } : {}) })
               }} />
             <label className="tenant-assign-field">
-              <span>Move-in date</span>
-              <input type="date" value={draft.moveIn} min={reserved ? booking.moveIn : undefined} disabled={saving}
+              <span>{minimumDate ? "Transfer date" : "Move-in date"}</span>
+              <input type="date" value={draft.moveIn} min={minimumDate ?? (reserved ? booking.moveIn : undefined)} disabled={saving}
                 onChange={event => update({ moveIn: event.target.value })} />
             </label>
             <label className="tenant-assign-field">

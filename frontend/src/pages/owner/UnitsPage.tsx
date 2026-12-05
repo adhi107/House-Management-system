@@ -507,7 +507,7 @@ export default function UnitsPage() {
                           >
                             <Edit3 size={11} /> Edit
                           </button>
-                          {!isOcc ? (
+                          {u.status === 'vacant' && !u.transfer_reserved ? (
                             <button
                               type="button"
                               className="btn btn-primary btn-sm"
@@ -671,7 +671,7 @@ export default function UnitsPage() {
                         </div>
                       )}
                     </div>
-                  ) : (
+                  ) : unit.status === 'vacant' && !unit.transfer_reserved ? (
                     <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '0.5rem' }}>
                       <button
                         type="button"
@@ -682,7 +682,7 @@ export default function UnitsPage() {
                         <UserPlus size={13} /> Assign Tenant
                       </button>
                     </div>
-                  )}
+                  ) : null}
                 </div>
               </div>
             )

@@ -165,7 +165,7 @@ async def available_rooms(
             if not building or building["organization_id"] != org_id:
                 continue
             assignment = assignments.get(str(unit["_id"]), {})
-            hold = active_hold(unit, now)
+            hold = active_hold(unit, now) or unit.get("transfer_hold") or unit.get("room_transfer_release")
             listing = _listing(unit, building, assignment, today) if not hold else None
             if listing:
                 rooms.append(listing)
@@ -231,7 +231,7 @@ async def request_room(data: RoomRequest, response: Response, db=Depends(get_db)
         raise HTTPException(422, "Choose today or a later move-in date")
     unavailable = HTTPException(409, "This room or its pricing has changed. Refresh availability and choose again.")
     unit = await db.units.find_one({"_id": unit_id})
-    if not unit or not ObjectId.is_valid(unit.get("property_id")) or active_hold(unit, now):
+    if not unit or not ObjectId.is_valid(unit.get("property_id")) or active_hold(unit, now) or unit.get("transfer_hold") or unit.get("room_transfer_release"):
         raise unavailable
     org_id = unit.get("organization_id")
     owners = await _organizations(db, data.owner, org_id) if org_id else {}

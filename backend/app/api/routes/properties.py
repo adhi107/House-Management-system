@@ -177,8 +177,10 @@ async def delete_property(
     if inventory["occupied_units"] > 0:
         raise HTTPException(status_code=400, detail="Cannot delete property with occupied units")
 
-    if await db.units.find_one({"organization_id": org_id, "property_id": property_id, "booking_hold.expires_at": {"$gt": utcnow()}}, {"_id": 1}):
-        raise HTTPException(409, "Release active room booking holds before deleting this building")
+    if await db.units.find_one({"organization_id": org_id, "property_id": property_id, "$or": [
+        {"booking_hold.expires_at": {"$gt": utcnow()}}, {"transfer_hold": {"$ne": None}}, {"room_transfer_release": {"$ne": None}},
+    ]}, {"_id": 1}):
+        raise HTTPException(409, "Release room bookings or transfers before deleting this building")
 
     await db.properties.delete_one({"_id": ObjectId(property_id), "organization_id": org_id})
     await db.units.delete_many({"organization_id": org_id, "property_id": property_id})

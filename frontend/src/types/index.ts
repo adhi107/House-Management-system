@@ -151,6 +151,7 @@ export interface Unit extends Partial<MoveOutNotice> {
   tenant_name?: string
   tenant_phone?: string
   booking_request_id?: string
+  transfer_reserved?: boolean
   tenant_assignment_id?: string | null
   created_at: string
 }
@@ -162,7 +163,22 @@ export interface Floor {
   units: Unit[]
 }
 
+export interface PendingRoomTransfer {
+  id: string
+  state: 'preparing' | 'scheduled' | 'applying' | 'cancelling' | 'completed'
+  effective_date: string
+  property_name: string
+  unit_id: string
+  unit_number: string
+  room_number?: string | null
+  bed_number?: number | null
+}
+
 export interface Tenant {
+  tenant_assignment_id?: string
+  pending_room_transfer?: PendingRoomTransfer | null
+  room_number?: string | null
+  bed_number?: number | null
   id: string
   full_name: string
   phone: string

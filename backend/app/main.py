@@ -1,10 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from app.config.settings import settings
 from app.database.connection import connect_db, close_db, get_db
 from app.services.bootstrap import bootstrap_accounts, configured_bootstrap_accounts
+from app.services.room_transfers import run_room_transfers
 from app.api.routes import auth, dashboard, properties, units, tenants, rent, maintenance, super_admin, smtp, bookings
 from app.api.routes.misc import (
     router as document_router,
@@ -30,7 +32,13 @@ async def lifespan(app: FastAPI):
             await bootstrap_accounts(get_db(), accounts)
         os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
         logger.info(f"PropertyHub API started — {settings.APP_ENV}")
-        yield
+        transfer_worker = asyncio.create_task(run_room_transfers(get_db()))
+        try:
+            yield
+        finally:
+            transfer_worker.cancel()
+            with suppress(asyncio.CancelledError):
+                await transfer_worker
     finally:
         await close_db()
         logger.info("PropertyHub API stopped")

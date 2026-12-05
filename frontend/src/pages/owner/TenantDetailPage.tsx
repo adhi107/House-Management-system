@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { CreditCard, KeyRound, Link2, Pencil, Wrench } from 'lucide-react'
+import { ArrowRightLeft, CreditCard, KeyRound, Link2, Pencil, Wrench } from 'lucide-react'
 import { getApiErrorMessage, tenantApi, rentApi } from '../../api/client'
-import { Tenant, RentInvoice, Payment } from '../../types'
+import { Tenant, RentInvoice } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
-import { formatCurrency, formatDate, ErrorState, SkeletonCard, StatusBadge, Avatar } from '../../components/ui'
+import { ConfirmDialog, formatCurrency, formatDate, ErrorState, SkeletonCard, StatusBadge, Avatar } from '../../components/ui'
 import PaymentSheet from './PaymentSheet'
 import { EditTenantModal } from '../../components/tenants/EditTenantModal'
 import { TenantCredentialsDialog, TenantPortalModal, type TenantCredentials } from '../../components/tenants/TenantPortalDialogs'
+import { bookingDate } from '../../api/roomBookings'
+import { RoomTransferDialog, tenantSpaceLabel } from '../../components/tenants/RoomTransferDialog'
+import { indiaToday } from '../../components/tenants/TenantAssignmentFields'
 import { useToast } from '../../contexts/ToastContext'
 
 export default function TenantDetailPage() {
@@ -24,6 +27,9 @@ export default function TenantDetailPage() {
   const [credentials, setCredentials] = useState<TenantCredentials | null>(null)
   const { success, error: showError } = useToast()
   const [sharing, setSharing] = useState(false)
+  const [changingRoom, setChangingRoom] = useState(false)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
 
   const load = async () => {
     setError(false)
@@ -43,6 +49,17 @@ export default function TenantDetailPage() {
 
   useEffect(() => { load() }, [tenantId])
 
+  const transfer = tenant?.pending_room_transfer
+  useEffect(() => {
+    if (!tenantId || !transfer) return
+    let active = true
+    const timer = window.setInterval(() => {
+      if (transfer.state === "scheduled" && transfer.effective_date > indiaToday()) return
+      void tenantApi.get(tenantId).then(({ data }) => { if (active) setTenant(data.data) }).catch(() => {})
+    }, 15_000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [tenantId, transfer?.id, transfer?.state, transfer?.effective_date])
+
   if (isLoading) return <MobilePage role="owner" header={<MobileHeader title="Tenant" showBack />}><SkeletonCard /></MobilePage>
   if (error || !tenant) return <MobilePage role="owner" header={<MobileHeader title="Tenant" showBack />}><ErrorState onRetry={load} /></MobilePage>
 
@@ -59,6 +76,23 @@ export default function TenantDetailPage() {
     }
   }
 
+  async function cancelScheduledTransfer() {
+    if (!tenant || !transfer || cancelling) return
+    setCancelling(true)
+    try {
+      await tenantApi.cancelRoomTransfer(tenant.id, transfer.id)
+      setConfirmCancel(false)
+      success('Room transfer cancelled')
+      await load()
+    } catch (err) {
+      setConfirmCancel(false)
+      showError(getApiErrorMessage(err, 'Could not cancel the transfer.'))
+      await load()
+    } finally {
+      setCancelling(false)
+    }
+  }
+
   const pendingInvoice = invoices.find((i) => i.status !== 'paid' && i.status !== 'waived')
 
   return (
@@ -70,7 +104,7 @@ export default function TenantDetailPage() {
           <h2 style={{ fontWeight: 800, fontSize: '1.125rem', margin: '0 0 0.25rem' }}>{tenant.full_name}</h2>
           {tenant.unit_number && (
             <p style={{ fontSize: '0.875rem', color: 'rgb(var(--muted-foreground))', margin: '0 0 0.25rem' }}>
-              Flat {tenant.unit_number} • {tenant.property_name}
+              {tenantSpaceLabel(tenant)} · {tenant.property_name}
             </p>
           )}
           <p style={{ fontSize: '0.875rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>{tenant.phone}</p>
@@ -80,9 +114,32 @@ export default function TenantDetailPage() {
         </button>
       </div>
 
+      {(tenant.tenant_assignment_id || transfer) && (
+        <section className="card mb-4 grid gap-3 p-4" aria-labelledby="room-transfer-heading">
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <h3 id="room-transfer-heading" className="font-bold">Room assignment</h3>
+            {!transfer && tenant.tenant_assignment_id && (
+              <button type="button" className="btn btn-secondary" onClick={() => setChangingRoom(true)}>
+                <ArrowRightLeft size={16} aria-hidden="true" /> Change room
+              </button>
+            )}
+          </div>
+          {transfer && (
+            <div className="flex flex-wrap justify-between items-center gap-3 rounded-lg border p-3">
+              <div className="min-w-0">
+                <p className="text-sm font-bold">{transfer.state === 'scheduled' ? 'Scheduled transfer' : 'Transfer processing'}</p>
+                <p className="text-sm break-words">{tenantSpaceLabel(transfer)} · {transfer.property_name}</p>
+                <p className="text-sm text-muted">{bookingDate(transfer.effective_date)}</p>
+              </div>
+              {transfer.state === 'scheduled' && <button type="button" className="btn btn-secondary" onClick={() => setConfirmCancel(true)}>Cancel transfer</button>}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Info */}
       <div className="card" style={{ padding: '1rem', marginBottom: '1rem' }}>
-        <InfoRow label="Monthly Rent" value={tenant.monthly_rent ? formatCurrency(tenant.monthly_rent) : '—'} />
+        <InfoRow label="Monthly Rent" value={tenant.monthly_rent != null ? formatCurrency(tenant.monthly_rent) : '—'} />
         <InfoRow label="Due Day" value={tenant.rent_due_day ? `${tenant.rent_due_day}th of month` : '—'} />
         <InfoRow label="Joining Date" value={tenant.joining_date ? formatDate(tenant.joining_date) : '—'} />
         <InfoRow label="Email" value={tenant.email || '—'} />
@@ -146,6 +203,15 @@ export default function TenantDetailPage() {
           <p style={{ color: 'rgb(var(--muted-foreground))', textAlign: 'center', padding: '1.5rem 0' }}>No rent history yet</p>
         )}
       </div>
+
+      {changingRoom && <RoomTransferDialog tenant={tenant} onClose={() => setChangingRoom(false)} onSaved={result => {
+        setChangingRoom(false)
+        success(result.state === 'completed' ? 'Tenant moved to the new room' : 'Room transfer scheduled')
+        void load()
+      }} />}
+      {confirmCancel && transfer && <ConfirmDialog isOpen isLoading={cancelling} isDestructive
+        title="Cancel this room transfer?" message="The destination will be available for booking again."
+        confirmLabel="Cancel transfer" onConfirm={cancelScheduledTransfer} onClose={() => { if (!cancelling) setConfirmCancel(false) }} />}
 
       {editing && (
         <EditTenantModal tenant={tenant} onClose={() => setEditing(false)} onSaved={() => {

@@ -43,7 +43,7 @@ export function SharedRoomCounts({ units }: { units: Unit[] }) {
     const group = groups.get(unit.room_group_id) ?? { room: unit.room_number, capacity: unit.sharing_capacity, occupied: 0, vacant: 0, held: 0 }
     if (unit.status === 'occupied') group.occupied++
     if (unit.status === 'vacant') {
-      if (unit.booking_request_id) group.held++
+      if (unit.booking_request_id || unit.transfer_reserved) group.held++
       else group.vacant++
     }
     groups.set(unit.room_group_id, group)

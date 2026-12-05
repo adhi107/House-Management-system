@@ -5,6 +5,7 @@ from app.api.dependencies.auth import require_owner
 from app.models.enums import UnitStatus
 from app.services.booking_holds import unheld_filter
 from app.services.inventory_plan import inventory_records
+from app.services.room_transfers import NO_OPEN_TRANSFER
 from app.services.unit_occupancy import NEWEST_ASSIGNMENT_FIRST, unit_is_occupied, unit_views
 from app.utils.helpers import utcnow
 from bson import ObjectId
@@ -141,9 +142,9 @@ async def update_move_out_notice(
     update = {"$unset": {"planned_vacate_date": ""}}
     if data.planned_vacate_date is not None:
         update = {"$set": {"planned_vacate_date": data.planned_vacate_date.isoformat()}}
-    result = await db.tenant_assignments.update_one({**active_assignment, "_id": assignment["_id"]}, update)
+    result = await db.tenant_assignments.update_one({**active_assignment, "_id": assignment["_id"], **NO_OPEN_TRANSFER}, update)
     if not result.matched_count:
-        raise HTTPException(status_code=409, detail=changed)
+        raise HTTPException(status_code=409, detail="The assignment changed or has a scheduled transfer")
 
     return await get_unit(unit_id, current_owner, db)
 
@@ -178,10 +179,14 @@ async def update_unit(
     updates = {k: v for k, v in data.model_dump().items() if v is not None}
     updates["updated_at"] = utcnow()
 
-    await db.units.update_one(
-        {"_id": ObjectId(unit_id), "organization_id": org_id},
-        {"$set": updates}
-    )
+    unit_key = {"_id": unit["_id"], "organization_id": org_id}
+    if data.status == unit.get("status"):
+        updates.pop("status", None)
+    if any(field in updates and updates[field] != unit.get(field) for field in ("status", "unit_number", "floor_number")):
+        unit_key.update({"transfer_hold": None, "room_transfer_release": None, "status": unit.get("status")})
+    saved = await db.units.update_one(unit_key, {"$set": updates})
+    if not saved.matched_count:
+        raise HTTPException(409, "This room is reserved for a tenant transfer")
     return {"success": True, "message": "Unit updated successfully"}
 
 
@@ -205,5 +210,5 @@ async def delete_unit(
 
     result = await db.units.delete_one({"_id": unit["_id"], "organization_id": org_id, "status": unit.get("status"), **unheld_filter(utcnow())})
     if not result.deleted_count:
-        raise HTTPException(409, "This room changed or has an active booking hold")
+        raise HTTPException(409, "This room changed or is held for a booking or transfer")
     return {"success": True, "message": "Unit deleted successfully"}

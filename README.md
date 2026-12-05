@@ -41,6 +41,8 @@ A request places a 24-hour hold on the selected space and appears on the owner's
 
 Owners can create a tenant profile on its own or use **Assign now** to select a vacant flat, room, or bed during registration. The assignment records the move-in date, rent due day, and the selected space's charges. Starting from an approved booking preselects the held space for the matching applicant when it is vacant. Owners grant portal access and issue temporary passwords separately from booking approval.
 
+Use **Change room** on an assigned tenant’s profile to move them now or schedule a future transfer. A scheduled transfer reserves the vacant destination. The current assignment ends on the transfer date when the new assignment starts. Owners can cancel a scheduled transfer to release the destination. Previous invoices and payments stay on the tenant’s history.
+
 ### Track move-outs and review documents
 
 Set **Vacate on date** on an occupied space to show the days remaining and expected availability on its card and the owner dashboard. Overdue dates stay flagged until the owner updates or clears the notice or records the move-out. Vacant cards are red and occupied cards are green.

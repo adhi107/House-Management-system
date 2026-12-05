@@ -13,7 +13,7 @@ def active_hold(unit, now):
 
 
 def unheld_filter(now):
-    return {"$or": [
+    return {"transfer_hold": None, "room_transfer_release": None, "$or": [
         {"booking_hold.expires_at": {"$exists": False}},
         {"booking_hold.expires_at": {"$lte": now}},
     ]}

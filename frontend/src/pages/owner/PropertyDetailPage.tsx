@@ -526,7 +526,7 @@ export default function PropertyDetailPage() {
 
                                 <div style={{ borderTop: `1px dashed ${colors.border}`, paddingTop: '0.35rem', marginTop: '0.35rem' }}>
                                   <p style={{ fontSize: '0.6875rem', color: colors.foreground, margin: 0, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {isOcc ? <><UserRound size={13} className="inline-icon" aria-hidden="true" />{unit.tenant_name || 'Resident'}</> : unit.booking_request_id ? 'Held for booking' : unit.status === 'vacant' ? 'Assign tenant' : unit.unit_type}
+                                    {isOcc ? <><UserRound size={13} className="inline-icon" aria-hidden="true" />{unit.tenant_name || 'Resident'}</> : unit.transfer_reserved ? 'Reserved for transfer' : unit.booking_request_id ? 'Held for booking' : unit.status === 'vacant' ? 'Assign tenant' : unit.unit_type}
                                   </p>
                                 </div>
                               </div>
@@ -610,7 +610,7 @@ export default function PropertyDetailPage() {
                       </div>
                     )}
                   </div>
-                ) : selectedUnit.status === 'vacant' ? (
+                ) : selectedUnit.status === 'vacant' && !selectedUnit.transfer_reserved ? (
                   <div style={{ background: unitStatusColors('vacant').background, padding: '0.75rem', borderRadius: '0.5rem', border: `1px solid ${unitStatusColors('vacant').border}` }}>
                     <p style={{ fontSize: '0.8125rem', color: unitStatusColors('vacant').foreground, margin: 0, fontWeight: 600 }}>
                       This flat is vacant and ready for tenant allocation.
@@ -645,7 +645,7 @@ export default function PropertyDetailPage() {
                       Close
                     </button>
 
-                    {selectedUnit.status !== 'occupied' ? (
+                    {selectedUnit.status === 'vacant' && !selectedUnit.transfer_reserved ? (
                       <button
                         type="button"
                         className="btn btn-primary btn-sm"

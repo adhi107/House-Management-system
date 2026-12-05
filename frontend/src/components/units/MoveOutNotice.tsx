@@ -46,11 +46,12 @@ export function MoveOutDates({ notice }: { notice: Partial<MoveOutNotice> }) {
 
 export function UnitMoveOutNotice({ unit, onEdit }: { unit: Unit; onEdit: () => void }) {
   const canSchedule = unit.status === 'occupied' && !!unit.tenant_id
-  if (!canSchedule && !unit.booking_request_id) return null
+  if (!canSchedule && !unit.booking_request_id && !unit.transfer_reserved) return null
 
   return (
     <div className="my-2 grid gap-2">
       {unit.booking_request_id && <Link className="btn btn-secondary btn-sm" to={`/owner/room-bookings?request=${encodeURIComponent(unit.booking_request_id)}`}>Held for booking</Link>}
+      {unit.transfer_reserved && <span className="badge">Reserved for transfer</span>}
       <MoveOutDates notice={unit} />
       {canSchedule && <button type="button" className="btn btn-secondary btn-sm w-full" onClick={onEdit}>
         <CalendarClock size={16} aria-hidden="true" />

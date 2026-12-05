@@ -1,12 +1,11 @@
 import re
 import secrets
 from datetime import date
-from math import isfinite
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.schemas.tenant import (
     TenantCreate, TenantUpdate, TenantResponse,
-    TenantAssignmentCreate, TenantPortalAccess, TenantVacate
+    TenantAssignmentCreate, TenantPortalAccess, TenantRoomTransfer, TenantVacate
 )
 from app.schemas.base import BaseResponse
 from app.database.connection import get_db
@@ -15,6 +14,9 @@ from app.core.security import hash_password, password_policy_error, tenant_phone
 from app.utils.helpers import utcnow, serialize_doc
 from app.models.enums import UserRole, UnitStatus, RentStatus
 from app.services.booking_holds import active_hold, unheld_filter
+from app.services.room_transfers import (
+    NO_OPEN_TRANSFER, OPEN_TRANSFER_STATES, cancel_transfer, pending_transfer_view, schedule_transfer, unit_charges,
+)
 from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
 from typing import List, Optional
@@ -185,13 +187,7 @@ async def create_tenant(
     assignment_data = None
     if selected:
         unit = await _get_assignment_unit(db, org_id, selected.property_id, selected.unit_id)
-        charges = {
-            "monthly_rent": unit.get("monthly_rent"),
-            "security_deposit": unit.get("security_deposit", 0),
-            "maintenance_charge": unit.get("maintenance_charge", 0),
-        }
-        if any(type(amount) not in (int, float) or not isfinite(amount) or amount < 0 for amount in charges.values()):
-            raise HTTPException(409, "Set valid charges for this room before assigning it")
+        charges = unit_charges(unit)
         if selected.expected_charges and selected.expected_charges.model_dump() != charges:
             raise HTTPException(409, "This room's charges changed. Refresh the room list and review the new amounts.")
         assignment_data = TenantAssignmentCreate(
@@ -255,11 +251,20 @@ async def get_tenant(
         prop = await db.properties.find_one({"_id": ObjectId(assignment["property_id"])})
         data["unit_id"] = assignment["unit_id"]
         data["unit_number"] = unit.get("unit_number") if unit else None
+        data["tenant_assignment_id"] = str(assignment["_id"])
+        data["room_number"] = (unit or {}).get("room_number")
+        data["bed_number"] = (unit or {}).get("bed_number")
         data["property_id"] = assignment["property_id"]
         data["property_name"] = prop.get("name") if prop else None
         data["monthly_rent"] = assignment.get("monthly_rent")
         data["rent_due_day"] = assignment.get("rent_due_day")
         data["joining_date"] = assignment.get("joining_date")
+
+    pending = await db.tenant_assignments.find_one({
+        "organization_id": org_id, "tenant_id": tenant_id,
+        "room_transfer.state": {"$in": list(OPEN_TRANSFER_STATES)},
+    }, {"room_transfer": 1})
+    data["pending_room_transfer"] = pending_transfer_view(pending) if pending else None
 
     return {"success": True, "data": data}
 
@@ -399,7 +404,8 @@ async def _create_assignment(db, org_id, tenant, unit, data: TenantAssignmentCre
             raise HTTPException(422, "Enter a valid move-in date") from None
         if joining_date < booking["move_in_date"]:
             raise HTTPException(422, "Use the requested move-in date or a later date")
-        hold_filter = {"booking_hold.id": hold["id"], "booking_hold.expires_at": {"$gt": now}}
+        hold_filter = {"booking_hold.id": hold["id"], "booking_hold.expires_at": {"$gt": now},
+                       "transfer_hold": None, "room_transfer_release": None}
 
     unit_key = {"_id": unit["_id"], "organization_id": org_id}
     reserved = await db.units.update_one(
@@ -449,14 +455,49 @@ async def assign_tenant(
 ):
     org_id = current_owner["organization_id"]
     tenant = await _get_tenant(db, _tenant_filter(data.tenant_id, org_id))
+    if await db.tenant_assignments.find_one({"organization_id": org_id, "tenant_id": data.tenant_id, "$or": [
+        {"is_active": True}, {"room_transfer.state": {"$in": list(OPEN_TRANSFER_STATES)}},
+    ]}, {"_id": 1}):
+        raise HTTPException(409, "Open the tenant profile and use Change room for the current assignment")
     unit = await _get_assignment_unit(db, org_id, data.property_id, data.unit_id)
     assignment, booking = await _create_assignment(db, org_id, tenant, unit, data)
-    await db.tenant_assignments.update_many(
-        {"organization_id": org_id, "tenant_id": data.tenant_id, "is_active": True, "_id": {"$ne": assignment["_id"]}},
-        {"$set": {"is_active": False, "vacated_date": data.joining_date}},
-    )
     await _complete_booking(db, assignment, booking)
     return {"success": True, "message": "Tenant assigned to unit successfully"}
+
+
+@router.post("/{tenant_id}/room-transfer", status_code=201)
+async def change_tenant_room(
+    tenant_id: str, data: TenantRoomTransfer, current_owner=Depends(require_owner), db=Depends(get_db),
+):
+    org_id = current_owner["organization_id"]
+    tenant = await _get_tenant(db, _tenant_filter(tenant_id, org_id))
+    if not ObjectId.is_valid(data.source_assignment_id):
+        raise HTTPException(409, "Refresh the tenant’s current assignment")
+    source = await db.tenant_assignments.find_one({
+        "_id": ObjectId(data.source_assignment_id), "organization_id": org_id,
+        "tenant_id": str(tenant["_id"]), "is_active": True,
+    })
+    if not source:
+        raise HTTPException(409, "The current assignment has changed. Refresh and try again")
+    unit = await _get_assignment_unit(db, org_id, data.property_id, data.unit_id)
+    building = await db.properties.find_one({"_id": ObjectId(unit["property_id"]), "organization_id": org_id}, {"name": 1})
+    if not building:
+        raise HTTPException(404, "Building not found")
+    return {"success": True, "data": await schedule_transfer(db, source, unit, building, data)}
+
+
+@router.delete("/{tenant_id}/room-transfer/{transfer_id}")
+async def cancel_tenant_room_transfer(tenant_id: str, transfer_id: str, current_owner=Depends(require_owner), db=Depends(get_db)):
+    org_id = current_owner["organization_id"]
+    tenant = await _get_tenant(db, _tenant_filter(tenant_id, org_id))
+    source = await db.tenant_assignments.find_one({
+        "organization_id": org_id, "tenant_id": str(tenant["_id"]), "room_transfer.id": transfer_id,
+    })
+    if not source:
+        raise HTTPException(404, "Room transfer not found")
+    if source["room_transfer"]["state"] != "cancelled":
+        await cancel_transfer(db, source)
+    return {"success": True}
 
 
 @router.post("/{tenant_id}/vacate", response_model=dict)
@@ -482,11 +523,14 @@ async def vacate_tenant(
     if not assignment:
         raise HTTPException(status_code=400, detail="Tenant has no active unit assignment")
 
-    # Deactivate assignment
-    await db.tenant_assignments.update_one(
-        {"_id": assignment["_id"]},
+    # A scheduled transfer retains the current assignment until the owner cancels it.
+    vacated = await db.tenant_assignments.update_one(
+        {"_id": assignment["_id"], "is_active": True, **NO_OPEN_TRANSFER},
         {"$set": {"is_active": False, "vacated_date": utcnow().strftime("%Y-%m-%d")}}
     )
+    if not vacated.matched_count:
+        raise HTTPException(409, "Cancel the scheduled transfer before vacating this tenant")
+
 
     # Mark unit as vacant
     await db.units.update_one(
