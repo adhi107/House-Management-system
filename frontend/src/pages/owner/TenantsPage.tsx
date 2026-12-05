@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
+  ArrowRightLeft,
   Plus,
   Search,
   User,
@@ -241,7 +242,7 @@ export default function TenantsPage() {
 
       {/* TENANTS GRID */}
       {isLoading ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '0.875rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '0.875rem' }}>
           {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
       ) : error ? (
@@ -261,7 +262,7 @@ export default function TenantsPage() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
             gap: '0.875rem',
           }}
         >
@@ -369,6 +370,17 @@ function TenantCard({
             <span style={{ fontSize: '0.75rem', color: '#D97706', fontWeight: 600 }}><TriangleAlert className="inline-icon" size={14} aria-hidden="true" />No unit assigned</span>
           )}
         </div>
+
+        {tenant.unit_id && (
+          <Link
+            className="btn btn-secondary btn-sm"
+            to={`/owner/tenants/${tenant.id}?action=change-room`}
+            aria-label={`Change room for ${tenant.full_name}`}
+            style={{ marginBottom: '0.625rem', minHeight: 44 }}
+          >
+            <ArrowRightLeft size={15} aria-hidden="true" /> Change room
+          </Link>
+        )}
 
         {/* Contact info row */}
         <div style={{ fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))', display: 'flex', flexDirection: 'column', gap: '0.2rem', marginBottom: '0.625rem' }}>

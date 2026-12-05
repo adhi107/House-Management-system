@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRightLeft, CreditCard, KeyRound, Link2, Pencil, Wrench } from 'lucide-react'
 import { getApiErrorMessage, tenantApi, rentApi } from '../../api/client'
 import { Tenant, RentInvoice } from '../../types'
@@ -17,6 +17,7 @@ import { useToast } from '../../contexts/ToastContext'
 export default function TenantDetailPage() {
   const { tenantId } = useParams<{ tenantId: string }>()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [tenant, setTenant] = useState<Tenant | null>(null)
   const [invoices, setInvoices] = useState<RentInvoice[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -27,7 +28,7 @@ export default function TenantDetailPage() {
   const [credentials, setCredentials] = useState<TenantCredentials | null>(null)
   const { success, error: showError } = useToast()
   const [sharing, setSharing] = useState(false)
-  const [changingRoom, setChangingRoom] = useState(false)
+  const changingRoom = searchParams.get('action') === 'change-room'
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [cancelling, setCancelling] = useState(false)
 
@@ -50,6 +51,14 @@ export default function TenantDetailPage() {
   useEffect(() => { load() }, [tenantId])
 
   const transfer = tenant?.pending_room_transfer
+  const canChangeRoom = !!tenant?.tenant_assignment_id && !transfer
+
+  useEffect(() => {
+    if (!changingRoom || !tenant || tenant.id !== tenantId || canChangeRoom) return
+    const next = new URLSearchParams(searchParams)
+    next.delete('action')
+    setSearchParams(next, { replace: true })
+  }, [changingRoom, tenant, tenantId, canChangeRoom, searchParams, setSearchParams])
   useEffect(() => {
     if (!tenantId || !transfer) return
     let active = true
@@ -62,6 +71,13 @@ export default function TenantDetailPage() {
 
   if (isLoading) return <MobilePage role="owner" header={<MobileHeader title="Tenant" showBack />}><SkeletonCard /></MobilePage>
   if (error || !tenant) return <MobilePage role="owner" header={<MobileHeader title="Tenant" showBack />}><ErrorState onRetry={load} /></MobilePage>
+
+  function setChangingRoom(open: boolean) {
+    const next = new URLSearchParams(searchParams)
+    if (open) next.set('action', 'change-room')
+    else next.delete('action')
+    setSearchParams(next, { replace: true })
+  }
 
   async function shareLogin() {
     if (!tenant?.portal_login_id) return
@@ -118,7 +134,7 @@ export default function TenantDetailPage() {
         <section className="card mb-4 grid gap-3 p-4" aria-labelledby="room-transfer-heading">
           <div className="flex flex-wrap justify-between items-center gap-3">
             <h3 id="room-transfer-heading" className="font-bold">Room assignment</h3>
-            {!transfer && tenant.tenant_assignment_id && (
+            {canChangeRoom && (
               <button type="button" className="btn btn-secondary" onClick={() => setChangingRoom(true)}>
                 <ArrowRightLeft size={16} aria-hidden="true" /> Change room
               </button>
@@ -204,7 +220,7 @@ export default function TenantDetailPage() {
         )}
       </div>
 
-      {changingRoom && <RoomTransferDialog tenant={tenant} onClose={() => setChangingRoom(false)} onSaved={result => {
+      {changingRoom && canChangeRoom && tenant.id === tenantId && <RoomTransferDialog tenant={tenant} onClose={() => setChangingRoom(false)} onSaved={result => {
         setChangingRoom(false)
         success(result.state === 'completed' ? 'Tenant moved to the new room' : 'Room transfer scheduled')
         void load()
