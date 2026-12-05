@@ -165,7 +165,7 @@ export const propertyApi = {
 // Units
 export const unitApi = {
   list: (params?: object) => api.get('/units', { params }),
-  get: (id: string) => api.get(`/units/${id}`),
+  get: (id: string, signal?: AbortSignal) => api.get(`/units/${id}`, { signal }),
   create: (data: object) => api.post('/units', data),
   update: (id: string, data: object) => api.put(`/units/${id}`, data),
   setMoveOutNotice: (id: string, data: {
@@ -180,12 +180,13 @@ export const unitApi = {
 export const tenantApi = {
   list: (params?: object) => api.get('/tenants', { params }),
   get: (id: string) => api.get(`/tenants/${id}`),
-  create: (data: object) => api.post<{ data: { id: string; portal_login_id: string | null; portal_link_key: string | null; unit_id?: string | null } }>('/tenants', data),
+  create: (data: object) => api.post<{ data: { id: string; portal_login_id: string | null; portal_link_key: string | null; unit_id?: string | null; booking_deferred?: boolean } }>('/tenants', data),
   update: (id: string, data: object) => api.put(`/tenants/${id}`, data),
   setPortalPassword: (id: string, temporary_password: string) =>
     api.put<{ data: { portal_login_id: string; portal_link_key: string } }>(`/tenants/${id}/portal-access`, { temporary_password }),
   getOrCreatePortalLink: (id: string) => api.post<{ data: { portal_link_key: string } }>(`/tenants/${id}/portal-link`),
   assign: (data: object) => api.post('/tenants/assign', data),
+  assignBookedRoom: (id: string, bookingId: string) => api.post(`/tenants/${id}/assign-booking/${bookingId}`),
   vacate: (id: string) => api.post(`/tenants/${id}/vacate`),
   transferRoom: (id: string, data: object) => api.post<{ data: PendingRoomTransfer }>(`/tenants/${id}/room-transfer`, data),
   cancelRoomTransfer: (id: string, transferId: string) => api.delete(`/tenants/${id}/room-transfer/${transferId}`),

@@ -44,6 +44,7 @@ class TenantCreate(BaseModel):
     create_portal_access: bool = False
     portal_password: Optional[str] = None
     assignment: Optional[TenantRegistrationAssignment] = None
+    booking_id: Optional[str] = None
 
 
 class TenantUpdate(BaseModel):

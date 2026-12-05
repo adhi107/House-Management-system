@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CalendarDays, ClipboardList } from 'lucide-react'
-import { getApiErrorMessage } from '../../api/client'
+import { getApiErrorMessage, tenantApi } from '../../api/client'
 import { bookingAmount, bookingDate, bookingTimestamp, roomBookingsApi, type OwnerRoomRequest } from '../../api/roomBookings'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
@@ -22,6 +22,8 @@ export default function RoomRequestsPage() {
   const [version, setVersion] = useState(0)
   const [decision, setDecision] = useState<{ request: OwnerRoomRequest; action: 'confirm' | 'release' } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [assigningId, setAssigningId] = useState<string | null>(null)
+  const [assignmentError, setAssignmentError] = useState<{ id: string; message: string } | null>(null)
   const { success, error } = useToast()
 
   useEffect(() => {
@@ -56,6 +58,21 @@ export default function RoomRequestsPage() {
     }
   }
 
+  async function assignRoom(request: OwnerRoomRequest) {
+    if (!request.onboarded_tenant_id || assigningId) return
+    setAssigningId(request.id)
+    setAssignmentError(null)
+    try {
+      await tenantApi.assignBookedRoom(request.onboarded_tenant_id, request.id)
+      success('Booked space assigned')
+      setVersion(value => value + 1)
+    } catch (err) {
+      setAssignmentError({ id: request.id, message: getApiErrorMessage(err, 'Could not assign the booked space.') })
+    } finally {
+      setAssigningId(null)
+    }
+  }
+
   return (
     <MobilePage role="owner" header={<MobileHeader title="Room bookings" showBack />}>
       <div className="module-header hidden-mobile">
@@ -81,7 +98,7 @@ export default function RoomRequestsPage() {
                 <div className="flex min-w-0 items-center gap-2 text-sm"><CalendarDays size={16} className="shrink-0" aria-hidden="true" /> Requested move-in {bookingDate(request.move_in_date)}</div>
                 <div className="text-sm">Received {bookingTimestamp(request.created_at)} IST</div>
                 {active && <div className="text-sm">Held until {bookingTimestamp(request.hold_until)} IST</div>}
-                {request.expected && <p className="text-sm">Expected availability at booking was {bookingDate(request.available_on)}. Confirm vacancy before assigning.</p>}
+                {active && request.expected && <p className="text-sm">Expected availability at booking was {bookingDate(request.available_on)}. Confirm vacancy before assigning.</p>}
                 <a className="text-sm font-semibold" href={`tel:${request.phone}`}>{request.phone}</a>
                 {request.email && <a className="text-sm break-all" href={`mailto:${request.email}`}>{request.email}</a>}
                 {(request.occupation || request.permanent_address) && <details className="text-sm"><summary>Applicant details</summary>{request.occupation && <p>{request.occupation}</p>}{request.permanent_address && <p className="break-words">{request.permanent_address}</p>}</details>}
@@ -90,11 +107,18 @@ export default function RoomRequestsPage() {
                   <div className="flex flex-wrap justify-between gap-2"><dt>Deposit / advance</dt><dd>{bookingAmount.format(request.security_deposit)}</dd></div>
                   <div className="flex flex-wrap justify-between gap-2"><dt>Monthly maintenance</dt><dd>{bookingAmount.format(request.maintenance_charge)}</dd></div>
                 </dl>
-                {active && <div className="flex flex-wrap gap-2">
-                  {request.status === 'pending' ? <button className="btn btn-primary btn-sm" onClick={() => setDecision({ request, action: 'confirm' })}>Accept booking</button> :
-                    <Link className="btn btn-primary btn-sm" to="/owner/tenants/new" state={{ bookingApplicant: { full_name: request.full_name, phone: request.phone, email: request.email, occupation: request.occupation, permanent_address: request.permanent_address }, bookingAssignment: { id: request.id, propertyId: request.property_id, unitId: request.unit_id, moveIn: request.move_in_date } }}>Create tenant profile</Link>}
-                  <button className="btn btn-secondary btn-sm" onClick={() => setDecision({ request, action: 'release' })}>Reject booking</button>
-                </div>}
+                {request.status === 'confirmed' && request.onboarded_tenant_id && <p className="text-sm">Tenant profile saved. Room assignment pending.</p>}
+                {assignmentError?.id === request.id && <p className="account-error" role="alert">{assignmentError.message}</p>}
+                <div className="flex flex-wrap gap-2">
+                  {request.status === 'pending' && <button className="btn btn-primary btn-sm" onClick={() => setDecision({ request, action: 'confirm' })}>Accept booking</button>}
+                  {request.status === 'confirmed' && (request.onboarded_tenant_id ?
+                    <button className="btn btn-primary btn-sm" disabled={!!assigningId} onClick={() => assignRoom(request)}>
+                      {assigningId === request.id ? 'Assigning…' : 'Assign booked room'}
+                    </button> :
+                    <Link className="btn btn-primary btn-sm" to="/owner/tenants/new" state={{ bookingApplicant: { full_name: request.full_name, phone: request.phone, email: request.email, occupation: request.occupation, permanent_address: request.permanent_address }, bookingAssignment: { id: request.id, propertyId: request.property_id, unitId: request.unit_id, moveIn: request.move_in_date } }}>Create tenant profile</Link>)}
+                  {request.onboarded_tenant_id && <Link className="btn btn-secondary btn-sm" to={`/owner/tenants/${request.onboarded_tenant_id}`}>Open tenant profile</Link>}
+                  {active && <button className="btn btn-secondary btn-sm" disabled={!!assigningId} onClick={() => setDecision({ request, action: 'release' })}>Reject booking</button>}
+                </div>
               </article>
             )
           })}

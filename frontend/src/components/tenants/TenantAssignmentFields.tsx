@@ -42,10 +42,9 @@ function details(unit: Unit) {
   return [floor, unit.sharing_capacity ? sharingLabel(unit.sharing_capacity) : unit.unit_type].filter(Boolean).join(' · ')
 }
 
-export function TenantAssignmentFields({ draft, onChange, booking, error, saving, minimumDate }: {
+export function TenantAssignmentFields({ draft, onChange, error, saving, minimumDate }: {
   draft: AssignmentDraft
   onChange: Dispatch<SetStateAction<AssignmentDraft>>
-  booking?: BookingAssignment
   error?: string
   saving: boolean
   minimumDate?: string
@@ -89,7 +88,7 @@ export function TenantAssignmentFields({ draft, onChange, booking, error, saving
       if (!active) return
       const available = ((data.data ?? []) as Unit[]).filter(candidate =>
         candidate.property_id === propertyId && candidate.status === 'vacant' && !candidate.transfer_reserved &&
-        (!candidate.booking_request_id || candidate.booking_request_id === booking?.id) &&
+        !candidate.booking_request_id &&
         Object.values(assignmentCharges(candidate)).every(value => Number.isFinite(value) && value >= 0),
       )
       setRooms(available)
@@ -97,7 +96,7 @@ export function TenantAssignmentFields({ draft, onChange, booking, error, saving
         if (current.propertyId !== propertyId) return current
         const selection = current.unit
           ? available.find(candidate => candidate.id === current.unit?.id)
-          : available.find(candidate => candidate.id === booking?.unitId && candidate.booking_request_id === booking?.id)
+          : null
         return { ...current, unit: selection ?? null }
       })
     }).catch(err => {
@@ -108,14 +107,12 @@ export function TenantAssignmentFields({ draft, onChange, booking, error, saving
       if (active) setLoadingRooms(false)
     })
     return () => { active = false }
-  }, [enabled, propertyId, booking?.id, booking?.unitId, onChange, refresh])
+  }, [enabled, propertyId, onChange, refresh])
 
   const charges = unit ? assignmentCharges(unit) : null
-  const reserved = !!booking && unit?.booking_request_id === booking.id
   const loading = loadingBuildings || loadingRooms
   const failed = buildingError || roomError
   const update = (patch: Partial<AssignmentDraft>) => onChange(current => ({ ...current, ...patch }))
-  const bookingUnavailable = booking?.propertyId === propertyId && !rooms.some(candidate => candidate.booking_request_id === booking?.id)
 
   return (
     <section className={minimumDate ? "tenant-assign tenant-assign--transfer" : "tenant-assign card"} aria-labelledby={minimumDate ? undefined : "tenant-assign-title"}>
@@ -140,11 +137,11 @@ export function TenantAssignmentFields({ draft, onChange, booking, error, saving
               options={rooms.map(room => ({ id: room.id, label: unitSpaceLabel(room), detail: details(room) }))}
               onChange={id => {
                 const chosen = rooms.find(room => room.id === id) ?? null
-                update({ unit: chosen, ...(booking && chosen?.booking_request_id === booking.id && draft.moveIn < booking.moveIn ? { moveIn: booking.moveIn } : {}) })
+                update({ unit: chosen })
               }} />
             <label className="tenant-assign-field">
               <span>{minimumDate ? "Transfer date" : "Move-in date"}</span>
-              <input type="date" value={draft.moveIn} min={minimumDate ?? (reserved ? booking.moveIn : undefined)} disabled={saving}
+              <input type="date" value={draft.moveIn} min={minimumDate} disabled={saving}
                 onChange={event => update({ moveIn: event.target.value })} />
             </label>
             <label className="tenant-assign-field">
@@ -155,8 +152,6 @@ export function TenantAssignmentFields({ draft, onChange, booking, error, saving
           </div>
           {loading && <p role="status">Checking available spaces…</p>}
           {!loading && !failed && propertyId && !rooms.length && <p>No vacant spaces are available in this building.</p>}
-          {!loading && !failed && bookingUnavailable && <p>The booked space is occupied or its hold has changed. Check the booking before assigning.</p>}
-          {reserved && <p>Held for this booking applicant.</p>}
           {(failed || propertyId) && <div className="tenant-assign-retry">
             {failed && <p role="alert">{failed}</p>}
             <button type="button" className="btn btn-secondary btn-sm" disabled={loading || saving}

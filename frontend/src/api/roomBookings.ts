@@ -51,6 +51,7 @@ export interface BookingSummary {
 export interface OwnerRoomRequest extends BookingSummary, BookingApplicant {
   property_id: string
   unit_id: string
+  onboarded_tenant_id?: string
   status: 'pending' | 'confirmed' | 'released' | 'expired' | 'assigned'
   available_on: string
   expected: boolean

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Building2,
@@ -27,7 +27,10 @@ import {
   HelpCircle,
   Wifi,
   Shield, Store, BedDouble, Building, MoveVertical, Video, CarFront, Sun, Dumbbell, PlugZap, CreditCard, BarChart3, Wrench, Folder, Megaphone, TrendingUp, Bell, Settings, UserRound } from 'lucide-react'
-import { getApiErrorMessage, propertyApi, tenantApi } from '../../api/client'
+import { getApiErrorMessage, propertyApi, tenantApi, unitApi } from '../../api/client'
+import { bookingAmount, bookingDate, type BookingApplicant } from '../../api/roomBookings'
+import { unitSpaceLabel } from '../../components/units/SharingSelect'
+import type { Unit } from '../../types'
 import { useToast } from '../../contexts/ToastContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { MobilePage } from '../../components/layout/AppShell'
@@ -638,15 +641,19 @@ export function AddPropertyPage() {
 
 export function AddTenantPage() {
   const navigate = useNavigate()
-  const bookingState = useLocation().state as { bookingApplicant?: import('../../api/roomBookings').BookingApplicant; bookingAssignment?: BookingAssignment } | null
+  const bookingState = useLocation().state as { bookingApplicant?: BookingApplicant; bookingAssignment?: BookingAssignment } | null
   const applicant = bookingState?.bookingApplicant
   const booking = bookingState?.bookingAssignment
   const [assignment, setAssignment] = useState<AssignmentDraft>(() => ({
-    enabled: !!booking, propertyId: booking?.propertyId ?? '', unit: null,
+    enabled: false, propertyId: booking?.propertyId ?? '', unit: null,
     moveIn: booking?.moveIn ?? indiaToday(), dueDay: '5',
   }))
-  const { success, error } = useToast()
+  const { success } = useToast()
   const [isLoading, setIsLoading] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [bookingSpace, setBookingSpace] = useState<Unit | null>(null)
+  const [bookingError, setBookingError] = useState('')
+  const [bookingRefresh, setBookingRefresh] = useState(0)
   const [loginDetails, setLoginDetails] = useState<(TenantCredentials & { tenantId: string }) | null>(null)
 
   const [form, setForm] = useState({
@@ -665,10 +672,34 @@ export function AddTenantPage() {
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const bookedUnitId = booking?.unitId
+  const bookedPropertyId = booking?.propertyId
+  const bookingId = booking?.id
+
+  useEffect(() => {
+    if (!bookedUnitId) return
+    const controller = new AbortController()
+    unitApi.get(bookedUnitId, controller.signal).then(({ data }) => {
+      if (controller.signal.aborted) return
+      const unit: Unit = data.data
+      if (unit.property_id !== bookedPropertyId || unit.booking_request_id !== bookingId || unit.transfer_reserved ||
+          !['vacant', 'occupied'].includes(unit.status)) {
+        setBookingError('The booking hold changed or expired. Open Room bookings to review it.')
+        return
+      }
+      setBookingSpace(unit)
+    }).catch(err => {
+      if (!controller.signal.aborted) setBookingError(getApiErrorMessage(err, 'Could not check the booked room.'))
+    })
+    return () => controller.abort()
+  }, [bookedUnitId, bookedPropertyId, bookingId, bookingRefresh])
+
+  const selectedUnit = booking ? (bookingSpace?.status === 'vacant' ? bookingSpace : null) : assignment.unit
+  const assignNow = booking ? !!selectedUnit : assignment.enabled
 
   const validate = () => {
     const e: Record<string, string> = {}
-    if (!form.full_name.trim()) e.full_name = 'Tenant full name is required'
+    if (form.full_name.trim().length < 2) e.full_name = 'Enter a tenant name with at least 2 characters.'
     if (!form.phone.trim() || form.phone.replace(/\D/g, '').length < 10) {
       e.phone = 'Valid 10-digit mobile number required'
     }
@@ -676,23 +707,25 @@ export function AddTenantPage() {
     if (form.create_portal_access && !isValidTemporaryPassword(form.portal_password)) {
       e.portal_password = 'Use at least 8 characters and at most 72 UTF-8 bytes'
     }
-    if (assignment.enabled) {
+    if (assignNow) {
       const dueDay = Number(assignment.dueDay)
-      if (!assignment.unit || assignment.unit.property_id !== assignment.propertyId) {
+      if (!selectedUnit || selectedUnit.property_id !== assignment.propertyId) {
         e.assignment = 'Choose an available flat, room, or bed.'
       } else if (!assignment.moveIn) {
         e.assignment = 'Enter the move-in date.'
       } else if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 28) {
         e.assignment = 'Choose a rent due day from 1 to 28.'
-      } else if (booking && assignment.unit.booking_request_id === booking.id && assignment.moveIn < booking.moveIn) {
+      } else if (booking && assignment.moveIn < booking.moveIn) {
         e.assignment = 'Choose the requested booking date or a later date.'
       }
     }
     setErrors(e)
+    setSaveError(Object.values(e)[0] ?? '')
     return Object.keys(e).length === 0
   }
 
   const handleSubmit = async () => {
+    if (isLoading || loginDetails || (booking && !bookingSpace)) return
     if (!validate()) return
     setIsLoading(true)
     try {
@@ -709,16 +742,16 @@ export function AddTenantPage() {
         notes: form.notes.trim() || undefined,
         create_portal_access: form.create_portal_access,
         portal_password: form.create_portal_access ? form.portal_password : undefined,
-        assignment: assignment.enabled && assignment.unit ? {
-          property_id: assignment.propertyId, unit_id: assignment.unit.id,
+        booking_id: booking?.id,
+        assignment: assignNow && selectedUnit ? {
+          property_id: selectedUnit.property_id, unit_id: selectedUnit.id,
           joining_date: assignment.moveIn, rent_due_day: Number(assignment.dueDay),
-          booking_id: booking && assignment.unit.booking_request_id === booking.id ? booking.id : undefined,
-          expected_charges: assignmentCharges(assignment.unit),
+          expected_charges: assignmentCharges(selectedUnit),
         } : undefined,
       })
 
-      const { id, portal_login_id, portal_link_key, unit_id } = res.data.data
-      success(unit_id ? 'Tenant registered and space assigned' : 'Tenant registered')
+      const { id, portal_login_id, portal_link_key, unit_id, booking_deferred } = res.data.data
+      success(booking_deferred ? 'Tenant saved. Room assignment is pending.' : unit_id ? 'Tenant registered and space assigned' : 'Tenant registered')
       if (portal_login_id) {
         setLoginDetails({ tenantId: id, loginId: portal_login_id, password: form.portal_password, linkKey: portal_link_key })
         setForm(current => ({ ...current, portal_password: '' }))
@@ -726,7 +759,7 @@ export function AddTenantPage() {
         navigate(`/owner/tenants/${id}`)
       }
     } catch (err) {
-      error(getApiErrorMessage(err, 'Failed to register tenant'))
+      setSaveError(getApiErrorMessage(err, 'Could not save the tenant. Please try again.'))
     } finally {
       setIsLoading(false)
     }
@@ -861,6 +894,7 @@ export function AddTenantPage() {
                   style={{ paddingLeft: '2.5rem', height: 44, fontWeight: 600 }}
                   placeholder="+91 98765 43210"
                   value={form.phone}
+                  readOnly={!!booking}
                   onChange={(e) => set('phone', e.target.value)}
                 />
               </div>
@@ -1027,8 +1061,51 @@ export function AddTenantPage() {
           </div>
         </div>
 
-        <TenantAssignmentFields draft={assignment} onChange={setAssignment} booking={booking}
-          error={errors.assignment} saving={isLoading} />
+        {booking ? (
+          <section className="tenant-assign card" aria-labelledby="booked-room-title">
+            <div className="tenant-assign-header">
+              <span className="tenant-assign-icon"><BedDouble size={22} aria-hidden="true" /></span>
+              <div>
+                <h2 id="booked-room-title">Booked space</h2>
+                <p>{bookingSpace && <>{bookingSpace.property_name} · {unitSpaceLabel(bookingSpace)} · </>}Requested move-in {bookingDate(booking.moveIn)}</p>
+              </div>
+            </div>
+            {bookingError ? <p role="alert">{bookingError}</p> : !bookingSpace ? (
+              <p role="status">Checking the booking hold…</p>
+            ) : bookingSpace.status === 'occupied' ? (
+              <p>You can save the tenant and their portal access now. After recording the current tenant’s move-out, use Assign booked room in Room bookings.</p>
+            ) : (
+              <>
+                <div className="tenant-assign-grid">
+                  <label className="tenant-assign-field">
+                    <span>Move-in date</span>
+                    <input type="date" min={booking.moveIn} value={assignment.moveIn} disabled={isLoading}
+                      onChange={event => setAssignment(current => ({ ...current, moveIn: event.target.value }))} />
+                  </label>
+                  <label className="tenant-assign-field">
+                    <span>Rent due day</span>
+                    <input type="number" inputMode="numeric" min={1} max={28} value={assignment.dueDay} disabled={isLoading}
+                      onChange={event => setAssignment(current => ({ ...current, dueDay: event.target.value }))} />
+                  </label>
+                </div>
+                <dl className="tenant-assign-charges">
+                  <div><dt>Monthly rent</dt><dd>{bookingAmount.format(bookingSpace.monthly_rent)}</dd></div>
+                  <div><dt>Security deposit</dt><dd>{bookingAmount.format(bookingSpace.security_deposit ?? 0)}</dd></div>
+                  <div><dt>Monthly maintenance</dt><dd>{bookingAmount.format(bookingSpace.maintenance_charge ?? 0)}</dd></div>
+                </dl>
+              </>
+            )}
+            {(bookingSpace || bookingError) && <div className="tenant-assign-retry">
+              <button type="button" className="btn btn-secondary btn-sm" disabled={isLoading} onClick={() => {
+                setBookingSpace(null)
+                setBookingError('')
+                setSaveError('')
+                setBookingRefresh(value => value + 1)
+              }}>Refresh booked space</button>
+            </div>}
+          </section>
+        ) : <TenantAssignmentFields draft={assignment} onChange={setAssignment}
+          error={errors.assignment} saving={isLoading} />}
 
         {/* Digital Resident Portal Access */}
         <div
@@ -1118,10 +1195,11 @@ export function AddTenantPage() {
 
         {/* Action Button */}
         <div>
+          {saveError && <p className="account-error mb-3" role="alert">{saveError}</p>}
           <button
             type="button"
             className="btn btn-primary btn-full btn-lg"
-            disabled={isLoading || !!loginDetails}
+            disabled={isLoading || !!loginDetails || (!!booking && !bookingSpace)}
             onClick={handleSubmit}
             style={{
               height: 52,

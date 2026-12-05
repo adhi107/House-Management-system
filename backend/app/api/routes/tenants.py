@@ -14,6 +14,7 @@ from app.core.security import hash_password, password_policy_error, tenant_phone
 from app.utils.helpers import utcnow, serialize_doc
 from app.models.enums import UserRole, UnitStatus, RentStatus
 from app.services.booking_holds import active_hold, unheld_filter
+from app.services.unit_occupancy import occupancy_today
 from app.services.room_transfers import (
     NO_OPEN_TRANSFER, OPEN_TRANSFER_STATES, cancel_transfer, pending_transfer_view, schedule_transfer, unit_charges,
 )
@@ -158,9 +159,15 @@ async def create_tenant(
 ):
     org_id = current_owner["organization_id"]
 
-    # Check phone duplicate within this organization
-    existing = await db.tenants.find_one({"organization_id": org_id, "phone": data.phone.strip()})
-    if existing:
+    booking = None
+    phone = data.phone.strip()
+    existing_filter = {"organization_id": org_id, "phone": phone}
+    if data.booking_id:
+        booking, booked_unit = await _confirmed_booking(db, org_id, data.booking_id, phone)
+        digits = re.sub(r"[^0-9]", "", phone)
+        existing_filter["phone"] = {"$regex": r"^\D*" + r"\D*".join(digits) + r"\D*$"}
+    existing = await db.tenants.find_one(existing_filter)
+    if existing and not booking:
         raise HTTPException(status_code=400, detail="Tenant with this phone number already exists in your organization")
 
     tenant_doc = {
@@ -183,8 +190,20 @@ async def create_tenant(
         "created_at": utcnow(),
         "updated_at": utcnow(),
     }
+    if existing:
+        tenant_doc = existing
+
     selected = data.assignment
     assignment_data = None
+    if booking and selected and (selected.unit_id != booking["unit_id"] or selected.property_id != booking["property_id"]):
+        raise HTTPException(409, "This booking is for a different room or bed")
+    if booking and selected:
+        has_assignment = existing and await db.tenant_assignments.find_one({
+            "organization_id": org_id, "tenant_id": str(existing["_id"]), "is_active": True,
+        }, {"_id": 1})
+        if has_assignment or await _unit_is_occupied(db, org_id, booked_unit):
+            selected = None
+
     if selected:
         unit = await _get_assignment_unit(db, org_id, selected.property_id, selected.unit_id)
         charges = unit_charges(unit)
@@ -196,25 +215,56 @@ async def create_tenant(
             rent_due_day=selected.rent_due_day, **charges,
         )
 
+    booking_claim = None
+    if booking:
+        booking_claim = {"_id": booking["_id"], "organization_id": org_id,
+                         "onboarded_tenant_id": str(tenant_doc["_id"])}
+        claim = await db.room_bookings.update_one(
+            {**booking_claim, "status": "confirmed", "onboarded_tenant_id": None},
+            {"$set": {"onboarded_tenant_id": str(tenant_doc["_id"])}},
+        )
+        if not claim.matched_count:
+            raise HTTPException(409, "This booking already has a tenant profile. Open it from Room bookings.")
+
     portal_user = None
-    assignment = booking = None
+    restored_portal = None
+    assignment = assigned_booking = None
     try:
-        if data.create_portal_access:
+        if data.create_portal_access and not tenant_doc.get("user_id"):
             portal_user = await _create_portal_account(db, tenant_doc, _temporary_credentials(data.portal_password))
-            tenant_doc["user_id"] = str(portal_user["_id"])
-            tenant_doc["portal_link_key"] = secrets.token_urlsafe(24)
-        await db.tenants.insert_one(tenant_doc)
+            portal_fields = {
+                "user_id": str(portal_user["_id"]), "has_portal_access": True,
+                "portal_link_key": tenant_doc.get("portal_link_key") or secrets.token_urlsafe(24),
+            }
+            if existing:
+                restored_portal = {key: existing.get(key) for key in portal_fields}
+                changed = await db.tenants.update_one(
+                    {"_id": existing["_id"], "organization_id": org_id, "user_id": existing.get("user_id")},
+                    {"$set": portal_fields},
+                )
+                if not changed.matched_count:
+                    raise HTTPException(409, "The tenant’s login changed. Refresh the booking to continue.")
+            tenant_doc = {**tenant_doc, **portal_fields}
+        if not existing:
+            await db.tenants.insert_one(tenant_doc)
         if assignment_data:
-            assignment, booking = await _create_assignment(
-                db, org_id, tenant_doc, unit, assignment_data, selected.booking_id,
+            assignment, assigned_booking = await _create_assignment(
+                db, org_id, tenant_doc, unit, assignment_data, data.booking_id or selected.booking_id,
             )
     except Exception:
-        await db.tenants.delete_one({"_id": tenant_doc["_id"]})
+        if not existing:
+            await db.tenants.delete_one({"_id": tenant_doc["_id"]})
         if portal_user:
+            if existing and restored_portal:
+                await db.tenants.update_one(
+                    {"_id": existing["_id"], "user_id": str(portal_user["_id"])}, {"$set": restored_portal},
+                )
             await db.users.delete_one({"_id": portal_user["_id"]})
+        if booking_claim:
+            await db.room_bookings.update_one(booking_claim, {"$unset": {"onboarded_tenant_id": ""}})
         raise
     if assignment:
-        await _complete_booking(db, assignment, booking)
+        await _complete_booking(db, assignment, assigned_booking)
 
     return {
         "success": True,
@@ -222,6 +272,7 @@ async def create_tenant(
         "data": {
             "id": str(tenant_doc["_id"]),
             "unit_id": assignment["unit_id"] if assignment else None,
+            "booking_deferred": bool(booking and not assignment),
             "portal_login_id": portal_user["email"] if portal_user else None,
             "portal_link_key": tenant_doc.get("portal_link_key"),
         },
@@ -378,10 +429,33 @@ async def _get_assignment_unit(db, org_id: str, property_id: str, unit_id: str) 
     return unit
 
 
+async def _confirmed_booking(db, org_id: str, booking_id: str, phone: str):
+    if not ObjectId.is_valid(booking_id):
+        raise HTTPException(404, "Room booking not found")
+    booking = await db.room_bookings.find_one({"_id": ObjectId(booking_id), "organization_id": org_id})
+    if not booking:
+        raise HTTPException(404, "Room booking not found")
+    if booking.get("status") != "confirmed":
+        raise HTTPException(409, "Accept the booking before onboarding the applicant.")
+    if re.sub(r"[^0-9]", "", phone) != booking.get("phone"):
+        raise HTTPException(409, "Use the mobile number on the accepted booking.")
+    unit = await _get_assignment_unit(db, org_id, booking["property_id"], booking["unit_id"])
+    hold = active_hold(unit, utcnow())
+    if not hold or hold["id"] != booking_id or unit.get("transfer_hold"):
+        raise HTTPException(409, "The booking hold changed or expired. Open Room bookings to review it.")
+    return booking, unit
+
+
+async def _unit_is_occupied(db, org_id, unit) -> bool:
+    if unit.get("status") not in (None, UnitStatus.VACANT):
+        return True
+    return bool(await db.tenant_assignments.find_one(
+        {"organization_id": org_id, "unit_id": str(unit["_id"]), "is_active": True}, {"_id": 1},
+    ))
+
+
 async def _create_assignment(db, org_id, tenant, unit, data: TenantAssignmentCreate, booking_id=None):
-    if unit.get("status") not in (None, UnitStatus.VACANT) or await db.tenant_assignments.find_one(
-        {"organization_id": org_id, "unit_id": data.unit_id, "is_active": True}, {"_id": 1},
-    ):
+    if await _unit_is_occupied(db, org_id, unit):
         raise HTTPException(409, "This room is no longer vacant")
 
     now = utcnow()
@@ -398,6 +472,8 @@ async def _create_assignment(db, org_id, tenant, unit, data: TenantAssignmentCre
         phone = re.sub(r"[^0-9]", "", tenant.get("phone") or "")
         if not booking or phone != booking["phone"]:
             raise HTTPException(409, "This room is held for a booking applicant. Review or release the hold first.")
+        if booking.get("onboarded_tenant_id") not in (None, str(tenant["_id"])):
+            raise HTTPException(409, "Use the tenant profile linked to this booking.")
         try:
             joining_date = date.fromisoformat(data.joining_date).isoformat()
         except ValueError:
@@ -439,12 +515,41 @@ async def _create_assignment(db, org_id, tenant, unit, data: TenantAssignmentCre
 
 async def _complete_booking(db, assignment, booking):
     if booking:
-        await db.room_bookings.update_one({"_id": booking["_id"]}, {"$set": {"status": "assigned"}})
+        await db.room_bookings.update_one({"_id": booking["_id"]}, {"$set": {
+            "status": "assigned", "onboarded_tenant_id": assignment["tenant_id"],
+        }})
         await db.units.update_one(
             {"_id": ObjectId(assignment["unit_id"]), "organization_id": assignment["organization_id"],
              "booking_hold.id": str(booking["_id"])},
             {"$unset": {"booking_hold": ""}},
         )
+
+
+@router.post("/{tenant_id}/assign-booking/{booking_id}")
+async def assign_onboarded_booking(tenant_id: str, booking_id: str, current_owner=Depends(require_owner), db=Depends(get_db)):
+    org_id = current_owner["organization_id"]
+    tenant = await _get_tenant(db, _tenant_filter(tenant_id, org_id))
+    booking, unit = await _confirmed_booking(db, org_id, booking_id, tenant["phone"])
+    if booking.get("onboarded_tenant_id") != str(tenant["_id"]):
+        raise HTTPException(409, "This booking is linked to a different tenant profile.")
+    if await db.tenant_assignments.find_one({
+        "organization_id": org_id, "tenant_id": tenant_id, "$or": [
+            {"is_active": True}, {"room_transfer.state": {"$in": list(OPEN_TRANSFER_STATES)}},
+        ],
+    }, {"_id": 1}):
+        raise HTTPException(409, "This tenant already has a room or a scheduled transfer. Review their current assignment first.")
+    if await _unit_is_occupied(db, org_id, unit):
+        raise HTTPException(409, "The booked room is still occupied. Record the move-out before assigning this tenant.")
+    charges = unit_charges(unit)
+    if any(value != booking.get(key) for key, value in charges.items()):
+        raise HTTPException(409, "The room charges changed since the booking. Review the booking before assigning.")
+    data = TenantAssignmentCreate(
+        tenant_id=tenant_id, unit_id=booking["unit_id"], property_id=booking["property_id"],
+        joining_date=max(occupancy_today().isoformat(), booking["move_in_date"]), **charges,
+    )
+    assignment, assigned_booking = await _create_assignment(db, org_id, tenant, unit, data, booking_id)
+    await _complete_booking(db, assignment, assigned_booking)
+    return {"success": True, "data": {"tenant_id": tenant_id, "unit_id": assignment["unit_id"]}}
 
 
 @router.post("/assign", response_model=dict)
