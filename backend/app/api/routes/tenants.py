@@ -1,4 +1,7 @@
+import re
 import secrets
+from datetime import date
+from math import isfinite
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.schemas.tenant import (
@@ -11,6 +14,7 @@ from app.api.dependencies.auth import require_owner
 from app.core.security import hash_password, password_policy_error, tenant_phone_login_id
 from app.utils.helpers import utcnow, serialize_doc
 from app.models.enums import UserRole, UnitStatus, RentStatus
+from app.services.booking_holds import active_hold, unheld_filter
 from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
 from typing import List, Optional
@@ -158,6 +162,7 @@ async def create_tenant(
         raise HTTPException(status_code=400, detail="Tenant with this phone number already exists in your organization")
 
     tenant_doc = {
+        "_id": ObjectId(),
         "full_name": data.full_name,
         "phone": data.phone.strip(),
         "email": data.email.lower().strip() if data.email else None,
@@ -176,24 +181,51 @@ async def create_tenant(
         "created_at": utcnow(),
         "updated_at": utcnow(),
     }
-    portal_user = None
-    if data.create_portal_access:
-        portal_user = await _create_portal_account(db, tenant_doc, _temporary_credentials(data.portal_password))
-        tenant_doc["user_id"] = str(portal_user["_id"])
-        tenant_doc["portal_link_key"] = secrets.token_urlsafe(24)
+    selected = data.assignment
+    assignment_data = None
+    if selected:
+        unit = await _get_assignment_unit(db, org_id, selected.property_id, selected.unit_id)
+        charges = {
+            "monthly_rent": unit.get("monthly_rent"),
+            "security_deposit": unit.get("security_deposit", 0),
+            "maintenance_charge": unit.get("maintenance_charge", 0),
+        }
+        if any(type(amount) not in (int, float) or not isfinite(amount) or amount < 0 for amount in charges.values()):
+            raise HTTPException(409, "Set valid charges for this room before assigning it")
+        if selected.expected_charges and selected.expected_charges.model_dump() != charges:
+            raise HTTPException(409, "This room's charges changed. Refresh the room list and review the new amounts.")
+        assignment_data = TenantAssignmentCreate(
+            tenant_id=str(tenant_doc["_id"]), unit_id=str(unit["_id"]),
+            property_id=unit["property_id"], joining_date=selected.joining_date.isoformat(),
+            rent_due_day=selected.rent_due_day, **charges,
+        )
 
+    portal_user = None
+    assignment = booking = None
     try:
-        result = await db.tenants.insert_one(tenant_doc)
+        if data.create_portal_access:
+            portal_user = await _create_portal_account(db, tenant_doc, _temporary_credentials(data.portal_password))
+            tenant_doc["user_id"] = str(portal_user["_id"])
+            tenant_doc["portal_link_key"] = secrets.token_urlsafe(24)
+        await db.tenants.insert_one(tenant_doc)
+        if assignment_data:
+            assignment, booking = await _create_assignment(
+                db, org_id, tenant_doc, unit, assignment_data, selected.booking_id,
+            )
     except Exception:
+        await db.tenants.delete_one({"_id": tenant_doc["_id"]})
         if portal_user:
             await db.users.delete_one({"_id": portal_user["_id"]})
         raise
+    if assignment:
+        await _complete_booking(db, assignment, booking)
 
     return {
         "success": True,
         "message": "Tenant created successfully",
         "data": {
-            "id": str(result.inserted_id),
+            "id": str(tenant_doc["_id"]),
+            "unit_id": assignment["unit_id"] if assignment else None,
             "portal_login_id": portal_user["email"] if portal_user else None,
             "portal_link_key": tenant_doc.get("portal_link_key"),
         },
@@ -329,6 +361,86 @@ async def set_tenant_portal_access(
     return {"success": True, "data": {"portal_login_id": user["email"], "portal_link_key": link_key}}
 
 
+async def _get_assignment_unit(db, org_id: str, property_id: str, unit_id: str) -> dict:
+    if not all(ObjectId.is_valid(value) for value in (property_id, unit_id)):
+        raise HTTPException(404, "Building or room not found")
+    scope = {"organization_id": org_id}
+    unit = await db.units.find_one({"_id": ObjectId(unit_id), **scope})
+    if not unit or not await db.properties.find_one({"_id": ObjectId(property_id), **scope}, {"_id": 1}):
+        raise HTTPException(404, "Building or room not found in your organization")
+    if unit.get("property_id") != property_id:
+        raise HTTPException(400, "This room belongs to a different building")
+    return unit
+
+
+async def _create_assignment(db, org_id, tenant, unit, data: TenantAssignmentCreate, booking_id=None):
+    if unit.get("status") not in (None, UnitStatus.VACANT) or await db.tenant_assignments.find_one(
+        {"organization_id": org_id, "unit_id": data.unit_id, "is_active": True}, {"_id": 1},
+    ):
+        raise HTTPException(409, "This room is no longer vacant")
+
+    now = utcnow()
+    hold = active_hold(unit, now)
+    booking = None
+    hold_filter = unheld_filter(now)
+    if booking_id and (not hold or hold["id"] != booking_id):
+        raise HTTPException(409, "The booking hold changed or expired. Review the request before assigning.")
+    if hold:
+        booking = await db.room_bookings.find_one({
+            "_id": ObjectId(hold["id"]), "organization_id": org_id, "unit_id": data.unit_id,
+            "status": {"$in": ["pending", "confirmed"]},
+        })
+        phone = re.sub(r"[^0-9]", "", tenant.get("phone") or "")
+        if not booking or phone != booking["phone"]:
+            raise HTTPException(409, "This room is held for a booking applicant. Review or release the hold first.")
+        try:
+            joining_date = date.fromisoformat(data.joining_date).isoformat()
+        except ValueError:
+            raise HTTPException(422, "Enter a valid move-in date") from None
+        if joining_date < booking["move_in_date"]:
+            raise HTTPException(422, "Use the requested move-in date or a later date")
+        hold_filter = {"booking_hold.id": hold["id"], "booking_hold.expires_at": {"$gt": now}}
+
+    unit_key = {"_id": unit["_id"], "organization_id": org_id}
+    reserved = await db.units.update_one(
+        {**unit_key, "status": unit.get("status"), "updated_at": unit.get("updated_at"),
+         "monthly_rent": unit.get("monthly_rent"), "maintenance_charge": unit.get("maintenance_charge"),
+         "security_deposit": unit.get("security_deposit"), **hold_filter},
+        {"$set": {"status": UnitStatus.OCCUPIED, "updated_at": now}},
+    )
+    if not reserved.modified_count:
+        raise HTTPException(409, "The room's availability changed. Refresh and try again.")
+
+    assignment_id = ObjectId()
+    assignment_doc = {
+        "_id": assignment_id,
+        **data.model_dump(),
+        "organization_id": org_id,
+        "is_active": True,
+        "created_at": now,
+    }
+    try:
+        await db.tenant_assignments.insert_one(assignment_doc)
+    except Exception:
+        if not await db.tenant_assignments.find_one({"_id": assignment_id}):
+            await db.units.update_one(
+                {**unit_key, "status": UnitStatus.OCCUPIED, "updated_at": now},
+                {"$set": {"status": unit.get("status")}},
+            )
+            raise
+    return assignment_doc, booking
+
+
+async def _complete_booking(db, assignment, booking):
+    if booking:
+        await db.room_bookings.update_one({"_id": booking["_id"]}, {"$set": {"status": "assigned"}})
+        await db.units.update_one(
+            {"_id": ObjectId(assignment["unit_id"]), "organization_id": assignment["organization_id"],
+             "booking_hold.id": str(booking["_id"])},
+            {"$unset": {"booking_hold": ""}},
+        )
+
+
 @router.post("/assign", response_model=dict)
 async def assign_tenant(
     data: TenantAssignmentCreate,
@@ -336,41 +448,14 @@ async def assign_tenant(
     db=Depends(get_db),
 ):
     org_id = current_owner["organization_id"]
-
-    try:
-        tenant = await db.tenants.find_one({"_id": ObjectId(data.tenant_id), "organization_id": org_id})
-        unit = await db.units.find_one({"_id": ObjectId(data.unit_id), "organization_id": org_id})
-        prop = await db.properties.find_one({"_id": ObjectId(data.property_id), "organization_id": org_id})
-    except Exception:
-        raise HTTPException(status_code=404, detail="Invalid tenant, unit, or property ID")
-
-    if not tenant or not unit or not prop:
-        raise HTTPException(status_code=404, detail="Tenant, unit, or property not found in your organization")
-
-    # Check if unit is already occupied
-    if unit.get("status") == "occupied":
-        raise HTTPException(status_code=400, detail="Unit is already occupied")
-
-    # Deactivate existing active assignment for this tenant if any
+    tenant = await _get_tenant(db, _tenant_filter(data.tenant_id, org_id))
+    unit = await _get_assignment_unit(db, org_id, data.property_id, data.unit_id)
+    assignment, booking = await _create_assignment(db, org_id, tenant, unit, data)
     await db.tenant_assignments.update_many(
-        {"organization_id": org_id, "tenant_id": data.tenant_id, "is_active": True},
-        {"$set": {"is_active": False, "vacated_date": data.joining_date}}
+        {"organization_id": org_id, "tenant_id": data.tenant_id, "is_active": True, "_id": {"$ne": assignment["_id"]}},
+        {"$set": {"is_active": False, "vacated_date": data.joining_date}},
     )
-
-    assignment_doc = {
-        **data.model_dump(),
-        "organization_id": org_id,
-        "is_active": True,
-        "created_at": utcnow(),
-    }
-    await db.tenant_assignments.insert_one(assignment_doc)
-
-    # Mark unit as occupied
-    await db.units.update_one(
-        {"_id": ObjectId(data.unit_id), "organization_id": org_id},
-        {"$set": {"status": "occupied", "updated_at": utcnow()}}
-    )
-
+    await _complete_booking(db, assignment, booking)
     return {"success": True, "message": "Tenant assigned to unit successfully"}
 
 

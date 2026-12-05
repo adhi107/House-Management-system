@@ -1,7 +1,8 @@
+import { PROPERTY_TYPE_OPTIONS } from '../units/SharingSelect'
 import { LogoUpload } from '../branding/LogoUpload'
 import React, { useState, useEffect } from 'react'
 import { Building2, Save, X, Trash2 } from 'lucide-react'
-import { propertyApi } from '../../api/client'
+import { getApiErrorMessage, propertyApi } from '../../api/client'
 import { Property } from '../../types'
 import { Modal } from '../ui'
 import { useToast } from '../../contexts/ToastContext'
@@ -30,10 +31,12 @@ export function EditPropertyModal({
 
   const [form, setForm] = useState({
     name: '',
+    property_type: 'apartment',
     address: '',
     city: '',
     state: '',
     pincode: '',
+    booking_contact_phone: '',
     total_floors: '1',
     description: '',
   })
@@ -44,10 +47,12 @@ export function EditPropertyModal({
       setLogo(property.logo_image ?? null)
       setForm({
         name: property.name || '',
+        property_type: property.property_type ?? 'apartment',
         address: property.address || '',
         city: property.city || '',
         state: property.state || '',
         pincode: property.pincode || '',
+        booking_contact_phone: property.booking_contact_phone ?? '',
         total_floors: String(property.total_floors || 1),
         description: property.description || '',
       })
@@ -75,10 +80,12 @@ export function EditPropertyModal({
     try {
       const payload = {
         name: form.name.trim(),
+        property_type: form.property_type,
         address: form.address.trim(),
         city: form.city.trim(),
         state: form.state.trim(),
         pincode: form.pincode.trim(),
+        booking_contact_phone: form.booking_contact_phone.trim() || null,
         total_floors: parseInt(form.total_floors) || 1,
         description: form.description.trim(),
         logo_image: logo,
@@ -92,8 +99,7 @@ export function EditPropertyModal({
       })
       onClose()
     } catch (err) {
-      const axiosErr = err as AxiosError<{ detail: string }>
-      error(axiosErr.response?.data?.detail || 'Failed to update property')
+      error(getApiErrorMessage(err, 'Failed to update property'))
     } finally {
       setIsLoading(false)
     }
@@ -136,6 +142,13 @@ export function EditPropertyModal({
             onChange={(e) => set('name', e.target.value)}
           />
           {errors.name && <p className="input-hint input-hint-error">{errors.name}</p>}
+        </div>
+
+        <div className="form-group">
+          <label className="input-label" htmlFor="edit-property-type">Property type</label>
+          <select id="edit-property-type" className="input" value={form.property_type} onChange={e => set('property_type', e.target.value)}>
+            {PROPERTY_TYPE_OPTIONS.map(([id, name]) => <option value={id} key={id}>{name}</option>)}
+          </select>
         </div>
 
         <div className="form-group">
@@ -220,6 +233,14 @@ export function EditPropertyModal({
             onChange={(e) => set('description', e.target.value)}
             style={{ resize: 'none' }}
           />
+        </div>
+
+        <div className="form-group">
+          <label className="input-label" htmlFor="edit-booking-phone">Public booking phone (optional)</label>
+          <input id="edit-booking-phone" className="input" type="tel" maxLength={30}
+            value={form.booking_contact_phone} onChange={e => set('booking_contact_phone', e.target.value)}
+            aria-describedby="edit-booking-phone-hint" />
+          <p className="input-hint" id="edit-booking-phone-hint">Shown on this building’s booking page. Leave blank to use the owner’s account phone.</p>
         </div>
 
         <LogoUpload label="Building logo (optional)" value={logo} onChange={setLogo} />

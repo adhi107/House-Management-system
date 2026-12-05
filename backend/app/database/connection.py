@@ -52,6 +52,7 @@ async def _create_indexes(database):
         await database.units.create_index([("organization_id", 1), ("property_id", 1), ("unit_number", 1)], unique=True)
         await database.units.create_index([("organization_id", 1), ("status", 1)])
         await database.units.create_index("property_id")
+        await database.units.create_index([("organization_id", 1), ("property_id", 1), ("room_number", 1)])
 
         # Tenants (Organization Scoped)
         await database.tenants.create_index("portal_link_key", unique=True, sparse=True)
@@ -99,6 +100,9 @@ async def _create_indexes(database):
         # Documents (Organization Scoped)
         await database.documents.create_index([("organization_id", 1), ("entity_type", 1), ("entity_id", 1)])
         await database.documents.create_index("organization_id")
+
+        await database.room_bookings.create_index([("organization_id", 1), ("created_at", -1)])
+        await database.room_bookings.create_index([("organization_id", 1), ("status", 1), ("hold_until", 1)])
 
         # Notifications
         await database.notifications.create_index([("organization_id", 1), ("tenant_id", 1), ("read", 1)])

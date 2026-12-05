@@ -133,7 +133,7 @@ export default function EditUnitModal({
   const cleanPhone = (phone?: string) => phone?.replace(/\D/g, '') || ''
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`Edit Flat ${unit.unit_number}`} maxWidth="560px">
+    <Modal isOpen={isOpen} onClose={onClose} title={unit.room_number ? `Edit room ${unit.room_number} · bed ${unit.bed_number}` : `Edit Flat ${unit.unit_number}`} maxWidth="560px">
       <form onSubmit={handleUpdate} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         
         {/* Unit & Property Badge Banner */}
@@ -175,6 +175,7 @@ export default function EditUnitModal({
           <div>
             <select
               value={status}
+              disabled={!!unit.room_group_id && unit.status === "occupied"}
               onChange={(e) => setStatus(e.target.value as any)}
               style={{
                 background: status === 'occupied' ? '#065F46' : status === 'vacant' ? '#1E40AF' : '#92400E',
@@ -189,7 +190,7 @@ export default function EditUnitModal({
               }}
             >
               <option value="vacant">Vacant (Available)</option>
-              <option value="occupied">Occupied</option>
+              <option value="occupied" disabled={!!unit.room_group_id && unit.status !== "occupied"}>Occupied</option>
               <option value="maintenance">Under Maintenance</option>
             </select>
           </div>
@@ -251,6 +252,7 @@ export default function EditUnitModal({
               className="input"
               required
               value={unitNumber}
+              readOnly={!!unit.room_group_id}
               onChange={(e) => setUnitNumber(e.target.value)}
               placeholder="e.g. 102"
             />
@@ -267,6 +269,7 @@ export default function EditUnitModal({
               min={0}
               max={100}
               value={floorNumber}
+              disabled={!!unit.room_group_id}
               onChange={(e) => setFloorNumber(e.target.value)}
             />
           </div>

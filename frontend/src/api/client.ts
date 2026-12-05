@@ -168,6 +168,11 @@ export const unitApi = {
   get: (id: string) => api.get(`/units/${id}`),
   create: (data: object) => api.post('/units', data),
   update: (id: string, data: object) => api.put(`/units/${id}`, data),
+  setMoveOutNotice: (id: string, data: {
+    planned_vacate_date: string | null
+    tenant_id?: string
+    tenant_assignment_id?: string
+  }) => api.put(`/units/${id}/move-out-notice`, data),
   delete: (id: string) => api.delete(`/units/${id}`),
 }
 
@@ -175,7 +180,7 @@ export const unitApi = {
 export const tenantApi = {
   list: (params?: object) => api.get('/tenants', { params }),
   get: (id: string) => api.get(`/tenants/${id}`),
-  create: (data: object) => api.post<{ data: { id: string; portal_login_id: string | null; portal_link_key: string | null } }>('/tenants', data),
+  create: (data: object) => api.post<{ data: { id: string; portal_login_id: string | null; portal_link_key: string | null; unit_id?: string | null } }>('/tenants', data),
   update: (id: string, data: object) => api.put(`/tenants/${id}`, data),
   setPortalPassword: (id: string, temporary_password: string) =>
     api.put<{ data: { portal_login_id: string; portal_link_key: string } }>(`/tenants/${id}/portal-access`, { temporary_password }),
@@ -238,6 +243,8 @@ export const documentApi = {
     const { data } = await uploadDocument(formData)
     return data.data.url
   },
+  preview: (id: string, signal: AbortSignal) =>
+    api.get<Blob>(`/documents/${id}/preview`, { responseType: 'blob', signal }),
   download: (id: string) => api.get<Blob>(`/documents/${id}/download`, { responseType: 'blob' }),
   delete: (id: string) => api.delete(`/documents/${id}`),
 }

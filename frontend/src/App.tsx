@@ -30,6 +30,8 @@ import { AddPropertyPage, AddTenantPage, OwnerMorePage } from './pages/owner/For
 // Lazy-loaded Owner pages
 const PropertyDetailPage = lazy(() => import('./pages/owner/PropertyDetailPage'))
 const TenantDetailPage = lazy(() => import('./pages/owner/TenantDetailPage'))
+const BookRoomPage = lazy(() => import('./pages/auth/BookRoomPage'))
+const RoomRequestsPage = lazy(() => import('./pages/owner/RoomRequestsPage'))
 const UnitsPage = lazy(() => import('./pages/owner/UnitsPage'))
 const PaymentsPage = lazy(() => import('./pages/owner/PaymentsPage'))
 const ExpensesPage = lazy(() => import('./pages/owner/ExpensesPage'))
@@ -77,6 +79,7 @@ function App() {
             <Routes>
               {/* Public */}
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/book-room" element={<BookRoomPage />} />
               <Route path="/" element={<Navigate to="/login" replace />} />
 
               {/* Super Admin Routes */}
@@ -100,6 +103,7 @@ function App() {
                 <Route path="properties/new" element={<AddPropertyPage />} />
                 <Route path="properties/:propertyId" element={<PropertyDetailPage />} />
                 <Route path="units" element={<UnitsPage />} />
+                <Route path="room-bookings" element={<RoomRequestsPage />} />
                 <Route path="units/:unitId" element={<UnitsPage />} />
                 <Route path="tenants" element={<TenantsPage />} />
                 <Route path="tenants/new" element={<AddTenantPage />} />

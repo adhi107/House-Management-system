@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { RentInvoice, Payment } from '../../types'
 import { rentApi } from '../../api/client'
-import { DocumentDownloadButton } from '../../components/documents/DocumentDownloadButton'
+import { DocumentActions } from '../../components/documents/DocumentPreviewButton'
 import { formatCurrency, formatDate, StatusBadge, Modal } from '../../components/ui'
 import { useToast } from '../../contexts/ToastContext'
 import { generateRentReceiptPDF } from '../../utils/pdfReceipt'
@@ -259,7 +259,7 @@ export default function InvoiceDetailModal({
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     {privateProofId ? (
-                       <DocumentDownloadButton id={privateProofId} name="Payment proof" />
+                       <DocumentActions id={privateProofId} name="Payment proof" />
                      ) : (
                        <a href={proofUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
                          <Eye size={14} aria-hidden="true" /> View payment proof

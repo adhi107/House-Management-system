@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { FileText, Upload, Trash2, Plus, Search, Folder } from 'lucide-react'
 import { documentApi, getApiErrorMessage } from '../../api/client'
-import { DocumentDownloadButton } from '../../components/documents/DocumentDownloadButton'
+import { DocumentActions } from '../../components/documents/DocumentPreviewButton'
 import { useToast } from '../../contexts/ToastContext'
 import type { SharedDocument } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
@@ -247,8 +247,8 @@ function OwnerDocumentCard({ doc, onDeleted }: { doc: SharedDocument; onDeleted:
         </div>
       </div>
 
-      <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-        <DocumentDownloadButton id={doc.id} name={doc.name} filename={doc.original_filename || doc.filename} className="btn btn-secondary btn-sm" />
+      <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <DocumentActions id={doc.id} name={doc.name} originalFilename={doc.original_filename} />
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}

@@ -1,6 +1,28 @@
 from typing import Optional
 from pydantic import BaseModel, Field, EmailStr, field_validator
 from datetime import datetime, date
+from app.schemas.unit import UnitCharges
+
+
+class TenantRegistrationAssignment(BaseModel):
+    unit_id: str
+    property_id: str
+    joining_date: date
+    rent_due_day: int = Field(default=5, ge=1, le=28)
+    booking_id: Optional[str] = None
+    expected_charges: Optional[UnitCharges] = None
+
+    @field_validator("joining_date", mode="before")
+    @classmethod
+    def require_calendar_date(cls, value):
+        if isinstance(value, str):
+            try:
+                day = date.fromisoformat(value)
+                if day.isoformat() == value:
+                    return day
+            except ValueError:
+                pass
+        raise ValueError("Enter a valid move-in date")
 
 
 class TenantCreate(BaseModel):
@@ -17,6 +39,7 @@ class TenantCreate(BaseModel):
     # Portal access
     create_portal_access: bool = False
     portal_password: Optional[str] = None
+    assignment: Optional[TenantRegistrationAssignment] = None
 
 
 class TenantUpdate(BaseModel):

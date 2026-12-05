@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowRight, DoorOpen, Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react'
 import { authApi, getApiErrorMessage } from '../../api/client'
 import { useAuth } from '../../contexts/AuthContext'
 import { PortalBrandMark } from '../../components/branding/PortalBrandMark'
@@ -128,6 +128,9 @@ export default function LoginPage() {
               {!loading && <ArrowRight size={19} aria-hidden="true" />}
             </button>
           </form>
+          <Link className="login-book-room" to={ownerLink ? `/book-room?owner=${encodeURIComponent(ownerLink)}` : "/book-room"}>
+            <DoorOpen size={17} aria-hidden="true" /> Book my room
+          </Link>
         </section>
       </div>
     </main>

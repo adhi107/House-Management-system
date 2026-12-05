@@ -133,6 +133,7 @@ export default function NotificationsPage({ role }: Props) {
   const getActionTarget = (notif: Notification) => {
     const type = notif.type || ''
     if (role === 'owner') {
+      if (type === 'room_booking') return { label: 'Review booking', to: `/owner/room-bookings?request=${encodeURIComponent(notif.id)}` }
       if (type.includes('payment')) return { label: 'Review Payments', to: '/owner/payments' }
       if (type.includes('maintenance')) return { label: 'Open Maintenance', to: '/owner/maintenance' }
       if (type.includes('agreement')) return { label: 'View Agreements', to: '/owner/agreements' }

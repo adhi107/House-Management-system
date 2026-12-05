@@ -27,11 +27,15 @@ import {
   ReceiptIndianRupee,
   Layers,
   ArrowRight,
+  CalendarClock,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
+import { bookingDate } from '../../api/roomBookings'
 import { dashboardApi, propertyApi } from '../../api/client'
 import { DashboardSummary, Property } from '../../types'
 import { BuildingFilter } from '../../components/properties/BuildingFilter'
+import { unitSpaceLabel } from '../../components/units/SharingSelect'
+import { MoveOutDates } from '../../components/units/MoveOutNotice'
 import { MobilePage } from '../../components/layout/AppShell'
 import { formatCurrency, SkeletonKpi, EmptyState, ErrorState, StatusBadge, ProgressBar } from '../../components/ui'
 import {
@@ -55,6 +59,7 @@ export default function OwnerDashboardPage() {
   const [error, setError] = useState(false)
 
   const now = new Date()
+  const upcomingRooms = summary?.upcoming_available_rooms ?? []
 
   const load = async () => {
     setIsLoading(true)
@@ -439,6 +444,73 @@ export default function OwnerDashboardPage() {
               ))}
             </div>
           </div>
+
+          <section className="card min-w-0 px-4 py-4 sm:px-5" aria-labelledby="room-bookings-title">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="room-bookings-title" className="flex items-center gap-2 text-base font-bold">
+                <CalendarClock size={19} aria-hidden="true" /> Room bookings
+                {!!summary.new_booking_count && <span className="badge">{summary.new_booking_count} new</span>}
+              </h2>
+              <Link to="/owner/room-bookings" className="btn btn-secondary btn-sm">Manage bookings <ArrowRight size={15} aria-hidden="true" /></Link>
+            </div>
+            {summary.room_requests?.length ? (
+              <ul className="mt-3 grid gap-2">
+                {summary.room_requests.map(request => (
+                  <li key={request.id}>
+                    <Link to={`/owner/room-bookings?request=${request.id}`} className="grid gap-1 rounded-xl border p-3">
+                      <strong className="break-words">{request.property_name} · {unitSpaceLabel(request)}</strong>
+                      <span className="text-sm break-words">{request.full_name} · Move-in {bookingDate(request.move_in_date)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-3 text-sm text-[rgb(var(--muted-foreground))]">No new booking requests.</p>}
+          </section>
+
+          <section
+            className="card min-w-0 px-4 py-4 sm:px-5"
+            aria-labelledby="upcoming-availability-title"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="upcoming-availability-title" className="flex min-w-0 items-center gap-2 text-base font-bold">
+                <CalendarClock size={19} className="shrink-0 text-[rgb(var(--accent-foreground))]" aria-hidden="true" />
+                Upcoming availability
+              </h2>
+              <Link
+                to={selectedProp ? `/owner/units?property_id=${encodeURIComponent(selectedProp)}` : '/owner/units'}
+                className="btn btn-secondary btn-sm"
+              >
+                Manage units <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+            {upcomingRooms.length > 0 ? (
+              <ul className="mt-3 grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 18rem), 1fr))' }}>
+                {upcomingRooms.map(room => {
+                  const params = new URLSearchParams({ property_id: room.property_id, notice: room.id })
+                  return (
+                    <li key={room.id} className="min-w-0">
+                      <Link to={`/owner/units?${params}`} className="grid gap-2 rounded-xl border border-[rgb(var(--border))] p-3 hover:border-[rgb(var(--ring))]">
+                        <div className="flex min-w-0 items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="break-words font-bold">{unitSpaceLabel(room)}</p>
+                            {(room.property_name || room.tenant_name) && (
+                              <p className="break-words text-xs text-[rgb(var(--muted-foreground))]">
+                                {[room.property_name, room.tenant_name].filter(Boolean).join(' · ')}
+                              </p>
+                            )}
+                          </div>
+                          <ChevronRight size={17} className="shrink-0" aria-hidden="true" />
+                        </div>
+                        <MoveOutDates notice={room} />
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-[rgb(var(--muted-foreground))]">No vacate dates recorded.</p>
+            )}
+          </section>
 
           {/* MONTHLY FINANCIAL CASH FLOW ANALYTICS CHART */}
           {summary.monthly_trend && summary.monthly_trend.length > 0 && (

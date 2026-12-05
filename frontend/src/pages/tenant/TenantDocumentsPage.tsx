@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { FileText, Upload, Trash2, Plus } from 'lucide-react'
 import { documentApi, getApiErrorMessage } from '../../api/client'
-import { DocumentDownloadButton } from '../../components/documents/DocumentDownloadButton'
+import { DocumentActions } from '../../components/documents/DocumentPreviewButton'
 import type { SharedDocument } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
@@ -215,9 +215,11 @@ function DocumentCard({ doc, onDeleted }: { doc: SharedDocument; onDeleted: () =
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.5rem',
         }}
       >
-        <DocumentDownloadButton id={doc.id} name={doc.name} filename={doc.original_filename || doc.filename} />
+        <DocumentActions id={doc.id} name={doc.name} originalFilename={doc.original_filename} />
         {doc.uploaded_by_role === 'tenant' && (
           <button
             onClick={handleDelete}

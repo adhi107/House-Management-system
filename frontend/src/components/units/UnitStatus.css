@@ -1,0 +1,6 @@
+.app-shell-root .unit-status-tone > .unit-status-badge {
+  background: var(--unit-state-light);
+  border: 1px solid var(--unit-state-border);
+  color: var(--unit-state-text);
+  white-space: nowrap;
+}

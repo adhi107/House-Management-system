@@ -91,6 +91,8 @@ export interface SuperAdminDashboard {
 }
 
 export interface Property {
+  property_type?: string
+  booking_contact_phone?: string | null
   logo_image?: string | null
   id: string
   name: string
@@ -111,7 +113,27 @@ export interface Property {
   created_at: string
 }
 
-export interface Unit {
+export interface MoveOutNotice {
+  planned_vacate_date: string | null
+  days_until_vacate: number | null
+  available_on: string | null
+}
+
+export interface UpcomingAvailableRoom extends MoveOutNotice {
+  room_number?: string
+  bed_number?: number
+  id: string
+  unit_number: string
+  property_id: string
+  property_name?: string | null
+  tenant_name?: string | null
+}
+
+export interface Unit extends Partial<MoveOutNotice> {
+  room_group_id?: string
+  room_number?: string
+  bed_number?: number
+  sharing_capacity?: number
   id: string
   property_id: string
   property_name?: string
@@ -128,6 +150,8 @@ export interface Unit {
   tenant_id?: string
   tenant_name?: string
   tenant_phone?: string
+  booking_request_id?: string
+  tenant_assignment_id?: string | null
   created_at: string
 }
 
@@ -372,6 +396,9 @@ export interface TenantDashboard {
 }
 
 export interface OwnerDashboard {
+  new_booking_count?: number
+  room_requests?: import('../api/roomBookings').BookingSummary[]
+  upcoming_available_rooms?: UpcomingAvailableRoom[]
   organization_name?: string
   total_properties: number
   total_units: number

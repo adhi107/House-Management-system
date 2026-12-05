@@ -1,5 +1,6 @@
+from asyncio import to_thread
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from app.database.connection import get_db
 from app.api.dependencies.auth import get_current_user, require_owner, require_tenant
 from app.utils.helpers import utcnow, serialize_doc
@@ -9,6 +10,9 @@ from bson import ObjectId
 from pydantic import BaseModel
 from typing import Optional, List
 from pathlib import Path
+from xml.etree import ElementTree
+from zipfile import BadZipFile, ZipFile
+from zlib import error as ZipDecompressionError
 import uuid
 import aiofiles
 
@@ -28,6 +32,11 @@ DOCUMENT_EXTENSIONS = {
 TENANT_DOCUMENT_CATEGORIES = {"tenant", "kyc", "agreement", "receipt", "other"}
 DOCUMENT_CATEGORIES = TENANT_DOCUMENT_CATEGORIES | {"property", "invoice", "payment"}
 MAX_SIZE = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+DOCUMENT_HEADERS = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+INLINE_DOCUMENT_TYPES = {"application/pdf", "image/jpeg", "image/jpg", "image/png"}
+DOCX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+DOCX_PREVIEW_LIMIT = 4 * 1024 * 1024
+WORD_NAMESPACE = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
 async def _document_user(request: Request, current_user=Depends(get_current_user), db=Depends(get_db)):
@@ -196,7 +205,9 @@ async def upload_document(
     if len(content) > MAX_SIZE:
         raise HTTPException(status_code=400, detail=f"File too large. Max {settings.MAX_UPLOAD_SIZE_MB}MB")
 
-    original_filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip() or f"document{extension}"
+    original_filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+    if not original_filename.strip():
+        original_filename = f"document{extension}"
     filename = f"{uuid.uuid4()}{extension}"
     upload_dir = _private_document_dir()
     upload_dir.mkdir(parents=True, exist_ok=True)
@@ -238,22 +249,79 @@ async def upload_document(
     }
 
 
-@router.get("/{doc_id}/download")
-async def download_document(doc_id: str, current_user=Depends(_document_user), db=Depends(get_db)):
-    doc = await _get_document(db, current_user, doc_id)
+def _existing_document_path(doc: dict) -> Path:
     filepath = _document_path(doc)
     if not filepath.is_file():
         raise HTTPException(status_code=404, detail="Document file not found")
+    return filepath
 
+
+def _download_filename(doc: dict, filepath: Path) -> str:
     filename = doc.get("original_filename")
-    if not filename:
-        name = doc.get("name") or filepath.name
-        filename = name if Path(name).suffix else f"{name}{filepath.suffix}"
+    if filename:
+        return filename
+    name = doc.get("name") or filepath.name
+    return name if Path(name).suffix else f"{name}{filepath.suffix}"
+
+
+def _docx_preview(filepath: Path) -> str:
+    try:
+        with ZipFile(filepath) as archive:
+            with archive.open("word/document.xml") as document_xml:
+                xml = document_xml.read(DOCX_PREVIEW_LIMIT + 1)
+        if len(xml) > DOCX_PREVIEW_LIMIT or b"<!DOCTYPE" in xml.replace(b"\x00", b""):
+            raise ValueError("Document XML exceeds preview limits or contains a DTD")
+        root = ElementTree.fromstring(xml)
+    except (BadZipFile, ElementTree.ParseError, KeyError, ValueError, RuntimeError, ZipDecompressionError) as exc:
+        raise HTTPException(status_code=422, detail="Could not preview this Word document") from exc
+
+    def paragraph_text(paragraph):
+        parts = []
+        for node in paragraph.iter():
+            if node.tag == f"{WORD_NAMESPACE}t":
+                parts.append(node.text or "")
+            elif node.tag == f"{WORD_NAMESPACE}tab":
+                parts.append("\t")
+            elif node.tag in (f"{WORD_NAMESPACE}br", f"{WORD_NAMESPACE}cr"):
+                parts.append("\n")
+        return "".join(parts)
+
+    return "\n".join(paragraph_text(paragraph) for paragraph in root.iter(f"{WORD_NAMESPACE}p")).strip()
+
+
+@router.get("/{doc_id}/preview")
+async def preview_document(doc_id: str, current_user=Depends(_document_user), db=Depends(get_db)):
+    doc = await _get_document(db, current_user, doc_id)
+    filepath = _existing_document_path(doc)
+    content_type = doc.get("content_type")
+    if content_type in (None, "", "application/octet-stream"):
+        content_type = next(
+            (mime for mime, suffix in DOCUMENT_EXTENSIONS.items() if suffix == filepath.suffix.lower()),
+            "image/jpeg" if filepath.suffix.lower() == ".jpeg" else None,
+        )
+    if content_type == DOCX_CONTENT_TYPE:
+        preview = await to_thread(_docx_preview, filepath)
+        return PlainTextResponse(preview, headers=DOCUMENT_HEADERS)
+    if content_type not in INLINE_DOCUMENT_TYPES:
+        raise HTTPException(status_code=415, detail="A preview is not available for this file type")
+    return FileResponse(
+        filepath,
+        media_type=content_type,
+        filename=_download_filename(doc, filepath),
+        content_disposition_type="inline",
+        headers=DOCUMENT_HEADERS,
+    )
+
+
+@router.get("/{doc_id}/download")
+async def download_document(doc_id: str, current_user=Depends(_document_user), db=Depends(get_db)):
+    doc = await _get_document(db, current_user, doc_id)
+    filepath = _existing_document_path(doc)
     return FileResponse(
         filepath,
         media_type=doc.get("content_type") or "application/octet-stream",
-        filename=filename,
-        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+        filename=_download_filename(doc, filepath),
+        headers=DOCUMENT_HEADERS,
     )
 
 

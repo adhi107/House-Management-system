@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from app.config.settings import settings
 from app.database.connection import connect_db, close_db, get_db
 from app.services.bootstrap import bootstrap_accounts, configured_bootstrap_accounts
-from app.api.routes import auth, dashboard, properties, units, tenants, rent, maintenance, super_admin, smtp
+from app.api.routes import auth, dashboard, properties, units, tenants, rent, maintenance, super_admin, smtp, bookings
 from app.api.routes.misc import (
     router as document_router,
     expense_router,
@@ -52,6 +52,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 # Static files for uploads
@@ -63,6 +64,7 @@ API_PREFIX = "/api/v1"
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(super_admin.router, prefix=API_PREFIX)
 app.include_router(dashboard.router, prefix=API_PREFIX)
+app.include_router(bookings.router, prefix=API_PREFIX)
 app.include_router(properties.router, prefix=API_PREFIX)
 app.include_router(units.router, prefix=API_PREFIX)
 app.include_router(tenants.router, prefix=API_PREFIX)

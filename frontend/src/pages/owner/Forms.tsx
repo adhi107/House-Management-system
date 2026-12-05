@@ -1,14 +1,11 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Building2,
   MapPin,
   Layers,
   ChevronRight,
-  Plus,
-  Minus,
   Check,
-  Sparkles,
   ShieldCheck,
   Key,
   Eye,
@@ -30,14 +27,16 @@ import {
   HelpCircle,
   Wifi,
   Shield, Store, BedDouble, Building, MoveVertical, Video, CarFront, Sun, Dumbbell, PlugZap, CreditCard, BarChart3, Wrench, Folder, Megaphone, TrendingUp, Bell, Settings, UserRound } from 'lucide-react'
-import { getApiErrorMessage, propertyApi, unitApi, tenantApi } from '../../api/client'
+import { getApiErrorMessage, propertyApi, tenantApi } from '../../api/client'
 import { useToast } from '../../contexts/ToastContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
+import { BuildingFloorPlanner } from '../../components/properties/BuildingFloorPlanner'
+import { createInventoryPlan, toInventory, type InventoryPlan } from '../../components/properties/inventoryPlan'
+import { TenantAssignmentFields, assignmentCharges, indiaToday, type AssignmentDraft, type BookingAssignment } from '../../components/tenants/TenantAssignmentFields'
 import { LogoUpload } from '../../components/branding/LogoUpload'
 import { isValidTemporaryPassword, TemporaryPasswordField, TenantCredentialsDialog, type TenantCredentials } from '../../components/tenants/TenantPortalDialogs'
-import { AxiosError } from 'axios'
 
 // ================================================
 // CONSTANTS & PRESETS
@@ -47,7 +46,11 @@ const PROPERTY_TYPES = [
   { id: 'apartment', label: 'Apartment Complex', icon: <Building2 size={18} aria-hidden="true" />, desc: 'Multi-unit residential flats' },
   { id: 'villa', label: 'Independent Villa', icon: <Home size={18} aria-hidden="true" />, desc: 'Standalone luxury home / bungalow' },
   { id: 'commercial', label: 'Commercial Plaza', icon: <Store size={18} aria-hidden="true" />, desc: 'Office spaces & retail shops' },
-  { id: 'pg', label: 'PG & Co-Living', icon: <BedDouble size={18} aria-hidden="true" />, desc: 'Shared rooms & student hostel' },
+  { id: 'hostel', label: 'Hostel', icon: <BedDouble size={18} aria-hidden="true" />, desc: 'Rooms with individually assigned beds' },
+  { id: 'pg', label: 'Paying Guest (PG)', icon: <BedDouble size={18} aria-hidden="true" />, desc: 'Private and shared accommodation' },
+  { id: 'co_living', label: 'Co-living', icon: <UserRound size={18} aria-hidden="true" />, desc: 'Rooms and shared living spaces' },
+  { id: 'independent', label: 'Independent House', icon: <Home size={18} aria-hidden="true" />, desc: 'Standalone residential rentals' },
+  { id: 'other', label: 'Other Property', icon: <Building size={18} aria-hidden="true" />, desc: 'Custom room or whole-unit setup' },
   { id: 'gated', label: 'Gated Society', icon: <Building size={18} aria-hidden="true" />, desc: 'Private community towers' },
 ]
 
@@ -91,7 +94,6 @@ export function AddPropertyPage() {
   const navigate = useNavigate()
   const { success, error } = useToast()
   const [isLoading, setIsLoading] = useState(false)
-  const [progressMsg, setProgressMsg] = useState('')
   const [logo, setLogo] = useState<string | null>(null)
 
   // Form State
@@ -102,6 +104,7 @@ export function AddPropertyPage() {
     city: 'Hyderabad',
     state: 'Telangana',
     pincode: '500081',
+    booking_contact_phone: '',
     total_floors: 4,
     description: '',
   })
@@ -114,15 +117,14 @@ export function AddPropertyPage() {
     'parking',
   ])
 
-  // Unit Auto Generation Wizard
-  const [autoGenUnits, setAutoGenUnits] = useState(true)
-  const [includeGroundFloor, setIncludeGroundFloor] = useState(false)
-  const firstFloor = includeGroundFloor ? 0 : 1
-  const [unitsPerFloor, setUnitsPerFloor] = useState(2)
-  const [defaultUnitType, setDefaultUnitType] = useState('2BHK')
-  const [defaultRent, setDefaultRent] = useState('18000')
-  const [defaultDeposit, setDefaultDeposit] = useState('36000')
-  const [defaultMaintenance, setDefaultMaintenance] = useState('1500')
+  const [plans, setPlans] = useState<Record<string, InventoryPlan>>({})
+  const [inventoryError, setInventoryError] = useState('')
+  const plan = plans[form.property_type] ?? createInventoryPlan(form.property_type)
+
+  function changePlan(next: InventoryPlan) {
+    setPlans(current => ({ ...current, [form.property_type]: next }))
+    setInventoryError('')
+  }
 
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -146,8 +148,16 @@ export function AddPropertyPage() {
 
   const handleSubmit = async () => {
     if (!validate()) return
+    let inventory
+    try {
+      inventory = toInventory(plan, form.total_floors, form.property_type)
+    } catch (err) {
+      setInventoryError(err instanceof Error ? err.message : 'Check the floor layout and prices.')
+      document.getElementById('inventory-planner-title')?.scrollIntoView({ block: 'start' })
+      return
+    }
+    setInventoryError('')
     setIsLoading(true)
-    setProgressMsg('Registering property building...')
     try {
       // Build description with amenities summary
       const amenitiesText = selectedAmenities.length
@@ -157,52 +167,27 @@ export function AddPropertyPage() {
 
       const res = await propertyApi.create({
         name: form.name.trim(),
+        property_type: form.property_type,
         address: form.address.trim(),
         city: form.city.trim(),
         state: form.state.trim(),
         pincode: form.pincode.trim(),
+        booking_contact_phone: form.booking_contact_phone.trim() || undefined,
         total_floors: form.total_floors,
+        first_floor: plan.firstFloor,
+        inventory,
         description: fullDesc || undefined,
         logo_image: logo,
       })
 
       const newPropertyId = res.data.data.id
 
-      // Auto-generate units across all floors if toggled
-      if (autoGenUnits && unitsPerFloor > 0) {
-        setProgressMsg(`Generating ${form.total_floors * unitsPerFloor} units across ${form.total_floors} floors...`)
-        const unitPromises = []
-        for (let fl = firstFloor; fl < firstFloor + form.total_floors; fl++) {
-          for (let u = 1; u <= unitsPerFloor; u++) {
-            const unitNumber = `${fl === 0 ? 'G' : fl}${String(u).padStart(2, '0')}`
-            unitPromises.push(
-              unitApi.create({
-                property_id: newPropertyId,
-                unit_number: unitNumber,
-                floor_number: fl,
-                unit_type: defaultUnitType,
-                monthly_rent: parseFloat(defaultRent) || 0,
-                security_deposit: parseFloat(defaultDeposit) || 0,
-                maintenance_charge: parseFloat(defaultMaintenance) || 0,
-              })
-            )
-          }
-        }
-        await Promise.allSettled(unitPromises)
-      }
-
-      success(
-        autoGenUnits
-          ? `Property "${form.name}" & ${form.total_floors * unitsPerFloor} units created successfully!`
-          : `Property "${form.name}" added successfully!`
-      )
+      success(inventory.length ? 'Building and rental inventory created' : 'Building created')
       navigate(`/owner/properties/${newPropertyId}`)
     } catch (err) {
-      const axiosErr = err as AxiosError<{ detail: string }>
-      error(axiosErr.response?.data?.detail || 'Failed to add property')
+      error(getApiErrorMessage(err, 'Failed to add property'))
     } finally {
       setIsLoading(false)
-      setProgressMsg('')
     }
   }
 
@@ -210,9 +195,6 @@ export function AddPropertyPage() {
     setForm((p) => ({ ...p, [k]: v }))
     setErrors((p) => ({ ...p, [k]: '' }))
   }
-
-  // Calculate total units preview
-  const totalUnitsCalculated = form.total_floors * unitsPerFloor
 
   return (
     <MobilePage
@@ -319,7 +301,7 @@ export function AddPropertyPage() {
                 <button
                   key={type.id}
                   type="button"
-                  onClick={() => set('property_type', type.id)}
+                  onClick={() => { set('property_type', type.id); setInventoryError('') }}
                   style={{
                     padding: '0.875rem 0.625rem',
                     borderRadius: '0.75rem',
@@ -441,6 +423,13 @@ export function AddPropertyPage() {
             </div>
           </FormField>
 
+          <FormField label="Public booking phone (optional)" id="prop-booking-phone">
+            <input id="prop-booking-phone" className="input" type="tel" maxLength={30}
+              value={form.booking_contact_phone} onChange={event => set('booking_contact_phone', event.target.value)}
+              aria-describedby="prop-booking-phone-hint" />
+            <p className="input-hint" id="prop-booking-phone-hint">Shown on this building’s booking page. Leave blank to use the owner’s account phone.</p>
+          </FormField>
+
           {/* Quick Metro City Pills */}
           <div style={{ marginBottom: '0.875rem' }}>
             <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--muted-foreground))', display: 'block', marginBottom: '0.375rem' }}>
@@ -507,121 +496,14 @@ export function AddPropertyPage() {
           </div>
         </div>
 
-        {/* Section 3: Floors & Structural Architecture */}
         <div className="card" style={{ padding: '1.25rem', marginBottom: '1.25rem' }}>
-          <label
-            style={{
-              display: 'block',
-              fontSize: '0.8125rem',
-              fontWeight: 800,
-              color: 'rgb(var(--foreground))',
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-              marginBottom: '0.875rem',
-            }}
-          >
-            3. Floor Architecture & Layout
-          </label>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '1rem',
-              borderRadius: '0.75rem',
-              background: 'rgb(var(--background))',
-              border: '1px solid rgb(var(--border))',
-              marginBottom: '1rem',
-            }}
-          >
-            <div>
-              <p style={{ margin: 0, fontWeight: 700, fontSize: '0.9375rem', color: 'rgb(var(--foreground))' }}>
-                Total Number of Floors
-              </p>
-              <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
-                From Ground Floor (G) to Top Floor
-              </p>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <button
-                type="button"
-                onClick={() => set('total_floors', Math.max(1, form.total_floors - 1))}
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: '50%',
-                  background: 'rgb(var(--card))',
-                  border: '1px solid rgb(var(--border))',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  fontSize: '1.125rem',
-                  fontWeight: 800,
-                  color: 'rgb(var(--foreground))',
-                }}
-              >
-                <Minus size={16} />
-              </button>
-              <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'rgb(var(--info-foreground))', minWidth: 28, textAlign: 'center' }}>
-                {form.total_floors}
-              </span>
-              <button
-                type="button"
-                onClick={() => set('total_floors', Math.min(50, form.total_floors + 1))}
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: '50%',
-                  background: 'rgb(var(--card))',
-                  border: '1px solid rgb(var(--border))',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  fontSize: '1.125rem',
-                  fontWeight: 800,
-                  color: 'rgb(var(--foreground))',
-                }}
-              >
-                <Plus size={16} />
-              </button>
-            </div>
-          </div>
-
-          {/* Quick Floor Preset Chips */}
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-            {[1, 2, 3, 4, 5, 8, 10, 15].map((fl) => (
-              <button
-                key={fl}
-                type="button"
-                onClick={() => set('total_floors', fl)}
-                style={{
-                  padding: '0.35rem 0.75rem',
-                  borderRadius: '0.5rem',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  background: form.total_floors === fl ? '#2563EB' : '#F1F5F9',
-                  color: form.total_floors === fl ? '#FFFFFF' : '#475569',
-                  border: form.total_floors === fl ? '1px solid #2563EB' : '1px solid #E2E8F0',
-                  cursor: 'pointer',
-                }}
-              >
-                {fl} {fl === 1 ? 'Floor' : 'Floors'}
-              </button>
-            ))}
-          </div>
-
-          <FormField label="Property Notes / Description (optional)" id="prop-desc">
+          <FormField label="Property notes (optional)" id="prop-desc">
             <textarea
               id="prop-desc"
               className="input"
               rows={2}
-              style={{ fontSize: '0.875rem', resize: 'none' }}
-              placeholder="e.g. 24-hr security, dedicated borewell, near metro station gate 2..."
               value={form.description}
-              onChange={(e) => set('description', e.target.value)}
+              onChange={event => set('description', event.target.value)}
             />
           </FormField>
         </div>
@@ -708,207 +590,10 @@ export function AddPropertyPage() {
           </div>
         </div>
 
-        {/* Section 5: Smart Unit Auto-Generation Setup */}
-        <div
-          className="card"
-          style={{
-            padding: '1.25rem',
-            marginBottom: '1.5rem',
-            border: autoGenUnits ? '1.5px solid #3B82F6' : '1px solid #E2E8F0',
-            background: autoGenUnits ? '#F8FAFC' : '#FFFFFF',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
-              gap: '1rem',
-              marginBottom: autoGenUnits ? '1.25rem' : 0,
-            }}
-          >
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <div
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: '0.625rem',
-                  background: 'linear-gradient(135deg, #10B981, #059669)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#FFFFFF',
-                  flexShrink: 0,
-                }}
-              >
-                <Sparkles size={20} />
-              </div>
-              <div>
-                <p style={{ margin: 0, fontWeight: 800, fontSize: '0.9375rem', color: 'rgb(var(--foreground))' }}>
-                  Fast Unit Auto-Generator
-                </p>
-                <p style={{ margin: '0.15rem 0 0', fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>
-                  Automatically generate {totalUnitsCalculated} units across all {form.total_floors} floors {includeGroundFloor ? '(G01, G02, 101…)' : '(101, 102, 201…)'}
-                </p>
-              </div>
-            </div>
-            <label style={{ display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={autoGenUnits}
-                onChange={(e) => setAutoGenUnits(e.target.checked)}
-                style={{ width: 22, height: 22, accentColor: '#2563EB', cursor: 'pointer' }}
-              />
-            </label>
-          </div>
-
-          {autoGenUnits && (
-            <div
-              style={{
-                paddingTop: '1rem',
-                borderTop: '1px solid rgb(var(--border))',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '1rem',
-              }}
-            >
-              <label className="flex items-center gap-2 font-semibold">
-                <input type="checkbox" checked={includeGroundFloor} onChange={event => setIncludeGroundFloor(event.target.checked)} />
-                Start at ground floor (0)
-              </label>
-              {/* Units per floor */}
-              <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '0.375rem' }}>
-                  Units per Floor:
-                </label>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  {[1, 2, 3, 4, 5, 6].map((u) => (
-                    <button
-                      key={u}
-                      type="button"
-                      onClick={() => setUnitsPerFloor(u)}
-                      style={{
-                        padding: '0.4rem 0.875rem',
-                        borderRadius: '0.5rem',
-                        fontSize: '0.8125rem',
-                        fontWeight: 700,
-                        background: unitsPerFloor === u ? '#2563EB' : '#FFFFFF',
-                        color: unitsPerFloor === u ? '#FFFFFF' : '#334155',
-                        border: unitsPerFloor === u ? '1px solid #2563EB' : '1px solid #CBD5E1',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {u} {u === 1 ? 'Unit / Floor' : 'Units / Floor'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Default Unit Config */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '0.375rem' }}>
-                    Default Unit Type
-                  </label>
-                  <select
-                    className="input"
-                    value={defaultUnitType}
-                    onChange={(e) => setDefaultUnitType(e.target.value)}
-                    style={{ height: 40, fontSize: '0.8125rem', fontWeight: 600 }}
-                  >
-                    <option value="1RK">1 RK</option>
-                    <option value="1BHK">1 BHK</option>
-                    <option value="2BHK">2 BHK</option>
-                    <option value="3BHK">3 BHK</option>
-                    <option value="4BHK">4 BHK</option>
-                    <option value="Studio">Studio Apartment</option>
-                    <option value="Commercial">Commercial / Office</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '0.375rem' }}>
-                    Default Monthly Rent (₹)
-                  </label>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    className="input"
-                    value={defaultRent}
-                    onChange={(e) => setDefaultRent(e.target.value)}
-                    style={{ height: 40, fontSize: '0.8125rem', fontWeight: 600 }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '0.375rem' }}>
-                    Security Deposit (₹)
-                  </label>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    className="input"
-                    value={defaultDeposit}
-                    onChange={(e) => setDefaultDeposit(e.target.value)}
-                    style={{ height: 40, fontSize: '0.8125rem', fontWeight: 600 }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '0.375rem' }}>
-                    Maintenance (₹)
-                  </label>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    className="input"
-                    value={defaultMaintenance}
-                    onChange={(e) => setDefaultMaintenance(e.target.value)}
-                    style={{ height: 40, fontSize: '0.8125rem', fontWeight: 600 }}
-                  />
-                </div>
-              </div>
-
-              {/* Live Preview of Generated Units */}
-              <div
-                style={{
-                  padding: '0.75rem 1rem',
-                  borderRadius: '0.5rem',
-                  background: 'rgb(var(--info-light))',
-                  border: '1px solid #BFDBFE',
-                  fontSize: '0.75rem',
-                  color: '#1E40AF',
-                }}
-              >
-                <span style={{ fontWeight: 800 }}>Units to be generated ({totalUnitsCalculated} Total):</span>
-                <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap', marginTop: '0.375rem' }}>
-                  {Array.from({ length: form.total_floors }).map((_, fIdx) => {
-                    const fl = fIdx + firstFloor
-                    return Array.from({ length: unitsPerFloor }).map((_, uIdx) => {
-                      const u = uIdx + 1
-                      const num = `${fl === 0 ? 'G' : fl}${String(u).padStart(2, '0')}`
-                      return (
-                        <span
-                          key={num}
-                          style={{
-                            background: '#DBEAFE',
-                            color: '#1E3A8A',
-                            fontWeight: 700,
-                            padding: '0.125rem 0.375rem',
-                            borderRadius: '0.25rem',
-                            fontSize: '0.6875rem',
-                          }}
-                        >
-                          Flat {num}
-                        </span>
-                      )
-                    })
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+        <BuildingFloorPlanner key={form.property_type} plan={plan} propertyType={form.property_type}
+          floorCount={form.total_floors} onChange={changePlan}
+          onFloorCountChange={count => { set('total_floors', count); setInventoryError('') }}
+          errorMessage={inventoryError} />
 
         {/* Action Button */}
         <div style={{ position: 'sticky', bottom: '1rem', zIndex: 10 }}>
@@ -932,12 +617,12 @@ export function AddPropertyPage() {
             {isLoading ? (
               <>
                 <div className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }} />
-                <span>{progressMsg || 'Processing...'}</span>
+                <span>Saving building…</span>
               </>
             ) : (
               <>
                 <Building2 size={20} />
-                <span>Register & Create Property {autoGenUnits ? `(+${totalUnitsCalculated} Units)` : ''}</span>
+                <span>{plan.enabled ? 'Create building and inventory' : 'Create building'}</span>
               </>
             )}
           </button>
@@ -953,22 +638,29 @@ export function AddPropertyPage() {
 
 export function AddTenantPage() {
   const navigate = useNavigate()
+  const bookingState = useLocation().state as { bookingApplicant?: import('../../api/roomBookings').BookingApplicant; bookingAssignment?: BookingAssignment } | null
+  const applicant = bookingState?.bookingApplicant
+  const booking = bookingState?.bookingAssignment
+  const [assignment, setAssignment] = useState<AssignmentDraft>(() => ({
+    enabled: !!booking, propertyId: booking?.propertyId ?? '', unit: null,
+    moveIn: booking?.moveIn ?? indiaToday(), dueDay: '5',
+  }))
   const { success, error } = useToast()
   const [isLoading, setIsLoading] = useState(false)
   const [loginDetails, setLoginDetails] = useState<(TenantCredentials & { tenantId: string }) | null>(null)
 
   const [form, setForm] = useState({
-    full_name: '',
-    phone: '',
-    email: '',
-    occupation: '',
-    permanent_address: '',
+    full_name: applicant?.full_name ?? '',
+    phone: applicant?.phone ?? '',
+    email: applicant?.email ?? '',
+    occupation: applicant?.occupation ?? '',
+    permanent_address: applicant?.permanent_address ?? '',
     emergency_contact_name: '',
     emergency_contact_phone: '',
     id_type: 'Aadhaar',
     id_number: '',
     notes: '',
-    create_portal_access: true,
+    create_portal_access: !applicant,
     portal_password: '',
   })
 
@@ -983,6 +675,18 @@ export function AddTenantPage() {
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Enter a valid email address'
     if (form.create_portal_access && !isValidTemporaryPassword(form.portal_password)) {
       e.portal_password = 'Use at least 8 characters and at most 72 UTF-8 bytes'
+    }
+    if (assignment.enabled) {
+      const dueDay = Number(assignment.dueDay)
+      if (!assignment.unit || assignment.unit.property_id !== assignment.propertyId) {
+        e.assignment = 'Choose an available flat, room, or bed.'
+      } else if (!assignment.moveIn) {
+        e.assignment = 'Enter the move-in date.'
+      } else if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 28) {
+        e.assignment = 'Choose a rent due day from 1 to 28.'
+      } else if (booking && assignment.unit.booking_request_id === booking.id && assignment.moveIn < booking.moveIn) {
+        e.assignment = 'Choose the requested booking date or a later date.'
+      }
     }
     setErrors(e)
     return Object.keys(e).length === 0
@@ -1005,10 +709,16 @@ export function AddTenantPage() {
         notes: form.notes.trim() || undefined,
         create_portal_access: form.create_portal_access,
         portal_password: form.create_portal_access ? form.portal_password : undefined,
+        assignment: assignment.enabled && assignment.unit ? {
+          property_id: assignment.propertyId, unit_id: assignment.unit.id,
+          joining_date: assignment.moveIn, rent_due_day: Number(assignment.dueDay),
+          booking_id: booking && assignment.unit.booking_request_id === booking.id ? booking.id : undefined,
+          expected_charges: assignmentCharges(assignment.unit),
+        } : undefined,
       })
 
-      const { id, portal_login_id, portal_link_key } = res.data.data
-      success('Tenant registered')
+      const { id, portal_login_id, portal_link_key, unit_id } = res.data.data
+      success(unit_id ? 'Tenant registered and space assigned' : 'Tenant registered')
       if (portal_login_id) {
         setLoginDetails({ tenantId: id, loginId: portal_login_id, password: form.portal_password, linkKey: portal_link_key })
         setForm(current => ({ ...current, portal_password: '' }))
@@ -1317,7 +1027,10 @@ export function AddTenantPage() {
           </div>
         </div>
 
-        {/* Section 3: Digital Resident Portal Access */}
+        <TenantAssignmentFields draft={assignment} onChange={setAssignment} booking={booking}
+          error={errors.assignment} saving={isLoading} />
+
+        {/* Digital Resident Portal Access */}
         <div
           className="card"
           style={{

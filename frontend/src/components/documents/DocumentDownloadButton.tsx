@@ -11,34 +11,46 @@ const FILE_EXTENSIONS: Record<string, string> = {
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
 }
 
-interface DocumentDownloadButtonProps {
+export interface DocumentFile {
   id: string
   name: string
-  filename?: string
-  className?: string
-  label?: string
+  originalFilename?: string | null
+}
+
+function filenameFromDisposition(header: unknown) {
+  if (typeof header !== 'string') return undefined
+  const encoded = /(?:^|;)\s*filename\*=utf-8'[^']*'([^;]+)/i.exec(header)?.[1]
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded.trim())
+    } catch {
+      // Use the plain filename if the encoded value is malformed.
+    }
+  }
+  return /(?:^|;)\s*filename="([^"]*)"/i.exec(header)?.[1] ||
+    /(?:^|;)\s*filename=([^;]+)/i.exec(header)?.[1]?.trim()
 }
 
 export function DocumentDownloadButton({
   id,
   name,
-  filename,
-  className = 'btn btn-secondary btn-sm',
+  originalFilename,
   label = 'Download',
-}: DocumentDownloadButtonProps) {
+}: DocumentFile & { label?: string }) {
   const [downloading, setDownloading] = useState(false)
   const { error } = useToast()
 
   async function download() {
     setDownloading(true)
     try {
-      const { data } = await documentApi.download(id)
-      const extension = filename?.match(/\.[a-z0-9]{1,8}$/i)?.[0] || FILE_EXTENSIONS[data.type] || ''
-      const fileName = name.trim() || filename || 'Document'
+      const { data, headers } = await documentApi.download(id)
+      const extension = FILE_EXTENSIONS[data.type] || ''
+      const fallbackName = name.trim() || 'Document'
+      const fallback = fallbackName.toLowerCase().endsWith(extension) ? fallbackName : fallbackName + extension
       const url = URL.createObjectURL(data)
       const link = document.createElement('a')
       link.href = url
-      link.download = !extension || fileName.toLowerCase().endsWith(extension.toLowerCase()) ? fileName : fileName + extension
+      link.download = filenameFromDisposition(headers['content-disposition']) || originalFilename || fallback
       document.body.appendChild(link)
       try {
         link.click()
@@ -56,10 +68,10 @@ export function DocumentDownloadButton({
   return (
     <button
       type="button"
-      className={className}
+      className="btn btn-secondary btn-sm"
       onClick={download}
       disabled={downloading}
-      aria-label={label + ' ' + name}
+      aria-label={`${label} ${name}`}
     >
       <Download size={15} aria-hidden="true" />
       {downloading ? 'Downloading…' : label}

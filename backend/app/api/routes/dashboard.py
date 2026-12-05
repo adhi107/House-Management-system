@@ -2,7 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.database.connection import get_db
 from app.api.dependencies.auth import require_owner
 from app.utils.helpers import utcnow
-from app.models.enums import RentStatus, UnitStatus
+from app.models.enums import RentStatus
+from app.api.routes.bookings import booking_dashboard_filter
+from app.services.unit_occupancy import unit_inventory, upcoming_available_rooms
 from bson import ObjectId
 from datetime import datetime, timedelta
 from typing import Optional
@@ -34,10 +36,20 @@ async def get_dashboard_summary(
     total_properties = await db.properties.count_documents({"organization_id": org_id})
 
     # Units
-    total_units = await db.units.count_documents(base_filter)
-    occupied_units = await db.units.count_documents({**base_filter, "status": UnitStatus.OCCUPIED})
-    vacant_units = await db.units.count_documents({**base_filter, "status": UnitStatus.VACANT})
+    inventory = await unit_inventory(db, base_filter)
+    total_units = inventory["total_units"]
+    occupied_units = inventory["occupied_units"]
+    vacant_units = inventory["vacant_units"]
     occupancy_rate = round((occupied_units / total_units * 100) if total_units else 0, 1)
+    upcoming_rooms = await upcoming_available_rooms(db, base_filter)
+    booking_filter = booking_dashboard_filter(org_id, property_id)
+    new_booking_count = await db.room_bookings.count_documents(booking_filter)
+    room_requests = [
+        {"id": str(item["_id"]), "property_name": item["property_name"], "unit_number": item["unit_number"],
+         "room_number": item.get("room_number"), "bed_number": item.get("bed_number"),
+         "full_name": item["full_name"], "move_in_date": item["move_in_date"]}
+        async for item in db.room_bookings.find(booking_filter).sort("created_at", -1).limit(4)
+    ]
 
     # Current month rent
     now = utcnow()
@@ -126,6 +138,9 @@ async def get_dashboard_summary(
             "occupied_units": occupied_units,
             "vacant_units": vacant_units,
             "occupancy_rate": occupancy_rate,
+            "upcoming_available_rooms": upcoming_rooms,
+            "new_booking_count": new_booking_count,
+            "room_requests": room_requests,
             "expected_rent": expected,
             "collected_rent": collected,
             "pending_rent": pending,

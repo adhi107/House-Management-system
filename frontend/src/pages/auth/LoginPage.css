@@ -241,3 +241,6 @@
     font-size: 0.75rem;
   }
 }
+
+.login-book-room { display: flex; min-height: 2.75rem; gap: .5rem; align-items: center; justify-content: center; margin-top: .875rem; color: #75532b; font-weight: 700; font-size: .875rem; border: 1px solid #ded8ce; border-radius: .625rem; }
+.login-book-room:hover { background: #f6f3ed; }

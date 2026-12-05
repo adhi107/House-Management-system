@@ -26,9 +26,12 @@ import { unitApi, propertyApi, tenantApi } from '../../api/client'
 import { Unit, Property, Tenant } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
-import { formatCurrency, EmptyState, ErrorState, SkeletonCard, StatusBadge, Modal } from '../../components/ui'
+import { formatCurrency, EmptyState, ErrorState, SkeletonCard, Modal } from '../../components/ui'
 import { useToast } from '../../contexts/ToastContext'
 import EditUnitModal from './EditUnitModal'
+import { MoveOutNoticeModal, UnitMoveOutNotice } from '../../components/units/MoveOutNotice'
+import { SharingSelect, SharedRoomCounts, isSharedProperty, unitSpaceLabel } from '../../components/units/SharingSelect'
+import { UnitStatusBadge, unitStatusColors } from '../../components/units/UnitStatus'
 
 const STATUS_FILTERS = [
   { key: '', label: 'All Units' },
@@ -59,11 +62,13 @@ export default function UnitsPage() {
   const [editingUnit, setEditingUnit] = useState<Unit | null>(null)
   const [assigningUnit, setAssigningUnit] = useState<Unit | null>(null)
   const [vacatingUnit, setVacatingUnit] = useState<Unit | null>(null)
+  const [noticeUnit, setNoticeUnit] = useState<Unit | null>(null)
 
   // Add Unit Form State
   const [newUnitNumber, setNewUnitNumber] = useState('')
   const [newFloorNumber, setNewFloorNumber] = useState('1')
   const [newUnitType, setNewUnitType] = useState('2BHK')
+  const [newSharing, setNewSharing] = useState<string>()
   const [newMonthlyRent, setNewMonthlyRent] = useState('')
   const [newMaintenance, setNewMaintenance] = useState('0')
   const [newDeposit, setNewDeposit] = useState('')
@@ -96,6 +101,18 @@ export default function UnitsPage() {
   useEffect(() => {
     loadData()
   }, [selectedPropertyId, statusFilter])
+
+  const noticeUnitId = searchParams.get('notice')
+  useEffect(() => {
+    if (!noticeUnitId || isLoading || hasError) return
+
+    const unit = units.find(item => item.id === noticeUnitId)
+    if (unit?.status === 'occupied' && unit.tenant_id) setNoticeUnit(unit)
+
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.delete('notice')
+    setSearchParams(nextParams, { replace: true })
+  }, [noticeUnitId, isLoading, hasError, units, searchParams, setSearchParams])
 
   // BI Metrics
   const biMetrics = useMemo(() => {
@@ -147,6 +164,9 @@ export default function UnitsPage() {
     return groups
   }, [filteredUnits])
 
+  const addBuilding = properties.find(property => property.id === (selectedPropertyId || properties[0]?.id))
+  const sharing = newSharing ?? (isSharedProperty(addBuilding?.property_type) ? '1' : '')
+
   const handleAddUnit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedPropertyId && properties.length === 0) {
@@ -165,10 +185,11 @@ export default function UnitsPage() {
         property_id: propId,
         unit_number: newUnitNumber,
         floor_number: Number(newFloorNumber),
-        unit_type: newUnitType,
+        unit_type: sharing ? "Room" : newUnitType,
+        sharing_capacity: sharing ? Number(sharing) : undefined,
         monthly_rent: parseFloat(newMonthlyRent),
         maintenance_charge: parseFloat(newMaintenance) || 0,
-        security_deposit: parseFloat(newDeposit) || (parseFloat(newMonthlyRent) * 2),
+        security_deposit: newDeposit === "" ? Number(newMonthlyRent) * 2 : Number(newDeposit),
       })
       success('Unit created successfully!')
       setShowAddUnit(false)
@@ -402,7 +423,7 @@ export default function UnitsPage() {
 
       {/* UNITS CONTENT */}
       {isLoading ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '0.875rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '0.875rem' }}>
           {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
       ) : hasError ? (
@@ -432,7 +453,7 @@ export default function UnitsPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <span style={{ fontWeight: 800, fontSize: '0.9375rem', color: 'rgb(var(--foreground))' }}>
-                      Floor {floor}
+                      {floor === '0' ? 'Ground floor' : `Floor ${floor}`}
                     </span>
                     <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))' }}>
                       ({floorUnits.length} Flats • {floorUnits.filter((u) => u.status === 'occupied').length} Occupied)
@@ -440,17 +461,19 @@ export default function UnitsPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '0.625rem' }}>
+                {!statusFilter && <SharedRoomCounts units={units.filter(unit => unit.floor_number === Number(floor))} />}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 180px), 1fr))', gap: '0.625rem' }}>
                   {floorUnits.map((u) => {
                     const isOcc = u.status === 'occupied'
+                    const colors = unitStatusColors(u.status)
                     return (
                       <div
                         key={u.id}
                         style={{
                           padding: '0.75rem',
                           borderRadius: '0.5rem',
-                          background: isOcc ? '#ECFDF5' : u.status === 'vacant' ? '#EFF6FF' : '#FFFBEB',
-                          border: `1.5px solid ${isOcc ? '#A7F3D0' : u.status === 'vacant' ? '#BFDBFE' : '#FDE68A'}`,
+                          background: colors.background,
+                          border: `1.5px solid ${colors.border}`,
                           display: 'flex',
                           flexDirection: 'column',
                           justifyContent: 'space-between',
@@ -460,19 +483,19 @@ export default function UnitsPage() {
                         <div>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
                             <span style={{ fontWeight: 900, fontSize: '0.9375rem', color: 'rgb(var(--foreground))' }}>
-                              Flat {u.unit_number}
+                              {unitSpaceLabel(u)}
                             </span>
-                            <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '0.1rem 0.3rem', borderRadius: 4, background: 'rgb(var(--card))' }}>
-                              {u.unit_type}
-                            </span>
+                            <UnitStatusBadge status={u.status} />
                           </div>
-                          <p style={{ fontSize: '0.75rem', fontWeight: 800, color: isOcc ? '#065F46' : '#1E40AF', margin: 0, fontVariantNumeric: 'tabular-nums' }}>
+                          <p style={{ fontSize: '0.75rem', fontWeight: 800, color: colors.foreground, margin: 0, fontVariantNumeric: 'tabular-nums' }}>
                             {formatCurrency(u.monthly_rent)}/mo
                           </p>
                           <p style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', margin: '0.15rem 0 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {u.tenant_name ? <><UserRound className="inline-icon" size={13} aria-hidden="true" />{u.tenant_name}</> : 'Vacant'}
+                            {isOcc ? <><UserRound className="inline-icon" size={13} aria-hidden="true" />{u.tenant_name || 'Resident'}</> : u.unit_type}
                           </p>
                         </div>
+
+                        <UnitMoveOutNotice unit={u} onEdit={() => setNoticeUnit(u)} />
 
                         <div style={{ display: 'flex', gap: '0.25rem', marginTop: '0.5rem' }}>
                           <button
@@ -493,7 +516,7 @@ export default function UnitsPage() {
                             >
                               Assign
                             </button>
-                          ) : (
+                          ) : u.tenant_id ? (
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
@@ -502,7 +525,7 @@ export default function UnitsPage() {
                             >
                               Vacate
                             </button>
-                          )}
+                          ) : null}
                         </div>
                       </div>
                     )
@@ -516,22 +539,24 @@ export default function UnitsPage() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
             gap: '0.875rem',
           }}
         >
           {filteredUnits.map((unit) => {
             const cleanPhone = unit.tenant_phone?.replace(/\D/g, '') || ''
+            const colors = unitStatusColors(unit.status)
             return (
               <div
                 key={unit.id}
                 className="card card-hover"
-                style={{
-                  padding: '0.875rem 1rem',
+                                 style={{
+                                   minWidth: 0,
+                                   padding: '0.875rem 1rem',
                   borderRadius: '0.75rem',
-                  background: 'rgb(var(--card))',
-                  border: '1px solid rgb(var(--border))',
-                  borderLeft: `4px solid ${unit.status === 'occupied' ? '#10B981' : unit.status === 'vacant' ? '#3B82F6' : '#F59E0B'}`,
+                  background: colors.background,
+                  border: `1px solid ${colors.border}`,
+                  borderLeft: `4px solid ${colors.accent}`,
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
@@ -540,11 +565,11 @@ export default function UnitsPage() {
               >
                 <div>
                   {/* Header */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.375rem', marginBottom: '0.5rem' }}>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-                        <h3 style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, color: 'rgb(var(--foreground))' }}>
-                          Flat {unit.unit_number}
+                        <h3 style={{ fontWeight: 800, fontSize: '0.9375rem', margin: 0, color: colors.foreground }}>
+                                                   {unitSpaceLabel(unit)}
                         </h3>
                         <span style={{ fontSize: '0.6875rem', fontWeight: 700, padding: '0.1rem 0.375rem', borderRadius: 4, background: 'rgb(var(--secondary))', color: '#475569' }}>
                           {unit.unit_type}
@@ -585,7 +610,7 @@ export default function UnitsPage() {
                         <Edit3 size={13} />
                         <span>Edit</span>
                       </button>
-                      <StatusBadge status={unit.status} />
+                      <UnitStatusBadge status={unit.status} />
                     </div>
                   </div>
 
@@ -602,23 +627,27 @@ export default function UnitsPage() {
                   </div>
                 </div>
 
+                <UnitMoveOutNotice unit={unit} onEdit={() => setNoticeUnit(unit)} />
+
                 {/* Footer Tenant Info or Assign Action */}
                 <div>
-                  {unit.tenant_name ? (
+                  {unit.status === 'occupied' ? (
                     <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '0.5rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                         <div>
                           <p style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', margin: 0, fontWeight: 600 }}>Resident</p>
-                          <p style={{ fontWeight: 700, fontSize: '0.8125rem', margin: 0, color: 'rgb(var(--foreground))' }}>{unit.tenant_name}</p>
+                          <p style={{ fontWeight: 700, fontSize: '0.8125rem', margin: 0, color: 'rgb(var(--foreground))' }}>{unit.tenant_name || 'Resident'}</p>
                         </div>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm"
-                          style={{ color: '#E11D48', padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}
-                          onClick={() => setVacatingUnit(unit)}
-                        >
-                          <UserMinus size={13} /> Vacate
-                        </button>
+                        {unit.tenant_id && (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            style={{ color: '#E11D48', padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}
+                            onClick={() => setVacatingUnit(unit)}
+                          >
+                            <UserMinus size={13} /> Vacate
+                          </button>
+                        )}
                       </div>
 
                       {unit.tenant_phone && (
@@ -659,6 +688,18 @@ export default function UnitsPage() {
             )
           })}
         </div>
+      )}
+
+      {noticeUnit && (
+        <MoveOutNoticeModal
+          key={noticeUnit.id}
+          unit={noticeUnit}
+          onClose={() => setNoticeUnit(null)}
+          onSaved={() => {
+            setNoticeUnit(null)
+            void loadData()
+          }}
+        />
       )}
 
       {/* ADD UNIT MODAL WITH SMART PILLS & DEPOSIT MULTIPLIER */}
@@ -705,8 +746,9 @@ export default function UnitsPage() {
             </div>
           </div>
 
-          {/* Visual Configuration Selector Pills */}
-          <div>
+          <SharingSelect value={sharing} onChange={setNewSharing} />
+
+          {!sharing && <div>
             <label className="input-label" style={{ fontWeight: 700, fontSize: '0.8125rem', marginBottom: '0.35rem', display: 'block' }}>
               Configuration / Layout *
             </label>
@@ -732,7 +774,7 @@ export default function UnitsPage() {
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
 
           {/* Financials: Monthly Rent + Quick Multipliers */}
           <div style={{ background: 'rgb(var(--background))', padding: '0.75rem', borderRadius: '0.625rem', border: '1px solid rgb(var(--border))' }}>
@@ -743,6 +785,8 @@ export default function UnitsPage() {
                   type="number"
                   className="input"
                   placeholder="e.g. 18000"
+                  min={0}
+                  step="0.01"
                   value={newMonthlyRent}
                   onChange={(e) => {
                     const val = e.target.value
@@ -760,6 +804,8 @@ export default function UnitsPage() {
                   type="number"
                   className="input"
                   placeholder="e.g. 36000"
+                  min={0}
+                  step="0.01"
                   value={newDeposit}
                   onChange={(e) => setNewDeposit(e.target.value)}
                 />
@@ -849,7 +895,7 @@ export default function UnitsPage() {
 
       {/* ASSIGN TENANT MODAL */}
       {assigningUnit && (
-        <Modal isOpen={true} onClose={() => setAssigningUnit(null)} title={`Assign Resident to Flat ${assigningUnit.unit_number}`} maxWidth="480px">
+        <Modal isOpen={true} onClose={() => setAssigningUnit(null)} title={`Assign resident to ${unitSpaceLabel(assigningUnit)}`} maxWidth="480px">
           <form onSubmit={handleAssignTenant} style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
             <div className="form-group">
               <label className="input-label">Select Tenant *</label>

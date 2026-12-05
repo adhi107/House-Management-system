@@ -1,0 +1,63 @@
+.tenant-assign {
+  display: grid;
+  gap: .9rem;
+  min-width: 0;
+  padding: clamp(.85rem, 3vw, 1.25rem);
+  margin-bottom: 1.25rem;
+}
+
+.tenant-assign-header, .tenant-assign-retry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .7rem;
+}
+
+.tenant-assign-header > div { flex: 1 1 11rem; min-width: 0; }
+.tenant-assign-header h2 { margin: 0; font-size: 1rem; font-weight: 800; }
+.tenant-assign p { margin: 0; color: rgb(var(--muted-foreground)); font-size: .8125rem; }
+.tenant-assign-icon { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: .65rem; background: rgb(var(--accent)); color: rgb(var(--accent-foreground)); }
+.tenant-assign-toggle { display: flex; align-items: center; gap: .55rem; min-height: 2.75rem; font-weight: 700; font-size: .8125rem; cursor: pointer; }
+.tenant-assign-toggle > input { width: 1.125rem; height: 1.125rem; accent-color: rgb(var(--primary)); }
+.tenant-assign-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.tenant-assign-field { display: grid; gap: .35rem; min-width: 0; font-size: .8125rem; font-weight: 700; }
+.tenant-assign-select, .tenant-assign-field input {
+  min-height: 2.75rem;
+  width: 100%;
+  min-width: 0;
+  padding: .5rem .65rem;
+  border: 1px solid rgb(var(--border));
+  border-radius: .65rem;
+  background: rgb(var(--card));
+  color: rgb(var(--foreground));
+  font-size: .875rem;
+}
+.tenant-assign-select { display: flex; align-items: center; gap: .5rem; text-align: left; }
+.tenant-assign-select > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tenant-assign-select svg, .tenant-assign-option svg { flex-shrink: 0; }
+.tenant-assign-select:disabled { opacity: .65; }
+.tenant-assign-menu {
+  z-index: 120;
+  width: var(--radix-select-trigger-width);
+  max-width: var(--radix-select-content-available-width);
+  max-height: min(18rem, var(--radix-select-content-available-height));
+  overflow: hidden;
+  border: 1px solid rgb(var(--border));
+  border-radius: .65rem;
+  background: rgb(var(--card));
+  color: rgb(var(--foreground));
+  box-shadow: 0 12px 30px rgb(20 30 40 / .16);
+}
+
+.tenant-assign-menu > div { padding: .25rem; max-height: min(18rem, var(--radix-select-content-available-height)); }
+.tenant-assign-option { display: flex; justify-content: space-between; align-items: center; gap: .45rem; min-height: 2.75rem; padding: .5rem .65rem; border-radius: .45rem; font-size: .875rem; font-weight: 650; overflow-wrap: anywhere; outline: none; cursor: pointer; }
+.tenant-assign-option small { display: block; margin-top: .125rem; font-size: .75rem; color: rgb(var(--muted-foreground)); font-weight: 500; }
+.tenant-assign-option[data-highlighted], .tenant-assign-option[data-state='checked'] { background: rgb(var(--accent)); color: rgb(var(--accent-foreground)); }
+.tenant-assign-charges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin: 0; padding: .65rem; background: rgb(var(--background)); border: 1px solid rgb(var(--border)); border-radius: .7rem; }
+.tenant-assign-charges dt { font-size: .75rem; color: rgb(var(--muted-foreground)); }
+.tenant-assign-charges dd { margin: .125rem 0 0; font-size: .875rem; font-weight: 800; overflow-wrap: anywhere; }
+
+@media (max-width: 520px) {
+  .tenant-assign-grid { grid-template-columns: minmax(0, 1fr); }
+  .tenant-assign-field input { font-size: 1rem; }
+}
