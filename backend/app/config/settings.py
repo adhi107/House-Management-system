@@ -1,6 +1,7 @@
 from pydantic_settings import BaseSettings
-from pydantic import EmailStr, SecretStr
+from pydantic import EmailStr, Field, SecretStr, field_validator
 from typing import List
+from urllib.parse import urlsplit
 import os
 
 
@@ -43,6 +44,21 @@ class Settings(BaseSettings):
 
     # CORS
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
+
+    # Central WhatsApp integration
+    WHATSAPP_DELIVERY_ENABLED: bool = False
+    WHATSAPP_API_BASE_URL: str = "https://bot.skillscanjobs.site/api/v1/integrations/"
+    WHATSAPP_MASTER_KEY: SecretStr | None = None
+
+    @field_validator("WHATSAPP_API_BASE_URL")
+    @classmethod
+    def whatsapp_https_url(cls, value: str) -> str:
+        parsed = urlsplit(value)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError("WhatsApp API base URL must be an HTTPS URL without credentials, query, or fragment")
+        return value.rstrip("/") + "/"
+
+    WHATSAPP_SEND_HOUR: int = Field(default=9, ge=0, le=23)
 
     # Email
     SMTP_HOST: str = "smtp.gmail.com"

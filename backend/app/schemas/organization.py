@@ -1,6 +1,6 @@
 from app.schemas.branding import LogoImage
-from pydantic import BaseModel, EmailStr, Field
-from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, StrictBool
+from typing import Annotated, Optional, List, Dict, Any
 from app.models.enums import OrganizationStatus, OrganizationPlan
 
 
@@ -13,6 +13,13 @@ class ContactDetails(BaseModel):
     pincode: Optional[str] = None
 
 
+WhatsAppAPIKey = Annotated[SecretStr, Field(min_length=1, max_length=512)]
+
+
+class OrganizationCreateSettings(BaseModel):
+    feature_whatsapp: StrictBool = False
+
+
 class OrganizationCreate(BaseModel):
     logo_image: Optional[LogoImage] = None
     name: str = Field(..., min_length=2, max_length=100)
@@ -23,6 +30,41 @@ class OrganizationCreate(BaseModel):
     owner_email: Optional[EmailStr] = None
     owner_phone: Optional[str] = None
     owner_password: Optional[str] = None
+    settings: OrganizationCreateSettings = Field(default_factory=OrganizationCreateSettings)
+    whatsapp_api_key: WhatsAppAPIKey | None = Field(default=None, exclude=True)
+
+
+DeliveryTime = Annotated[str, Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")]
+
+
+class RentReminderRule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: StrictBool = True
+    delivery_time: DeliveryTime | None = None
+
+
+class RentReminderWithOffset(RentReminderRule):
+    days: int = Field(strict=True, ge=1, le=365)
+
+
+class WhatsAppRentNotifications(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    delivery_time: DeliveryTime = "09:00"
+    upcoming: RentReminderWithOffset = Field(default_factory=lambda: RentReminderWithOffset(days=3))
+    due_today: RentReminderRule = Field(default_factory=RentReminderRule)
+    overdue: RentReminderWithOffset = Field(default_factory=lambda: RentReminderWithOffset(days=2))
+    follow_up: RentReminderWithOffset = Field(default_factory=lambda: RentReminderWithOffset(days=5))
+    payment_confirmation: StrictBool = True
+
+    def reminder_rules(self):
+        return (
+            ("upcoming", self.upcoming, -self.upcoming.days),
+            ("due_today", self.due_today, 0),
+            ("overdue", self.overdue, self.overdue.days),
+            ("follow_up", self.follow_up, self.follow_up.days),
+        )
 
 
 class OrganizationUpdate(BaseModel):
@@ -31,6 +73,7 @@ class OrganizationUpdate(BaseModel):
     contact_details: Optional[ContactDetails] = None
     plan: Optional[OrganizationPlan] = None
     settings: Optional[Dict[str, Any]] = None
+    whatsapp_api_key: WhatsAppAPIKey | None = Field(default=None, exclude=True)
 
 
 class OrganizationStatusUpdate(BaseModel):

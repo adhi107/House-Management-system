@@ -11,6 +11,7 @@ from app.models.enums import UnitStatus
 from app.services.booking_holds import active_hold, unheld_filter
 from app.services.unit_occupancy import occupancy_today
 from app.utils.helpers import utcnow
+from app.services.whatsapp_events import append_intents, intent
 
 logger = logging.getLogger(__name__)
 OPEN_TRANSFER_STATES = ("preparing", "scheduled", "applying", "cancelling")
@@ -35,6 +36,13 @@ def pending_transfer_view(assignment: dict) -> dict:
     return {key: plan[key] for key in (
         "id", "state", "effective_date", "unit_id", "unit_number", "property_name", "room_number", "bed_number",
     )}
+
+
+def transfer_intent(source, plan, stage):
+    return append_intents(intent(
+        "occupancy.updated", f"transfer_{stage}", version=plan["id"], recipient_id=source["tenant_id"],
+        property_id=plan["property_id"], unit_id=plan["unit_id"], source_property_id=source["property_id"],
+    ))
 
 
 async def schedule_transfer(db, source: dict, unit: dict, building: dict, data) -> dict:
@@ -92,7 +100,8 @@ async def schedule_transfer(db, source: dict, unit: dict, building: dict, data) 
         raise HTTPException(409, "The destination changed or is held for another booking or transfer")
     await db.tenant_assignments.update_one(
         {**source_key, "room_transfer.state": "preparing"},
-        {"$set": {"room_transfer.state": "scheduled"}},
+        {"$set": {"room_transfer.state": "scheduled"},
+         **(transfer_intent(source, plan, "scheduled") if data.joining_date > occupancy_today() else {})},
     )
     plan["state"] = "scheduled"
     if data.joining_date == occupancy_today() and await apply_transfer(db, source["_id"]):
@@ -121,7 +130,7 @@ async def _finish_cancellation(db, source):
     )
     await db.tenant_assignments.update_one(
         {**scope, "_id": source["_id"], "room_transfer.id": plan["id"], "room_transfer.state": "cancelling"},
-        {"$set": {"room_transfer.state": "cancelled"}},
+        {"$set": {"room_transfer.state": "cancelled"}, **transfer_intent(source, plan, "cancelled")},
     )
 
 
@@ -187,7 +196,8 @@ async def apply_transfer(db, source_id) -> bool:
     )
     await db.units.update_one(dest_key, {"$unset": {"transfer_hold": ""}})
     await db.tenant_assignments.update_one(
-        source_key, {"$set": {"room_transfer.state": "completed"}, "$unset": {"room_transfer.lease_until": ""}},
+        source_key, {"$set": {"room_transfer.state": "completed"}, "$unset": {"room_transfer.lease_until": ""},
+                     **transfer_intent(source, plan, "completed")},
     )
     return True
 
@@ -203,7 +213,9 @@ async def process_due_transfers(db):
                                             "transfer_hold.id": plan["id"]}, {"_id": 1})
             await db.tenant_assignments.update_one(
                 {"_id": source["_id"], "room_transfer.id": plan["id"], "room_transfer.state": "preparing"},
-                {"$set": {"room_transfer.state": "scheduled" if held else "cancelled"}},
+                {"$set": {"room_transfer.state": "scheduled" if held else "cancelled"},
+                 **(transfer_intent(source, plan, "scheduled")
+                    if held and plan["effective_date"] > occupancy_today().isoformat() else {})},
             )
     async for source in db.tenant_assignments.find(_due_transfers(now), {"_id": 1}):
         try:

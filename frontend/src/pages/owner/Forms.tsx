@@ -108,6 +108,7 @@ export function AddPropertyPage() {
     state: 'Telangana',
     pincode: '500081',
     booking_contact_phone: '',
+    whatsapp_enabled: false,
     total_floors: 4,
     description: '',
   })
@@ -176,6 +177,7 @@ export function AddPropertyPage() {
         state: form.state.trim(),
         pincode: form.pincode.trim(),
         booking_contact_phone: form.booking_contact_phone.trim() || undefined,
+        whatsapp_enabled: form.whatsapp_enabled,
         total_floors: form.total_floors,
         first_floor: plan.firstFloor,
         inventory,
@@ -432,6 +434,12 @@ export function AddPropertyPage() {
               aria-describedby="prop-booking-phone-hint" />
             <p className="input-hint" id="prop-booking-phone-hint">Shown on this building’s booking page. Leave blank to use the owner’s account phone.</p>
           </FormField>
+
+          <label className="input-label flex items-center gap-2">
+            <input type="checkbox" checked={form.whatsapp_enabled}
+              onChange={event => setForm(current => ({ ...current, whatsapp_enabled: event.target.checked }))} />
+            WhatsApp alerts
+          </label>
 
           {/* Quick Metro City Pills */}
           <div style={{ marginBottom: '0.875rem' }}>

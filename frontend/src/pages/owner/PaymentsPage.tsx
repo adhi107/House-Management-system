@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react'
-import { rentApi } from '../../api/client'
+import React, { useRef, useState, useEffect } from 'react'
+import { paymentRequestKey, rentApi } from '../../api/client'
 import { Payment, RentInvoice, PaymentMethod } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
@@ -486,6 +486,7 @@ function RecordPaymentModal({
   const { success, error } = useToast()
   const [invoices, setInvoices] = useState<RentInvoice[]>([])
   const [selectedInvoiceId, setSelectedInvoiceId] = useState('')
+  const paymentRequest = useRef<ReturnType<typeof paymentRequestKey> | null>(null)
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('upi')
   const [reference, setReference] = useState('')
@@ -543,14 +544,17 @@ function RecordPaymentModal({
 
     setIsLoading(true)
     try {
-      await rentApi.recordPayment({
+      const payload = {
         invoice_id: selectedInvoiceId,
         amount: parseFloat(amount),
         payment_method: method,
         transaction_reference: reference.trim() || undefined,
         payment_date: date,
         notes: notes.trim() || undefined,
-      })
+      }
+      paymentRequest.current = paymentRequestKey(paymentRequest.current, payload)
+      await rentApi.recordPayment(payload, paymentRequest.current.key)
+      paymentRequest.current = null
       success('Payment recorded & digital receipt issued successfully!')
       onSuccess()
     } catch (err) {

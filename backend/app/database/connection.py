@@ -1,3 +1,4 @@
+from pymongo.errors import OperationFailure
 from motor.motor_asyncio import AsyncIOMotorClient
 from app.config.settings import settings
 import logging
@@ -14,6 +15,7 @@ async def connect_db():
     client = AsyncIOMotorClient(settings.MONGODB_URL)
     db = client[settings.MONGODB_DATABASE]
     await _create_indexes(db)
+    await _create_whatsapp_indexes(db)
     logger.info("Connected to MongoDB successfully.")
 
 
@@ -121,3 +123,36 @@ async def _create_indexes(database):
         logger.info("Multi-tenant MongoDB indexes initialized successfully.")
     except Exception as e:
         logger.warning(f"Index initialization note: {e}")
+
+
+async def _create_whatsapp_indexes(database):
+    # WhatsApp intent discovery and organization-scoped tracking
+    from app.services.whatsapp_events import PENDING, SOURCES
+    for collection in SOURCES:
+        await database[collection].create_index(f"{PENDING}.0", sparse=True)
+    await database.whatsapp_integrations.create_index("external_tenant_id", unique=True)
+    integrations = database.whatsapp_integrations
+    await integrations.create_index(
+        "credential_ref", name="legacy_credential_ref", unique=True,
+        partialFilterExpression={"credential_ref": {"$type": "string"}},
+    )
+    indexes = await integrations.index_information()
+    if "credential_ref_1" in indexes:
+        try:
+            await integrations.drop_index("credential_ref_1")
+        except OperationFailure as error:
+            if error.code != 27:  # Another worker already removed the old index.
+                raise
+    await database.whatsapp_recipients.create_index(
+        [("organization_id", 1), ("role", 1), ("recipient_id", 1)], unique=True,
+    )
+    await database.whatsapp_outbox.create_index([("state", 1), ("available_at", 1)])
+    await database.whatsapp_outbox.create_index([("state", 1), ("tracking_at", 1)])
+    await database.whatsapp_outbox.create_index([("organization_id", 1), ("created_at", -1)])
+    await database.whatsapp_outbox.create_index([("organization_id", 1), ("property_id", 1), ("created_at", -1)])
+    await database.whatsapp_outbox.create_index([("organization_id", 1), ("source_property_id", 1), ("created_at", -1)])
+    await database.whatsapp_outbox.create_index([("organization_id", 1), ("source_id", 1), ("event", 1)])
+    await database.rent_invoices.create_index([("organization_id", 1), ("due_date", 1)])
+    await database.rent_invoices.create_index("pending_rent_payments.0", sparse=True)
+    await database.rental_agreements.create_index([("organization_id", 1), ("end_date", 1)])
+    await database.room_bookings.create_index([("status", 1), ("whatsapp_assignment_deferred", 1), ("hold_until", 1)])

@@ -39,6 +39,7 @@ class PaymentClaimCreate(BaseModel):
 
 
 class PaymentClaimVerify(BaseModel):
+    reported_at: Optional[str] = None
     approved: bool
     verified_amount: Optional[float] = None
     rejection_reason: Optional[str] = None

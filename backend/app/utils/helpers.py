@@ -20,6 +20,8 @@ def serialize_doc(doc: dict) -> dict:
         return None
     result = {}
     for key, value in doc.items():
+        if key in ("whatsapp_pending", "whatsapp_assignment_deferred", "pending_rent_payments", "rent_payment_result"):
+            continue
         if isinstance(value, ObjectId):
             result[key] = str(value)
         elif isinstance(value, dict):

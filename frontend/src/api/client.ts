@@ -193,12 +193,17 @@ export const tenantApi = {
 }
 
 // Rent & Payments
+export function paymentRequestKey(previous: { payload: string; key: string } | null, data: object) {
+  const payload = JSON.stringify(data)
+  return previous?.payload === payload ? previous : { payload, key: crypto.randomUUID() }
+}
+
 export const rentApi = {
   listInvoices: (params?: object) => api.get('/rent/invoices', { params }),
   getInvoice: (id: string) => api.get(`/rent/invoices/${id}`),
   createInvoice: (data: object) => api.post('/rent/invoices', data),
   generateMonthly: (data: object) => api.post('/rent/generate', data),
-  recordPayment: (data: object) => api.post('/rent/payments', data),
+  recordPayment: (data: object, key: string) => api.post('/rent/payments', data, { headers: { 'Idempotency-Key': key } }),
   listPayments: (params?: object) => api.get('/rent/payments', { params }),
   reportPayment: (invoiceId: string, data: object) => api.post(`/rent/invoices/${invoiceId}/report-payment`, data),
   verifyPayment: (invoiceId: string, data: object) => api.post(`/rent/invoices/${invoiceId}/verify-payment`, data),

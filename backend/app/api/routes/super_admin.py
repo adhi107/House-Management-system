@@ -1,7 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from app.database.connection import get_db
 from app.api.dependencies.auth import require_super_admin, log_audit_event
+from app.services.whatsapp_credentials import credential_configured, prepare_credential, save_credential
+from pymongo.errors import DuplicateKeyError
 from app.schemas.organization import (
+    WhatsAppRentNotifications,
     OrganizationCreate,
     OrganizationUpdate,
     OrganizationStatusUpdate,
@@ -14,6 +17,7 @@ from app.models.enums import UserRole, OrganizationStatus, OrganizationPlan, Aud
 from app.core.security import hash_password
 from app.utils.helpers import utcnow, serialize_doc
 from bson import ObjectId
+from pydantic import ValidationError
 from pymongo import ReturnDocument
 from typing import Optional
 import secrets
@@ -112,11 +116,18 @@ async def list_organizations(
     orgs_cursor = db.organizations.find(flt).sort("created_at", -1).skip((page - 1) * per_page).limit(per_page)
     orgs_raw = await orgs_cursor.to_list(None)
 
+    mappings = {
+        row["_id"]: row async for row in db.whatsapp_integrations.find(
+            {"_id": {"$in": [str(org["_id"]) for org in orgs_raw]}},
+            {"encrypted_api_key": 1, "credential_ref": 1},
+        )
+    }
     result = []
     for org in orgs_raw:
         data = serialize_doc(org)
         org_id = str(data.pop("_id", data.get("id")))
         data["id"] = org_id
+        data["whatsapp_key_configured"] = credential_configured(mappings.get(org_id))
 
         # Attach Owner info
         if data.get("owner_user_id"):
@@ -144,40 +155,34 @@ async def create_organization(
     current_admin=Depends(require_super_admin),
     db=Depends(get_db),
 ):
-    # Check duplicate code
-    existing = await db.organizations.find_one({"organization_code": data.organization_code.upper().strip()})
-    if existing:
-        raise HTTPException(status_code=400, detail="Organization code already exists")
+    client_code = data.organization_code.upper().strip()
+    if len(client_code) < 2:
+        raise HTTPException(422, "Client Code must contain at least two characters")
+    if await db.organizations.find_one({"organization_code": client_code}):
+        raise HTTPException(400, "Organization code already exists")
 
     org_id = ObjectId()
-    owner_user_id = None
-
-    # Optionally create and attach primary Owner user
+    owner = None
     if data.owner_email and data.owner_password and data.owner_name:
-        existing_user = await db.users.find_one({"email": data.owner_email.lower().strip()})
-        if existing_user:
-            raise HTTPException(status_code=400, detail="Owner email is already registered")
-
-        new_user = {
-            "_id": ObjectId(),
-            "email": data.owner_email.lower().strip(),
-            "hashed_password": hash_password(data.owner_password),
-            "full_name": data.owner_name,
-            "phone": data.owner_phone or "",
-            "role": UserRole.OWNER,
-            "organization_id": str(org_id),
-            "is_active": True,
-            "created_at": utcnow(),
-            "updated_at": utcnow(),
+        email = data.owner_email.lower().strip()
+        if await db.users.find_one({"email": email}):
+            raise HTTPException(400, "Owner email is already registered")
+        owner = {
+            "_id": ObjectId(), "email": email, "hashed_password": hash_password(data.owner_password),
+            "full_name": data.owner_name, "phone": data.owner_phone or "", "role": UserRole.OWNER,
+            "organization_id": str(org_id), "is_active": True, "created_at": utcnow(), "updated_at": utcnow(),
         }
-        await db.users.insert_one(new_user)
-        owner_user_id = str(new_user["_id"])
+
+    enabled = data.settings.feature_whatsapp
+    if data.whatsapp_api_key is not None and not enabled:
+        raise HTTPException(422, "Enable WhatsApp Alerts before setting its API key")
+    credential = await prepare_credential(str(org_id), client_code, data.whatsapp_api_key) if enabled else None
 
     org_doc = {
         "_id": org_id,
         "name": data.name,
-        "organization_code": data.organization_code.upper().strip(),
-        "owner_user_id": owner_user_id,
+        "organization_code": client_code,
+        "owner_user_id": str(owner["_id"]) if owner else None,
         "contact_details": data.contact_details.model_dump() if data.contact_details else {},
         "status": OrganizationStatus.ACTIVE,
         "plan": data.plan,
@@ -185,11 +190,28 @@ async def create_organization(
         "settings": {
             "allow_tenant_portal": True,
             "rent_grace_period_days": 5,
+            "feature_whatsapp": enabled,
         },
         "created_at": utcnow(),
         "updated_at": utcnow(),
     }
-    await db.organizations.insert_one(org_doc)
+    try:
+        if credential:
+            await save_credential(db, str(org_id), credential)
+        if owner:
+            await db.users.insert_one(owner)
+        await db.organizations.insert_one(org_doc)
+    except Exception as error:
+        if not await db.organizations.find_one({"_id": org_id}, {"_id": 1}):
+            if owner:
+                await db.users.delete_one({"_id": owner["_id"], "organization_id": str(org_id)})
+            if credential:
+                await db.whatsapp_integrations.delete_one({
+                    "_id": str(org_id), "credential_version": credential["credential_version"],
+                })
+            if isinstance(error, DuplicateKeyError):
+                raise HTTPException(409, "Organization code or owner email is already registered") from None
+            raise
 
     # Audit log
     await log_audit_event(
@@ -227,6 +249,11 @@ async def get_organization(
 
     data = serialize_doc(org)
     data["id"] = data.pop("_id", data.get("id"))
+
+    mapping = await db.whatsapp_integrations.find_one(
+        {"_id": str(org["_id"])}, {"encrypted_api_key": 1, "credential_ref": 1},
+    )
+    data["whatsapp_key_configured"] = credential_configured(mapping)
 
     # Owner details
     if data.get("owner_user_id"):
@@ -273,9 +300,45 @@ async def update_organization(
         k: v for k, v in data.model_dump(exclude_unset=True).items()
         if v is not None or k == "logo_image"
     }
+    patch_settings = updates.pop("settings", None) or {}
+    if patch_settings:
+        if any(not key or "." in key or key.startswith("$") for key in patch_settings):
+            raise HTTPException(422, "Invalid organization setting name")
+        if patch_settings.keys() & {"whatsapp_api_key", "encrypted_api_key", "credential_ref"}:
+            raise HTTPException(422, "Supply the WhatsApp API key through its dedicated field")
+        if "feature_whatsapp" in patch_settings and not isinstance(patch_settings["feature_whatsapp"], bool):
+            raise HTTPException(422, "WhatsApp setting must be a boolean")
+        if "whatsapp_rent_notifications" in patch_settings:
+            incoming = patch_settings["whatsapp_rent_notifications"]
+            if not isinstance(incoming, dict):
+                raise HTTPException(422, "WhatsApp rent notification settings must be an object")
+            saved = (org.get("settings") or {}).get("whatsapp_rent_notifications", {})
+            defaults = WhatsAppRentNotifications().model_dump()
+            merged = {**defaults, **saved}
+            for key, value in incoming.items():
+                if key in ("upcoming", "due_today", "overdue", "follow_up") and isinstance(value, dict):
+                    value = {**merged[key], **value}
+                merged[key] = value
+            try:
+                policy = WhatsAppRentNotifications.model_validate(merged)
+            except ValidationError as error:
+                raise HTTPException(422, error.errors(include_context=False, include_url=False, include_input=False)) from None
+            patch_settings["whatsapp_rent_notifications"] = policy.model_dump()
+        updates.update({f"settings.{key}": value for key, value in patch_settings.items()})
+    was_enabled = (org.get("settings") or {}).get("feature_whatsapp") is True
+    enabled = patch_settings.get("feature_whatsapp", was_enabled)
+    if data.whatsapp_api_key is not None and not enabled:
+        raise HTTPException(422, "Enable WhatsApp Alerts before setting its API key")
+    if enabled and (not was_enabled or data.whatsapp_api_key is not None):
+        organization_id = str(org["_id"])
+        mapping = await db.whatsapp_integrations.find_one({"_id": organization_id})
+        credential = await prepare_credential(organization_id, org["organization_code"], data.whatsapp_api_key, mapping)
+        if credential:
+            await save_credential(db, organization_id, credential, mapping)
+
     if updates:
         updates["updated_at"] = utcnow()
-        await db.organizations.update_one({"_id": ObjectId(org_id)}, {"$set": updates})
+        await db.organizations.update_one({"_id": org["_id"]}, {"$set": updates})
 
     # Audit log
     await log_audit_event(

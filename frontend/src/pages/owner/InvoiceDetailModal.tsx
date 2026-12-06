@@ -73,6 +73,7 @@ export default function InvoiceDetailModal({
     try {
       await rentApi.verifyPayment(invoice.id, {
         approved: true,
+        reported_at: invoice.claimed_payment?.reported_at,
         verified_amount: invoice.claimed_payment?.amount || invoice.pending_amount,
       })
       success(`Payment approved & official receipt generated for ${invoice.tenant_name || 'Tenant'}!`)
@@ -90,6 +91,7 @@ export default function InvoiceDetailModal({
     try {
       await rentApi.verifyPayment(invoice.id, {
         approved: false,
+        reported_at: invoice.claimed_payment?.reported_at,
         rejection_reason: rejectionReason.trim() || 'Payment not matched in bank statement',
       })
       info('Payment claim rejected. Tenant has been notified.')

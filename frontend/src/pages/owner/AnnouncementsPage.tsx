@@ -213,6 +213,7 @@ function CreateAnnouncementModal({
   const [title, setTitle] = useState('')
   const [message, setMessage] = useState('')
   const [target, setTarget] = useState('all')
+  const [sendWhatsApp, setSendWhatsApp] = useState(false)
   const [propertyId, setPropertyId] = useState('')
   const [tenantId, setTenantId] = useState('')
   const [properties, setProperties] = useState<Property[]>([])
@@ -235,6 +236,7 @@ function CreateAnnouncementModal({
         title: title.trim(),
         message: message.trim(),
         target,
+        send_whatsapp: sendWhatsApp,
         property_id: target === 'building' ? propertyId : undefined,
         tenant_id: target === 'tenant' ? tenantId : undefined,
       })
@@ -396,6 +398,11 @@ function CreateAnnouncementModal({
               onChange={(e) => setMessage(e.target.value)}
             />
           </div>
+
+          <label className="input-label flex items-center gap-2">
+            <input type="checkbox" checked={sendWhatsApp} onChange={event => setSendWhatsApp(event.target.checked)} />
+            Also queue for WhatsApp when delivery is enabled
+          </label>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>

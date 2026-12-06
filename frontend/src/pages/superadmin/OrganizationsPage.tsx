@@ -57,6 +57,8 @@ export default function OrganizationsPage() {
   const [ownerEmail, setOwnerEmail] = useState('')
   const [ownerPhone, setOwnerPhone] = useState('')
   const [ownerPassword, setOwnerPassword] = useState('')
+  const [createWhatsApp, setCreateWhatsApp] = useState(false)
+  const [createWhatsAppKey, setCreateWhatsAppKey] = useState('')
   const [logo, setLogo] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -80,6 +82,12 @@ export default function OrganizationsPage() {
     loadData()
   }, [statusFilter, searchQuery])
 
+  const closeCreateOrg = () => {
+    setShowCreateModal(false)
+    setCreateWhatsApp(false)
+    setCreateWhatsAppKey('')
+  }
+
   const handleCreateOrg = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!name || !code) {
@@ -98,9 +106,11 @@ export default function OrganizationsPage() {
         owner_phone: ownerPhone || undefined,
         owner_password: ownerPassword || undefined,
         logo_image: logo,
+        settings: { feature_whatsapp: createWhatsApp },
+        whatsapp_api_key: createWhatsApp ? createWhatsAppKey.trim() : undefined,
       })
       success('Organization created successfully!')
-      setShowCreateModal(false)
+      closeCreateOrg()
       setName('')
       setCode('')
       setOwnerName('')
@@ -388,7 +398,7 @@ export default function OrganizationsPage() {
       </div>
 
       {/* Create Organization Modal */}
-      <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} title="Create New Organization">
+      <Modal isOpen={showCreateModal} onClose={closeCreateOrg} title="Create New Organization">
         <form onSubmit={handleCreateOrg}>
           <div className="form-group">
             <label className="input-label">Organization Name</label>
@@ -409,7 +419,7 @@ export default function OrganizationsPage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div className="form-group">
-              <label className="input-label">Organization Code</label>
+              <label className="input-label">Client Code</label>
               <input
                 type="text"
                 className="input"
@@ -434,6 +444,20 @@ export default function OrganizationsPage() {
           </div>
 
           <LogoUpload label="Organization logo (optional)" value={logo} onChange={setLogo} />
+
+          <div className="form-group">
+            <span className="input-label"><Zap className="inline-icon" size={16} aria-hidden="true" />Platform entitlements</span>
+            <label className="input-label flex items-center gap-2">
+              <input type="checkbox" checked={createWhatsApp} onChange={event => {
+                setCreateWhatsApp(event.target.checked)
+                if (!event.target.checked) setCreateWhatsAppKey('')
+              }} />
+              WhatsApp Alerts
+            </label>
+            {createWhatsApp && (
+              <WhatsAppKeyField id="create-whatsapp-key" value={createWhatsAppKey} onChange={setCreateWhatsAppKey} />
+            )}
+          </div>
 
           <div style={{ borderTop: '1px solid rgb(var(--border))', paddingTop: '0.875rem', marginTop: '0.5rem' }}>
             <p style={{ fontWeight: 700, fontSize: '0.8125rem', color: 'rgb(var(--foreground))', marginBottom: '0.5rem' }}>
@@ -474,7 +498,7 @@ export default function OrganizationsPage() {
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem' }}>
-            <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowCreateModal(false)}>
+            <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={closeCreateOrg}>
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={isSubmitting}>
@@ -550,6 +574,111 @@ export default function OrganizationsPage() {
   )
 }
 
+function WhatsAppKeyField({ id, value, onChange, configured = false }: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+  configured?: boolean
+}) {
+  return (
+    <div className="form-group" style={{ marginTop: '0.5rem' }}>
+      <label className="input-label" htmlFor={id}>WhatsApp API Key{configured ? '' : ' *'}</label>
+      <input id={id} type="password" className="input" autoComplete="new-password" spellCheck={false}
+        required={!configured} maxLength={512} placeholder={configured ? '••••••••' : 'Enter WhatsApp API key'}
+        aria-describedby={configured ? id + '-status' : undefined}
+        value={value} onChange={event => onChange(event.target.value)} />
+      {configured && (
+        <small id={id + '-status'} className="text-muted">Key configured. Enter a new key to replace it.</small>
+      )}
+    </div>
+  )
+}
+
+const rentReminderOptions = [
+  { key: 'upcoming', label: 'Upcoming reminder', timing: 'days before due date', days: 3 },
+  { key: 'due_today', label: 'Due today reminder', timing: 'On the due date' },
+  { key: 'overdue', label: 'Overdue reminder', timing: 'days after due date', days: 2 },
+  { key: 'follow_up', label: 'Payment follow-up', timing: 'days after due date', days: 5 },
+] as const
+
+type RentReminderKey = typeof rentReminderOptions[number]['key']
+type RentReminderRule = { enabled: boolean; delivery_time: string; days: string }
+type RentReminderSettings = {
+  delivery_time: string
+  payment_confirmation: boolean
+  rules: Record<RentReminderKey, RentReminderRule>
+}
+
+function readRentReminderSettings(org: Organization): RentReminderSettings {
+  const saved = org.settings?.whatsapp_rent_notifications
+  return {
+    delivery_time: saved?.delivery_time ?? '09:00',
+    payment_confirmation: saved?.payment_confirmation ?? true,
+    rules: Object.fromEntries(rentReminderOptions.map(option => {
+      const rule = saved?.[option.key]
+      return [option.key, {
+        enabled: rule?.enabled ?? true,
+        delivery_time: rule?.delivery_time ?? '',
+        days: 'days' in option ? String(rule?.days ?? option.days) : '',
+      }]
+    })) as RentReminderSettings['rules'],
+  }
+}
+
+function RentNotificationFields({ value, onChange }: {
+  value: RentReminderSettings
+  onChange: React.Dispatch<React.SetStateAction<RentReminderSettings>>
+}) {
+  const patchRule = (key: RentReminderKey, patch: Partial<RentReminderRule>) =>
+    onChange(current => ({ ...current, rules: { ...current.rules, [key]: { ...current.rules[key], ...patch } } }))
+
+  return (
+    <fieldset style={{ minWidth: 0, border: '1px solid rgb(var(--border))', borderRadius: '0.625rem', padding: '0.75rem' }}>
+      <legend className="input-label">WhatsApp rent notifications</legend>
+      <p className="text-muted" style={{ fontSize: '0.75rem', margin: '0 0 0.75rem' }}>
+        Applies to all properties with WhatsApp alerts enabled. All reminder times are IST.
+      </p>
+      <div className="form-group">
+        <label className="input-label" htmlFor="whatsapp-default-time">Default reminder time</label>
+        <input id="whatsapp-default-time" className="input" type="time" required value={value.delivery_time}
+          onChange={event => onChange(current => ({ ...current, delivery_time: event.target.value }))} />
+      </div>
+      {rentReminderOptions.map(option => {
+        const rule = value.rules[option.key]
+        return (
+          <div className="form-group" key={option.key}>
+            <label className="input-label flex items-center gap-2">
+              <input type="checkbox" checked={rule.enabled}
+                onChange={event => patchRule(option.key, { enabled: event.target.checked })} />
+              {option.label}
+            </label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {'days' in option ? (
+                <label className="text-muted" style={{ flex: '1 1 8rem', fontSize: '0.75rem' }}>
+                  {option.timing}
+                  <input className="input" type="number" min={1} max={365} step={1} required value={rule.days}
+                    onChange={event => patchRule(option.key, { days: event.target.value })} />
+                </label>
+              ) : <span className="text-muted" style={{ flex: '1 1 8rem', fontSize: '0.75rem' }}>{option.timing}</span>}
+              <label className="text-muted" style={{ flex: '1 1 8rem', fontSize: '0.75rem' }}>
+                Time override (optional)
+                <input className="input" type="time" value={rule.delivery_time}
+                  onChange={event => patchRule(option.key, { delivery_time: event.target.value })} />
+              </label>
+            </div>
+          </div>
+        )
+      })}
+      <label className="input-label flex items-center gap-2">
+        <input type="checkbox" checked={value.payment_confirmation}
+          onChange={event => onChange(current => ({ ...current, payment_confirmation: event.target.checked }))} />
+        Payment confirmation
+      </label>
+      <small className="text-muted">Queued immediately after a recorded or verified payment.</small>
+    </fieldset>
+  )
+}
+
 function EditOrganizationModal({
   org,
   isOpen,
@@ -574,10 +703,12 @@ function EditOrganizationModal({
   const [ownerPhone, setOwnerPhone] = useState(org.owner_phone || '')
   
   // Feature Entitlements
-  const [featureWhatsApp, setFeatureWhatsApp] = useState(true)
-  const [featureUPI, setFeatureUPI] = useState(true)
-  const [featureAgreements, setFeatureAgreements] = useState(true)
-  const [featureBIReports, setFeatureBIReports] = useState(true)
+  const [featureWhatsApp, setFeatureWhatsApp] = useState(org.settings?.feature_whatsapp === true)
+  const [whatsAppKey, setWhatsAppKey] = useState('')
+  const [rentReminders, setRentReminders] = useState(() => readRentReminderSettings(org))
+  const [featureUPI, setFeatureUPI] = useState(org.settings?.feature_upi ?? true)
+  const [featureAgreements, setFeatureAgreements] = useState(org.settings?.feature_agreements ?? true)
+  const [featureBIReports, setFeatureBIReports] = useState(org.settings?.feature_bi_reports ?? true)
 
   const [isLoading, setIsLoading] = useState(false)
 
@@ -615,8 +746,21 @@ function EditOrganizationModal({
         owner_name: ownerName.trim() || undefined,
         owner_email: ownerEmail.trim() || undefined,
         owner_phone: ownerPhone.trim() || undefined,
+        whatsapp_api_key: featureWhatsApp ? whatsAppKey.trim() || undefined : undefined,
         settings: {
           feature_whatsapp: featureWhatsApp,
+          whatsapp_rent_notifications: featureWhatsApp ? {
+            delivery_time: rentReminders.delivery_time,
+            payment_confirmation: rentReminders.payment_confirmation,
+            ...Object.fromEntries(rentReminderOptions.map(option => {
+              const rule = rentReminders.rules[option.key]
+              return [option.key, {
+                enabled: rule.enabled,
+                delivery_time: rule.delivery_time || null,
+                ...('days' in option ? { days: Number(rule.days) } : {}),
+              }]
+            })),
+          } : undefined,
           feature_upi: featureUPI,
           feature_agreements: featureAgreements,
           feature_bi_reports: featureBIReports,
@@ -626,8 +770,7 @@ function EditOrganizationModal({
       onSuccess()
       onClose()
     } catch (err) {
-      const axiosErr = err as AxiosError<{ detail: string }>
-      error(axiosErr.response?.data?.detail || 'Failed to update organization')
+      error(getApiErrorMessage(err, 'Failed to update organization'))
     } finally {
       setIsLoading(false)
     }
@@ -835,13 +978,22 @@ function EditOrganizationModal({
           </span>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.75rem' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: 'rgb(var(--background))', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid rgb(var(--border))' }}>
-              <input type="checkbox" checked={featureWhatsApp} onChange={(e) => setFeatureWhatsApp(e.target.checked)} />
+              <input type="checkbox" checked={featureWhatsApp} onChange={event => {
+                setFeatureWhatsApp(event.target.checked)
+                if (!event.target.checked) setWhatsAppKey('')
+              }} />
               <span>WhatsApp Alerts</span>
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: 'rgb(var(--background))', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid rgb(var(--border))' }}>
               <input type="checkbox" checked={featureUPI} onChange={(e) => setFeatureUPI(e.target.checked)} />
               <span>UPI Payment Gateway</span>
             </label>
+            {featureWhatsApp && (
+              <div style={{ gridColumn: '1 / -1' }}>
+                <WhatsAppKeyField id="edit-whatsapp-key" value={whatsAppKey} onChange={setWhatsAppKey}
+                  configured={org.whatsapp_key_configured} />
+              </div>
+            )}
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: 'rgb(var(--background))', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid rgb(var(--border))' }}>
               <input type="checkbox" checked={featureAgreements} onChange={(e) => setFeatureAgreements(e.target.checked)} />
               <span>Digital Lease & E-Sign</span>
@@ -852,6 +1004,8 @@ function EditOrganizationModal({
             </label>
           </div>
         </div>
+
+        {featureWhatsApp && <RentNotificationFields value={rentReminders} onChange={setRentReminders} />}
 
         {/* Custom Subdomain */}
         <div className="form-group">

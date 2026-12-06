@@ -1,3 +1,4 @@
+from app.services.whatsapp_events import PENDING, append_intents, intent
 import re
 import secrets
 from datetime import date
@@ -221,12 +222,14 @@ async def create_tenant(
                          "onboarded_tenant_id": str(tenant_doc["_id"])}
         claim = await db.room_bookings.update_one(
             {**booking_claim, "status": "confirmed", "onboarded_tenant_id": None},
-            {"$set": {"onboarded_tenant_id": str(tenant_doc["_id"])}},
+            {"$set": {"onboarded_tenant_id": str(tenant_doc["_id"]),
+                      "whatsapp_assignment_deferred": assignment_data is None}},
         )
         if not claim.matched_count:
             raise HTTPException(409, "This booking already has a tenant profile. Open it from Room bookings.")
 
     portal_user = None
+    portal_notice = None
     restored_portal = None
     assignment = assigned_booking = None
     try:
@@ -236,32 +239,46 @@ async def create_tenant(
                 "user_id": str(portal_user["_id"]), "has_portal_access": True,
                 "portal_link_key": tenant_doc.get("portal_link_key") or secrets.token_urlsafe(24),
             }
+            if not assignment_data:
+                scope = {name: booking[name] for name in ("property_id", "unit_id")} if booking else {}
+                if booking:
+                    scope["booking_id"] = str(booking["_id"])
+                portal_notice = intent(
+                    "portal.access_ready", "ready", version=str(portal_user["_id"]),
+                    recipient_id=str(tenant_doc["_id"]), **scope,
+                )
             if existing:
                 restored_portal = {key: existing.get(key) for key in portal_fields}
                 changed = await db.tenants.update_one(
                     {"_id": existing["_id"], "organization_id": org_id, "user_id": existing.get("user_id")},
-                    {"$set": portal_fields},
+                    {"$set": portal_fields, **(append_intents(portal_notice) if portal_notice else {})},
                 )
                 if not changed.matched_count:
                     raise HTTPException(409, "The tenant’s login changed. Refresh the booking to continue.")
             tenant_doc = {**tenant_doc, **portal_fields}
         if not existing:
+            if portal_notice:
+                tenant_doc[PENDING] = [portal_notice]
             await db.tenants.insert_one(tenant_doc)
         if assignment_data:
             assignment, assigned_booking = await _create_assignment(
                 db, org_id, tenant_doc, unit, assignment_data, data.booking_id or selected.booking_id,
+                portal_account_id=str(portal_user["_id"]) if portal_user else None,
             )
     except Exception:
         if not existing:
             await db.tenants.delete_one({"_id": tenant_doc["_id"]})
         if portal_user:
             if existing and restored_portal:
+                rollback = {"$set": restored_portal}
+                if portal_notice:
+                    rollback["$pull"] = {PENDING: portal_notice}
                 await db.tenants.update_one(
-                    {"_id": existing["_id"], "user_id": str(portal_user["_id"])}, {"$set": restored_portal},
+                    {"_id": existing["_id"], "user_id": str(portal_user["_id"])}, rollback,
                 )
             await db.users.delete_one({"_id": portal_user["_id"]})
         if booking_claim:
-            await db.room_bookings.update_one(booking_claim, {"$unset": {"onboarded_tenant_id": ""}})
+            await db.room_bookings.update_one(booking_claim, {"$unset": {"onboarded_tenant_id": "", "whatsapp_assignment_deferred": ""}})
         raise
     if assignment:
         await _complete_booking(db, assignment, assigned_booking)
@@ -405,9 +422,16 @@ async def set_tenant_portal_access(
             raise HTTPException(status_code=409, detail="The portal account changed. Please try again.")
     else:
         user = await _create_portal_account(db, tenant, credentials)
+        assignment = await db.tenant_assignments.find_one({
+            "organization_id": tenant["organization_id"], "tenant_id": tenant_id, "is_active": True,
+        }) or {}
         result = await db.tenants.update_one(
             {**tenant_filter, "user_id": tenant.get("user_id")},
-            {"$set": {"user_id": str(user["_id"]), "has_portal_access": True, "updated_at": utcnow()}},
+            {"$set": {"user_id": str(user["_id"]), "has_portal_access": True, "updated_at": utcnow()},
+             **append_intents(intent(
+                 "portal.access_ready", "ready", version=str(user["_id"]), recipient_id=tenant_id,
+                 property_id=assignment.get("property_id"), unit_id=assignment.get("unit_id"),
+             ))},
         )
         if not result.matched_count:
             await db.users.delete_one({"_id": user["_id"]})
@@ -454,7 +478,7 @@ async def _unit_is_occupied(db, org_id, unit) -> bool:
     ))
 
 
-async def _create_assignment(db, org_id, tenant, unit, data: TenantAssignmentCreate, booking_id=None):
+async def _create_assignment(db, org_id, tenant, unit, data: TenantAssignmentCreate, booking_id=None, portal_account_id=None):
     if await _unit_is_occupied(db, org_id, unit):
         raise HTTPException(409, "This room is no longer vacant")
 
@@ -501,6 +525,16 @@ async def _create_assignment(db, org_id, tenant, unit, data: TenantAssignmentCre
         "is_active": True,
         "created_at": now,
     }
+    if portal_account_id:
+        assignment_doc[PENDING] = [intent(
+            "portal.access_ready", "ready", version=portal_account_id, recipient_id=data.tenant_id,
+            booking_id=str(booking["_id"]) if booking else None,
+        )]
+    else:
+        assignment_doc[PENDING] = [intent(
+            "occupancy.updated", "assigned", version="assigned", recipient_id=data.tenant_id,
+            booking_id=str(booking["_id"]) if booking else None,
+        )]
     try:
         await db.tenant_assignments.insert_one(assignment_doc)
     except Exception:
@@ -629,9 +663,12 @@ async def vacate_tenant(
         raise HTTPException(status_code=400, detail="Tenant has no active unit assignment")
 
     # A scheduled transfer retains the current assignment until the owner cancels it.
+    vacated_date = utcnow().strftime("%Y-%m-%d")
     vacated = await db.tenant_assignments.update_one(
         {"_id": assignment["_id"], "is_active": True, **NO_OPEN_TRANSFER},
-        {"$set": {"is_active": False, "vacated_date": utcnow().strftime("%Y-%m-%d")}}
+        {"$set": {"is_active": False, "vacated_date": vacated_date}, **append_intents(intent(
+            "occupancy.updated", "vacated", version=vacated_date, recipient_id=tenant_id, vacated_date=vacated_date,
+        ))},
     )
     if not vacated.matched_count:
         raise HTTPException(409, "Cancel the scheduled transfer before vacating this tenant")

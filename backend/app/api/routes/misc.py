@@ -1,3 +1,4 @@
+from app.services.whatsapp_events import PENDING, intent
 from asyncio import to_thread
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse
@@ -668,6 +669,7 @@ async def create_agreement(
         "created_at": utcnow(),
         "updated_at": utcnow(),
     }
+    doc[PENDING] = [intent("agreement.updated", "issued", version="issued", recipient_id=data.tenant_id)]
     result = await db.rental_agreements.insert_one(doc)
     return {
         "success": True,
@@ -684,6 +686,7 @@ announcement_router = APIRouter(prefix="/announcements", tags=["Announcements"])
 
 
 class AnnouncementCreate(BaseModel):
+    send_whatsapp: bool = False
     title: str
     message: str
     target: str = "all"  # all, building, tenant
@@ -705,6 +708,8 @@ async def create_announcement(
         "owner_id": current_owner["id"],
         "created_at": utcnow(),
     }
+    if data.send_whatsapp:
+        doc[PENDING] = [intent("announcement.published", data.target, version="published")]
     result = await db.announcements.insert_one(doc)
 
     # Fan out notifications within this organization

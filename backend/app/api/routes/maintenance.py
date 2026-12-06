@@ -1,3 +1,4 @@
+from app.services.whatsapp_events import PENDING, append_intents, intent
 from fastapi import APIRouter, Depends, HTTPException, Query
 from app.database.connection import get_db
 from app.api.dependencies.auth import get_current_user, require_owner
@@ -148,6 +149,12 @@ async def create_maintenance(
         "created_at": utcnow(),
         "updated_at": utcnow(),
     }
+    if tenant_id and ObjectId.is_valid(org_id):
+        organization = await db.organizations.find_one({"_id": ObjectId(org_id)}, {"owner_user_id": 1})
+        doc[PENDING] = [intent(
+            "maintenance.review_required", "opened", version="opened",
+            role="owner", recipient_id=(organization or {}).get("owner_user_id"),
+        )]
     result = await db.maintenance_requests.insert_one(doc)
 
     # Notify Owner organization
@@ -220,7 +227,18 @@ async def update_maintenance(
 
     update = {k: v for k, v in data.model_dump().items() if v is not None}
     update["updated_at"] = utcnow()
-    await db.maintenance_requests.update_one({"_id": ObjectId(request_id)}, {"$set": update})
+    key = {"_id": req["_id"], "organization_id": org_id}
+    new_status = update.get("status")
+    changed = None
+    if req.get("tenant_id") and new_status and new_status != MaintenanceStatus.OPEN:
+        changed = await db.maintenance_requests.update_one(
+            {**key, "status": {"$ne": new_status}},
+            {"$set": update, **append_intents(intent(
+                "maintenance.status_changed", "status_changed", recipient_id=req["tenant_id"], status=new_status,
+            ))},
+        )
+    if changed is None or not changed.matched_count:
+        await db.maintenance_requests.update_one(key, {"$set": update})
 
     # Notify tenant
     if req.get("tenant_id"):

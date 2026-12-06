@@ -1,4 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import asyncio
@@ -7,7 +10,8 @@ from app.config.settings import settings
 from app.database.connection import connect_db, close_db, get_db
 from app.services.bootstrap import bootstrap_accounts, configured_bootstrap_accounts
 from app.services.room_transfers import run_room_transfers
-from app.api.routes import auth, dashboard, properties, units, tenants, rent, maintenance, super_admin, smtp, bookings
+from app.services.whatsapp_delivery import run_whatsapp
+from app.api.routes import auth, dashboard, properties, units, tenants, rent, maintenance, super_admin, smtp, bookings, whatsapp
 from app.api.routes.misc import (
     router as document_router,
     expense_router,
@@ -33,12 +37,15 @@ async def lifespan(app: FastAPI):
         os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
         logger.info(f"PropertyHub API started — {settings.APP_ENV}")
         transfer_worker = asyncio.create_task(run_room_transfers(get_db()))
+        whatsapp_worker = asyncio.create_task(run_whatsapp(get_db(), settings))
         try:
             yield
         finally:
-            transfer_worker.cancel()
-            with suppress(asyncio.CancelledError):
-                await transfer_worker
+            for worker in (transfer_worker, whatsapp_worker):
+                worker.cancel()
+            for worker in (transfer_worker, whatsapp_worker):
+                with suppress(asyncio.CancelledError):
+                    await worker
     finally:
         await close_db()
         logger.info("PropertyHub API stopped")
@@ -52,6 +59,15 @@ app = FastAPI(
     docs_url="/api/docs",
     redoc_url="/api/redoc",
 )
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, error: RequestValidationError):
+    if request.method in ("POST", "PUT") and request.url.path.startswith("/api/v1/super-admin/organizations"):
+        # Pydantic validation errors can include the submitted input, including a key.
+        detail = [{field: item[field] for field in ("loc", "msg", "type")} for item in error.errors()]
+        return JSONResponse(status_code=422, content={"detail": detail})
+    return await request_validation_exception_handler(request, error)
+
 
 # CORS
 app.add_middleware(
@@ -70,6 +86,7 @@ if os.path.exists(settings.UPLOAD_DIR):
 # Routes
 API_PREFIX = "/api/v1"
 app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(whatsapp.router, prefix=API_PREFIX)
 app.include_router(super_admin.router, prefix=API_PREFIX)
 app.include_router(dashboard.router, prefix=API_PREFIX)
 app.include_router(bookings.router, prefix=API_PREFIX)

@@ -1,3 +1,4 @@
+from app.services.whatsapp_events import append_intents, intent
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.schemas.unit import MoveOutNoticeUpdate, UnitCreate, UnitUpdate
 from app.database.connection import get_db
@@ -142,7 +143,17 @@ async def update_move_out_notice(
     update = {"$unset": {"planned_vacate_date": ""}}
     if data.planned_vacate_date is not None:
         update = {"$set": {"planned_vacate_date": data.planned_vacate_date.isoformat()}}
-    result = await db.tenant_assignments.update_one({**active_assignment, "_id": assignment["_id"], **NO_OPEN_TRANSFER}, update)
+    planned = data.planned_vacate_date.isoformat() if data.planned_vacate_date else None
+    assignment_filter = {**active_assignment, "_id": assignment["_id"], **NO_OPEN_TRANSFER}
+    result = await db.tenant_assignments.update_one(
+        {**assignment_filter, "planned_vacate_date": {"$ne": planned}},
+        {**update, **append_intents(intent(
+            "occupancy.updated", "move_out_planned" if planned else "move_out_plan_cleared",
+            recipient_id=assignment["tenant_id"], planned_vacate_date=planned,
+        ))},
+    )
+    if not result.matched_count:
+        result = await db.tenant_assignments.update_one(assignment_filter, update)
     if not result.matched_count:
         raise HTTPException(status_code=409, detail="The assignment changed or has a scheduled transfer")
 

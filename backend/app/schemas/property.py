@@ -24,6 +24,7 @@ class PropertyBookingContact(BaseModel):
 
 
 class PropertyCreate(PropertyBookingContact):
+    whatsapp_enabled: bool = False
     property_type: PropertyType = "apartment"
     logo_image: Optional[LogoImage] = None
     name: str = Field(min_length=2, max_length=100)
@@ -53,6 +54,7 @@ class PropertyCreate(PropertyBookingContact):
 
 
 class PropertyUpdate(PropertyBookingContact):
+    whatsapp_enabled: Optional[bool] = None
     property_type: Optional[PropertyType] = None
     logo_image: Optional[LogoImage] = None
     name: Optional[str] = None
@@ -66,6 +68,7 @@ class PropertyUpdate(PropertyBookingContact):
 
 
 class PropertyResponse(PropertyBookingContact):
+    whatsapp_enabled: bool = False
     property_type: PropertyType = "apartment"
     id: str
     name: str

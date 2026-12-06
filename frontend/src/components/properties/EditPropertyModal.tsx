@@ -37,6 +37,7 @@ export function EditPropertyModal({
     state: '',
     pincode: '',
     booking_contact_phone: '',
+    whatsapp_enabled: false,
     total_floors: '1',
     description: '',
   })
@@ -53,6 +54,7 @@ export function EditPropertyModal({
         state: property.state || '',
         pincode: property.pincode || '',
         booking_contact_phone: property.booking_contact_phone ?? '',
+        whatsapp_enabled: property.whatsapp_enabled === true,
         total_floors: String(property.total_floors || 1),
         description: property.description || '',
       })
@@ -86,6 +88,7 @@ export function EditPropertyModal({
         state: form.state.trim(),
         pincode: form.pincode.trim(),
         booking_contact_phone: form.booking_contact_phone.trim() || null,
+        whatsapp_enabled: form.whatsapp_enabled,
         total_floors: parseInt(form.total_floors) || 1,
         description: form.description.trim(),
         logo_image: logo,
@@ -242,6 +245,12 @@ export function EditPropertyModal({
             aria-describedby="edit-booking-phone-hint" />
           <p className="input-hint" id="edit-booking-phone-hint">Shown on this building’s booking page. Leave blank to use the owner’s account phone.</p>
         </div>
+
+        <label className="input-label flex items-center gap-2">
+          <input type="checkbox" checked={form.whatsapp_enabled}
+            onChange={event => setForm(current => ({ ...current, whatsapp_enabled: event.target.checked }))} />
+          WhatsApp alerts
+        </label>
 
         <LogoUpload label="Building logo (optional)" value={logo} onChange={setLogo} />
 

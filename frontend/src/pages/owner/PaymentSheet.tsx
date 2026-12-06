@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { rentApi } from '../../api/client'
+import React, { useRef, useState } from 'react'
+import { paymentRequestKey, rentApi } from '../../api/client'
 import { RentInvoice, PaymentMethod } from '../../types'
 import { useToast } from '../../contexts/ToastContext'
 import { BottomSheet, formatCurrency } from '../../components/ui'
@@ -23,6 +23,7 @@ const PAYMENT_METHODS: { value: PaymentMethod; label: string; icon: React.ReactN
 
 export default function PaymentSheet({ invoice, onClose, onSuccess }: Props) {
   const { success: showSuccess, error: showError } = useToast()
+  const paymentRequest = useRef<ReturnType<typeof paymentRequestKey> | null>(null)
   const [amount, setAmount] = useState(String(invoice.pending_amount))
   const [method, setMethod] = useState<PaymentMethod>('upi')
   const [reference, setReference] = useState('')
@@ -38,14 +39,17 @@ export default function PaymentSheet({ invoice, onClose, onSuccess }: Props) {
 
     setIsLoading(true)
     try {
-      const res = await rentApi.recordPayment({
+      const payload = {
         invoice_id: invoice.id,
         amount: numAmount,
         payment_method: method,
         transaction_reference: reference || undefined,
         payment_date: date,
         notes: notes || undefined,
-      })
+      }
+      paymentRequest.current = paymentRequestKey(paymentRequest.current, payload)
+      const res = await rentApi.recordPayment(payload, paymentRequest.current.key)
+      paymentRequest.current = null
       const { receipt_number } = res.data.data
       setSuccessData({ receiptNumber: receipt_number, amount: numAmount })
     } catch (err) {

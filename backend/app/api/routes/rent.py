@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from app.services.rent_payment_operations import apply_rent_payment
+from app.services.whatsapp_events import PENDING, append_intents, intent
+from app.services.unit_occupancy import occupancy_today
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from app.schemas.rent import (
     RentInvoiceCreate, MonthlyRentGenerate, PaymentCreate,
     RentInvoiceResponse, PaymentResponse, RentSummaryResponse,
@@ -225,6 +228,8 @@ async def create_single_invoice(
         "created_at": utcnow(),
         "updated_at": utcnow(),
     }
+    if data.tenant_id:
+        invoice_doc[PENDING] = [intent("rent.invoice.updated", "issued", version="issued", recipient_id=data.tenant_id)]
     res = await db.rent_invoices.insert_one(invoice_doc)
     invoice_id = str(res.inserted_id)
 
@@ -337,6 +342,8 @@ async def generate_monthly_rent(
             "created_at": utcnow(),
             "updated_at": utcnow(),
         }
+        if data.notify_tenants and tenant_id:
+            invoice_doc[PENDING] = [intent("rent.invoice.updated", "issued", version="issued", recipient_id=tenant_id)]
         await db.rent_invoices.insert_one(invoice_doc)
         created_count += 1
 
@@ -383,6 +390,9 @@ async def report_tenant_payment(
     if inv.get("tenant_id") != tenant_id:
         raise HTTPException(status_code=403, detail="You can only report payment for your own invoices")
 
+    if inv.get("status") in (RentStatus.PAID, RentStatus.WAIVED) or inv.get("pending_amount", 0) <= 0:
+        raise HTTPException(409, "The invoice has no outstanding balance to report")
+
     claim_record = {
         "amount": data.amount,
         "payment_method": data.payment_method,
@@ -394,15 +404,40 @@ async def report_tenant_payment(
         "status": "pending_verification",
     }
 
-    await db.rent_invoices.update_one(
-        {"_id": ObjectId(invoice_id)},
+    def same_pending_claim(previous):
+        return previous.get("status") == "pending_verification" and all(
+            previous.get(key) == value for key, value in claim_record.items() if key != "reported_at"
+        )
+
+    previous_claim = inv.get("claimed_payment") or {}
+    if inv.get("payment_claimed") and same_pending_claim(previous_claim):
+        return {"success": True, "message": "Payment is already awaiting verification.", "data": previous_claim}
+
+    org_id = inv.get("organization_id")
+    organization = await db.organizations.find_one(
+        {"_id": ObjectId(org_id)}, {"owner_user_id": 1},
+    ) if ObjectId.is_valid(org_id) else None
+    written = await db.rent_invoices.update_one(
+        {"_id": inv["_id"], "tenant_id": tenant_id, "claimed_payment": inv.get("claimed_payment"),
+         "status": inv.get("status"), "payment_claimed": inv.get("payment_claimed")},
         {"$set": {
             "status": RentStatus.UNDER_REVIEW,
             "payment_claimed": True,
             "claimed_payment": claim_record,
             "updated_at": utcnow(),
-        }}
+        }, **append_intents(intent(
+            "rent.payment.review_required", "reported", version=claim_record["reported_at"],
+            role="owner", recipient_id=(organization or {}).get("owner_user_id"),
+            reported_at=claim_record["reported_at"],
+        ))}
     )
+
+    if not written.matched_count:
+        latest = await db.rent_invoices.find_one({"_id": inv["_id"], "tenant_id": tenant_id})
+        recent_claim = (latest or {}).get("claimed_payment") or {}
+        if latest and latest.get("payment_claimed") and same_pending_claim(recent_claim):
+            return {"success": True, "message": "Payment is already awaiting verification.", "data": recent_claim}
+        raise HTTPException(409, "The invoice or payment claim changed. Refresh and retry.")
 
     # Notify Owner organization
     tenant_name = current_tenant.get("full_name") or "Resident"
@@ -446,117 +481,54 @@ async def verify_payment_claim(
         raise HTTPException(status_code=404, detail="Invoice not found in your organization")
 
     claimed = inv.get("claimed_payment") or {}
-
-    if not data.approved:
-        # Rejection flow
-        rejection_reason = data.rejection_reason or "Payment could not be verified in bank records"
-        new_status = RentStatus.OVERDUE if inv.get("status") == RentStatus.OVERDUE else RentStatus.PENDING
-        await db.rent_invoices.update_one(
-            {"_id": ObjectId(invoice_id)},
-            {"$set": {
-                "status": new_status,
-                "payment_claimed": False,
-                "claimed_payment": {
-                    **claimed,
-                    "status": "rejected",
-                    "rejection_reason": rejection_reason,
-                    "rejected_at": utcnow().isoformat(),
-                },
-                "updated_at": utcnow(),
-            }}
+    claim_id = data.reported_at or claimed.get("reported_at")
+    if not claim_id:
+        raise HTTPException(409, "There is no payment claim awaiting verification")
+    if data.approved:
+        result = await apply_rent_payment(
+            db, inv, current_owner["id"], data, key=f"claim:{claim_id}", claim_id=claim_id,
         )
-
-        if inv.get("tenant_id"):
-            await db.notifications.insert_one({
-                "organization_id": org_id,
-                "tenant_id": inv["tenant_id"],
-                "type": "payment_rejected",
-                "title": "Payment Verification Update",
-                "message": f"Your payment claim for {inv['billing_month']} rent was not verified: {rejection_reason}. Please recheck or contact the manager.",
-                "read": False,
-                "created_at": utcnow(),
-            })
-
         return {
             "success": True,
-            "message": "Payment claim marked as rejected.",
-            "data": {"status": new_status, "approved": False}
+            "message": f"Payment verified successfully! Receipt {result['receipt_number']} issued.",
+            "data": {"payment_id": result["id"], **{key: result[key] for key in
+                     ("receipt_number", "status", "paid_amount", "pending_amount")}},
         }
 
-    # Approval flow: Record official payment
-    amount_to_record = data.verified_amount or claimed.get("amount") or inv.get("pending_amount", 0)
-    method = claimed.get("payment_method") or PaymentMethod.UPI
-    ref = claimed.get("transaction_reference")
-    pdate = claimed.get("payment_date") or utcnow().strftime("%Y-%m-%d")
-
-    seq = await db.counters.find_one_and_update(
-        {"_id": f"payment_{org_id}"},
-        {"$inc": {"seq": 1}},
-        upsert=True,
-        return_document=True,
-    )
-    receipt_number = f"REC-{(seq.get('seq', 0)):04d}"
-
-    payment_doc = {
-        "organization_id": org_id,
-        "receipt_number": receipt_number,
-        "invoice_id": invoice_id,
-        "tenant_id": inv["tenant_id"],
-        "unit_id": inv["unit_id"],
-        "property_id": inv["property_id"],
-        "billing_month": inv["billing_month"],
-        "amount": amount_to_record,
-        "payment_method": method,
-        "transaction_reference": ref,
-        "payment_date": pdate,
-        "notes": data.notes or f"Verified tenant claim (Ref: {ref or 'N/A'})",
-        "recorded_by": current_owner["id"],
-        "created_at": utcnow(),
-    }
-    pay_res = await db.payments.insert_one(payment_doc)
-
-    new_paid = inv.get("paid_amount", 0) + amount_to_record
-    new_pending = max(0, inv.get("total_amount", 0) - new_paid)
-    new_status = RentStatus.PAID if new_pending == 0 else RentStatus.PARTIALLY_PAID
-
-    await db.rent_invoices.update_one(
-        {"_id": ObjectId(invoice_id)},
-        {"$set": {
-            "paid_amount": new_paid,
-            "pending_amount": new_pending,
-            "status": new_status,
-            "payment_claimed": False,
-            "claimed_payment": {
-                **claimed,
-                "status": "approved",
-                "verified_at": utcnow().isoformat(),
-                "receipt_number": receipt_number,
-            },
-            "updated_at": utcnow(),
-        }}
-    )
-
-    if inv.get("tenant_id"):
-        await db.notifications.insert_one({
-            "organization_id": org_id,
-            "tenant_id": inv["tenant_id"],
-            "type": NotificationType.PAYMENT_RECEIVED,
-            "title": "Payment Verified & Receipt Generated",
-            "message": f"Your payment of ₹{amount_to_record:,.0f} for {inv['billing_month']} rent has been verified! Receipt #{receipt_number} is ready.",
-            "read": False,
-            "created_at": utcnow(),
+    if claimed.get("reported_at") != claim_id:
+        raise HTTPException(409, "The payment claim changed. Refresh the invoice before verifying it.")
+    new_status = RentStatus.PARTIALLY_PAID if inv.get("paid_amount", 0) > 0 else RentStatus.PENDING
+    rejection_reason = data.rejection_reason or "Payment could not be verified in bank records"
+    rejected_at = utcnow().isoformat()
+    result = await db.rent_invoices.update_one({
+        "_id": inv["_id"], "organization_id": org_id, "claimed_payment.reported_at": claim_id,
+        "claimed_payment.status": "pending_verification", "status": RentStatus.UNDER_REVIEW,
+    }, {"$set": {
+        "status": new_status, "payment_claimed": False,
+        "claimed_payment": {**claimed, "status": "rejected", "rejection_reason": rejection_reason, "rejected_at": rejected_at},
+        "updated_at": utcnow(),
+    }, **append_intents(intent(
+        "rent.payment.not_verified", "rejected", version=claim_id, recipient_id=inv.get("tenant_id"),
+        reported_at=claim_id, rejected_at=rejected_at,
+    ))})
+    if not result.matched_count:
+        settled = await db.rent_invoices.find_one({
+            "_id": inv["_id"], "organization_id": org_id, "claimed_payment.reported_at": claim_id,
+            "claimed_payment.status": "rejected",
         })
-
+        if not settled:
+            raise HTTPException(409, "There is no matching payment claim awaiting verification")
+        new_status = settled["status"]
+    elif inv.get("tenant_id"):
+        await db.notifications.insert_one({
+            "organization_id": org_id, "tenant_id": inv["tenant_id"], "type": "payment_rejected",
+            "title": "Payment Verification Update",
+            "message": f"Your payment claim for {inv['billing_month']} rent was not verified: {rejection_reason}. Please recheck or contact the manager.",
+            "read": False, "created_at": utcnow(),
+        })
     return {
-        "success": True,
-        "message": f"Payment verified successfully! Receipt #{receipt_number} issued.",
-        "data": {
-            "payment_id": str(pay_res.inserted_id),
-            "receipt_number": receipt_number,
-            "status": new_status,
-            "paid_amount": new_paid,
-            "pending_amount": new_pending,
-        }
+        "success": True, "message": "Payment claim marked as rejected.",
+        "data": {"status": new_status, "approved": False},
     }
 
 
@@ -620,7 +592,13 @@ async def update_invoice(
 
     updates["updated_at"] = utcnow()
 
-    await db.rent_invoices.update_one({"_id": ObjectId(invoice_id)}, {"$set": updates})
+    update = {"$set": updates}
+    if new_pending != inv.get("pending_amount") or updates.get("due_date", inv.get("due_date")) != inv.get("due_date"):
+        update.update(append_intents(intent(
+            "rent.invoice.updated", "revised", recipient_id=inv.get("tenant_id"),
+            due_date=updates.get("due_date", inv.get("due_date")), pending_amount=new_pending,
+        )))
+    await db.rent_invoices.update_one({"_id": ObjectId(invoice_id)}, update)
 
     return {"success": True, "message": "Invoice updated successfully", "data": updates}
 
@@ -694,6 +672,9 @@ async def send_rent_reminders(
             "read": False,
             "created_at": utcnow(),
         })
+        await db.rent_invoices.update_one({"_id": inv["_id"], "organization_id": org_id}, append_intents(intent(
+            "rent.reminder.follow_up", "owner_follow_up", version=occupancy_today().isoformat(), recipient_id=tid,
+        )))
         sent_count += 1
 
     return {
@@ -712,6 +693,7 @@ async def record_payment(
     data: PaymentCreate,
     current_owner=Depends(require_owner),
     db=Depends(get_db),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", min_length=1, max_length=128),
 ):
     org_id = current_owner["organization_id"]
 
@@ -723,75 +705,12 @@ async def record_payment(
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found in your organization")
 
-    if data.amount <= 0:
-        raise HTTPException(status_code=400, detail="Payment amount must be positive")
-
-    if data.amount > (invoice.get("pending_amount", 0) + 0.01):
-        raise HTTPException(status_code=400, detail=f"Amount exceeds remaining balance of ₹{invoice.get('pending_amount')}")
-
-    # Generate receipt number
-    seq = await db.counters.find_one_and_update(
-        {"_id": f"payment_{org_id}"},
-        {"$inc": {"seq": 1}},
-        upsert=True,
-        return_document=True,
-    )
-    receipt_number = f"REC-{(seq.get('seq', 0)):04d}"
-
-    payment_doc = {
-        "organization_id": org_id,
-        "receipt_number": receipt_number,
-        "invoice_id": data.invoice_id,
-        "tenant_id": invoice["tenant_id"],
-        "unit_id": invoice["unit_id"],
-        "property_id": invoice["property_id"],
-        "billing_month": invoice["billing_month"],
-        "amount": data.amount,
-        "payment_method": data.payment_method,
-        "transaction_reference": data.transaction_reference,
-        "payment_date": data.payment_date or utcnow().strftime("%Y-%m-%d"),
-        "notes": data.notes,
-        "recorded_by": current_owner["id"],
-        "created_at": utcnow(),
-    }
-    result = await db.payments.insert_one(payment_doc)
-
-    new_paid = invoice.get("paid_amount", 0) + data.amount
-    new_pending = max(0, invoice.get("total_amount", 0) - new_paid)
-    new_status = RentStatus.PAID if new_pending == 0 else RentStatus.PARTIALLY_PAID
-
-    await db.rent_invoices.update_one(
-        {"_id": ObjectId(data.invoice_id)},
-        {"$set": {
-            "paid_amount": new_paid,
-            "pending_amount": new_pending,
-            "status": new_status,
-            "payment_claimed": False,
-            "updated_at": utcnow(),
-        }}
-    )
-
-    # Trigger notification for tenant
-    if invoice.get("tenant_id"):
-        await db.notifications.insert_one({
-            "organization_id": org_id,
-            "tenant_id": invoice["tenant_id"],
-            "type": NotificationType.PAYMENT_RECEIVED,
-            "title": "Payment Confirmed",
-            "message": f"Payment of ₹{data.amount:,.0f} received for {invoice['billing_month']} rent (Receipt #{receipt_number}).",
-            "read": False,
-            "created_at": utcnow(),
-        })
-
+    key = f"manual:{idempotency_key}" if idempotency_key else None
+    result = await apply_rent_payment(db, invoice, current_owner["id"], data, key=key)
     return {
         "success": True,
         "message": "Payment recorded successfully",
-        "data": {
-            "id": str(result.inserted_id),
-            "receipt_number": receipt_number,
-            "status": new_status,
-            "pending_amount": new_pending,
-        }
+        "data": {key: result[key] for key in ("id", "receipt_number", "status", "pending_amount")},
     }
 
 

@@ -33,6 +33,7 @@ export interface Organization {
   id: string
   name: string
   organization_code: string
+  whatsapp_key_configured?: boolean
   owner_user_id?: string
   owner_name?: string
   owner_email?: string
@@ -93,6 +94,7 @@ export interface SuperAdminDashboard {
 export interface Property {
   property_type?: string
   booking_contact_phone?: string | null
+  whatsapp_enabled?: boolean
   logo_image?: string | null
   id: string
   name: string

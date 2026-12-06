@@ -15,6 +15,8 @@ from app.api.dependencies.auth import require_owner
 from app.database.connection import get_db
 from app.models.enums import OrganizationStatus, UnitStatus, UserRole
 from app.services.booking_holds import active_hold, booking_time, unheld_filter
+from app.services.whatsapp_events import PENDING, append_intents, intent
+from app.services.whatsapp_payloads import hold_version
 from app.services.unit_occupancy import INDIA_TIME, _active_assignments, move_out_notice_fields, occupancy_today
 from app.utils.helpers import serialize_doc, utcnow
 
@@ -262,6 +264,11 @@ async def request_room(data: RoomRequest, response: Response, db=Depends(get_db)
         **data.model_dump(include={"full_name", "phone", "email", "occupation", "permanent_address"}),
         "move_in_date": move_in_date, "status": "pending", "hold_until": hold_until, "created_at": now,
     }
+    record[PENDING] = [
+        intent("booking.action_required", "pending", version="pending", role="owner", recipient_id=record["owner_id"]),
+        intent("booking.status_changed", "expired", version=hold_version(hold_until),
+               role="applicant", recipient_id=str(booking_id), when=hold_until),
+    ]
     try:
         await db.room_bookings.insert_one(record)
     except DuplicateKeyError:
@@ -330,7 +337,12 @@ async def review_request(
     }
     if data.action == "release":
         await db.units.update_one(unit_query, {"$unset": {"booking_hold": ""}})
-        await db.room_bookings.update_one({**query, "status": {"$in": ["pending", "confirmed"]}}, {"$set": {"status": "released"}})
+        update = {"$set": {"status": "released"}}
+        if booking_time(booking["hold_until"]) > now:
+            update.update(append_intents(intent(
+                "booking.status_changed", "released", version="released", role="applicant", recipient_id=booking_id,
+            )))
+        await db.room_bookings.update_one({**query, "status": {"$in": ["pending", "confirmed"]}}, update)
     else:
         move_in = date.fromisoformat(booking["move_in_date"])
         unit = await db.units.find_one(unit_query)
@@ -350,6 +362,11 @@ async def review_request(
             raise HTTPException(409, "The hold has expired or is no longer active")
         await db.room_bookings.update_one(
             {**query, "status": {"$in": ["pending", "confirmed"]}},
-            {"$set": {"status": "confirmed", "hold_until": hold_until}},
+            {"$set": {"status": "confirmed", "hold_until": hold_until}, **append_intents(
+                intent("booking.status_changed", "confirmed", version="confirmed",
+                       role="applicant", recipient_id=booking_id),
+                intent("booking.status_changed", "expired", version=hold_version(hold_until),
+                       role="applicant", recipient_id=booking_id, when=hold_until),
+            )},
         )
     return {"success": True}
