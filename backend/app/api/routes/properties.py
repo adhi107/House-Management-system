@@ -5,11 +5,30 @@ from app.database.connection import get_db
 from app.api.dependencies.auth import require_owner
 from app.services.inventory_plan import inventory_records
 from app.services.unit_occupancy import unit_inventory, unit_views
+from app.services.whatsapp_events import property_whatsapp_state
 from app.utils.helpers import utcnow, serialize_doc
 from bson import ObjectId
 from typing import List, Optional
 
 router = APIRouter(prefix="/properties", tags=["Properties"])
+
+
+async def _org_whatsapp_doc(db, org_id: str) -> dict | None:
+    if not ObjectId.is_valid(org_id):
+        return None
+    return await db.organizations.find_one(
+        {"_id": ObjectId(org_id)},
+        {"settings.feature_whatsapp": 1},
+    )
+
+
+def _apply_property_whatsapp_fields(data: dict, org: dict | None, prop: dict) -> dict:
+    wa = property_whatsapp_state(org, prop)
+    data["whatsapp_enabled"] = wa["effective_enabled"]
+    data["whatsapp_preference"] = wa["preference"]
+    data["org_whatsapp_enabled"] = wa["org_enabled"]
+    data["whatsapp_legacy_ambiguous"] = wa["legacy_ambiguous"]
+    return data
 
 
 @router.get("", response_model=dict)
@@ -18,6 +37,8 @@ async def list_properties(
     db=Depends(get_db),
 ):
     org_id = current_owner["organization_id"]
+    org = await _org_whatsapp_doc(db, org_id)
+    org_enabled = bool((org or {}).get("settings", {}).get("feature_whatsapp") is True)
     cursor = db.properties.find({"organization_id": org_id}).sort("created_at", -1)
     properties_raw = await cursor.to_list(None)
 
@@ -33,9 +54,10 @@ async def list_properties(
         data.pop("_id", None)
         data.update(inventory)
         data["occupancy_rate"] = round((occupied_units / total_units * 100) if total_units else 0, 1)
+        _apply_property_whatsapp_fields(data, org, p)
         result.append(data)
 
-    return {"success": True, "data": result, "total": len(result)}
+    return {"success": True, "data": result, "total": len(result), "org_whatsapp_enabled": org_enabled}
 
 
 @router.post("", response_model=dict, status_code=status.HTTP_201_CREATED)
@@ -45,13 +67,26 @@ async def create_property(
     db=Depends(get_db),
 ):
     org_id = current_owner["organization_id"]
+    org = await _org_whatsapp_doc(db, org_id)
+    org_enabled = bool((org or {}).get("settings", {}).get("feature_whatsapp") is True)
+    if data.whatsapp_enabled is True and not org_enabled:
+        raise HTTPException(422, "Cannot enable WhatsApp alerts on a property when organization WhatsApp Alerts are disabled")
+
+    if data.whatsapp_preference == "disabled" or (data.whatsapp_preference is None and data.whatsapp_enabled is False):
+        preference = "disabled"
+        effective_wa = False
+    else:
+        preference = "inherit"
+        effective_wa = org_enabled
 
     prop_id = ObjectId()
     now = utcnow()
     scope = {"organization_id": org_id, "property_id": str(prop_id)}
     prop_doc = {
         "_id": prop_id,
-        **data.model_dump(exclude={"inventory"}),
+        **data.model_dump(exclude={"inventory", "whatsapp_enabled", "whatsapp_preference"}),
+        "whatsapp_preference": preference,
+        "whatsapp_enabled": effective_wa,
         "organization_id": org_id,
         "owner_id": current_owner["id"],
         "created_at": now,
@@ -76,7 +111,12 @@ async def create_property(
     return {
         "success": True,
         "message": "Property created successfully",
-        "data": {"id": str(prop_id), "inventory_count": len(units)},
+        "data": {
+            "id": str(prop_id),
+            "inventory_count": len(units),
+            "whatsapp_preference": preference,
+            "whatsapp_enabled": effective_wa,
+        },
     }
 
 
@@ -115,6 +155,7 @@ async def get_property(
     vacant = sum(1 for u in units if u.get("status") == "vacant")
     monthly_rent = sum(u.get("monthly_rent", 0) for u in units if u.get("status") == "occupied")
 
+    org = await _org_whatsapp_doc(db, org_id)
     data = serialize_doc(prop)
     data["id"] = prop_id
     data.pop("_id", None)
@@ -124,6 +165,7 @@ async def get_property(
     data["monthly_rent"] = monthly_rent
     data["occupancy_rate"] = round((occupied / total_units * 100) if total_units else 0, 1)
     data["floors"] = list(floors_map.values())
+    _apply_property_whatsapp_fields(data, org, prop)
 
     return {"success": True, "data": data}
 
@@ -144,10 +186,24 @@ async def update_property(
     if not prop:
         raise HTTPException(status_code=404, detail="Property not found")
 
+    org = await _org_whatsapp_doc(db, org_id)
+    org_enabled = bool((org or {}).get("settings", {}).get("feature_whatsapp") is True)
+    if data.whatsapp_enabled is True and not org_enabled:
+        raise HTTPException(422, "Cannot enable WhatsApp alerts on a property when organization WhatsApp Alerts are disabled")
+
     updates = {
         k: v for k, v in data.model_dump(exclude_unset=True).items()
         if v is not None or k in ("logo_image", "booking_contact_phone")
     }
+    if "whatsapp_preference" in updates or "whatsapp_enabled" in updates:
+        req_pref = updates.get("whatsapp_preference")
+        req_enabled = updates.get("whatsapp_enabled")
+        if req_pref == "disabled" or (req_pref is None and req_enabled is False):
+            updates["whatsapp_preference"] = "disabled"
+            updates["whatsapp_enabled"] = False
+        else:
+            updates["whatsapp_preference"] = "inherit"
+            updates["whatsapp_enabled"] = org_enabled
     updates["updated_at"] = utcnow()
 
     await db.properties.update_one(

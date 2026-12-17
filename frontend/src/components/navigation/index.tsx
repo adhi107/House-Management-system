@@ -4,7 +4,7 @@ import {
   Home, Building2, Users, CreditCard, Wrench, MoreHorizontal,
   FileText, BarChart2, Bell, Settings, LogOut, ChevronLeft, ChevronRight,
   DollarSign, Zap, FileCheck, Megaphone, TrendingUp, PanelLeft,
-  ShieldCheck, Search, Sparkles, Building, ScrollText, ArrowLeft, Mail
+  ShieldCheck, Search, Sparkles, Building, ScrollText, ArrowLeft, Mail, MessageSquare
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar } from '../ui'
@@ -46,6 +46,7 @@ const OWNER_SECTIONS: NavGroup[] = [
       { to: '/owner/documents', icon: FileText, label: 'Documents' },
       { to: '/owner/announcements', icon: Megaphone, label: 'Announcements' },
       { to: '/owner/smtp', icon: Mail, label: 'Email & SMTP' },
+      { to: '/owner/whatsapp', icon: Bell, label: 'WhatsApp deliveries' },
       { to: '/owner/reports', icon: BarChart2, label: 'Reports & Analytics' },
     ],
   },
@@ -93,6 +94,7 @@ const SUPERADMIN_SECTIONS: NavGroup[] = [
   {
     title: 'GOVERNANCE',
     items: [
+      { to: '/super-admin/whatsapp', icon: MessageSquare, label: 'WhatsApp Config' },
       { to: '/super-admin/smtp', icon: Mail, label: 'Mail SMTP Gateway' },
       { to: '/super-admin/audit-logs', icon: ScrollText, label: 'Audit Logs' },
       { to: '/super-admin/settings', icon: Settings, label: 'Platform Settings' },

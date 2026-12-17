@@ -1,0 +1,1245 @@
+{
+  "description": "HousingApp local data contracts, not proof of central provisioning. Optional null scope is omitted; planned_vacate_date may be null when cleared. Recipient placeholders are not valid send targets.",
+  "events": [
+    {
+      "event_name": "rent.reminder.upcoming",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "billing_month": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "invoice_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "pending_amount": {
+            "type": "number"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "organization_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "billing_month",
+          "due_date",
+          "invoice_id",
+          "invoice_number",
+          "organization_id",
+          "organization_name",
+          "pending_amount",
+          "property_id",
+          "property_name",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "rent.reminder.upcoming",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "invoice_id": "INV-DEMO",
+          "invoice_number": "INV-2026-001",
+          "billing_month": "2026-12",
+          "due_date": "2026-12-20",
+          "pending_amount": 7500
+        }
+      }
+    },
+    {
+      "event_name": "rent.reminder.due_today",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "billing_month": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "invoice_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "pending_amount": {
+            "type": "number"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "organization_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "billing_month",
+          "due_date",
+          "invoice_id",
+          "invoice_number",
+          "organization_id",
+          "organization_name",
+          "pending_amount",
+          "property_id",
+          "property_name",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "rent.reminder.due_today",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "invoice_id": "INV-DEMO",
+          "invoice_number": "INV-2026-001",
+          "billing_month": "2026-12",
+          "due_date": "2026-12-20",
+          "pending_amount": 7500
+        }
+      }
+    },
+    {
+      "event_name": "rent.reminder.overdue",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "billing_month": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "invoice_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "pending_amount": {
+            "type": "number"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "organization_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "billing_month",
+          "due_date",
+          "invoice_id",
+          "invoice_number",
+          "organization_id",
+          "organization_name",
+          "pending_amount",
+          "property_id",
+          "property_name",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "rent.reminder.overdue",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "invoice_id": "INV-DEMO",
+          "invoice_number": "INV-2026-001",
+          "billing_month": "2026-12",
+          "due_date": "2026-12-20",
+          "pending_amount": 7500
+        }
+      }
+    },
+    {
+      "event_name": "rent.reminder.follow_up",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "billing_month": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "invoice_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "pending_amount": {
+            "type": "number"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "organization_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "billing_month",
+          "due_date",
+          "invoice_id",
+          "invoice_number",
+          "organization_id",
+          "organization_name",
+          "pending_amount",
+          "property_id",
+          "property_name",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "rent.reminder.follow_up",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "invoice_id": "INV-DEMO",
+          "invoice_number": "INV-2026-001",
+          "billing_month": "2026-12",
+          "due_date": "2026-12-20",
+          "pending_amount": 7500
+        }
+      }
+    },
+    {
+      "event_name": "rent.invoice.updated",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "billing_month": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "invoice_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "pending_amount": {
+            "type": "number"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "issued",
+              "revised"
+            ]
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "organization_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "billing_month",
+          "change",
+          "due_date",
+          "invoice_id",
+          "invoice_number",
+          "organization_id",
+          "organization_name",
+          "pending_amount",
+          "property_id",
+          "property_name",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "rent.invoice.updated",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "invoice_id": "INV-DEMO",
+          "invoice_number": "INV-2026-001",
+          "billing_month": "2026-12",
+          "due_date": "2026-12-20",
+          "pending_amount": 7500,
+          "change": "issued"
+        }
+      }
+    },
+    {
+      "event_name": "rent.payment.confirmed",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "billing_month": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "receipt_number": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "payment_id": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "invoice_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "pending_amount": {
+            "type": "number"
+          },
+          "organization_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "billing_month",
+          "invoice_id",
+          "organization_id",
+          "organization_name",
+          "payment_id",
+          "pending_amount",
+          "property_id",
+          "property_name",
+          "receipt_number",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "rent.payment.confirmed",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "invoice_id": "INV-DEMO",
+          "payment_id": "PAY-DEMO",
+          "billing_month": "2026-12",
+          "amount": 7500,
+          "receipt_number": "REC-0001",
+          "pending_amount": 0
+        }
+      }
+    },
+    {
+      "event_name": "rent.payment.review_required",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "billing_month": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "reported_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "invoice_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "pending_amount": {
+            "type": "number"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "organization_name": {
+            "type": "string"
+          },
+          "resident_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "billing_month",
+          "due_date",
+          "invoice_id",
+          "invoice_number",
+          "organization_id",
+          "organization_name",
+          "pending_amount",
+          "property_id",
+          "property_name",
+          "reported_at",
+          "resident_name",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "rent.payment.review_required",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "invoice_id": "INV-DEMO",
+          "invoice_number": "INV-2026-001",
+          "billing_month": "2026-12",
+          "due_date": "2026-12-20",
+          "pending_amount": 7500,
+          "resident_name": "Example Resident",
+          "amount": 2500,
+          "reported_at": "2026-12-16T04:00:00+00:00"
+        }
+      }
+    },
+    {
+      "event_name": "rent.payment.not_verified",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "billing_month": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "reported_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "rejected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "invoice_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "pending_amount": {
+            "type": "number"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "organization_name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "billing_month",
+          "due_date",
+          "invoice_id",
+          "invoice_number",
+          "organization_id",
+          "organization_name",
+          "pending_amount",
+          "property_id",
+          "property_name",
+          "reason",
+          "rejected_at",
+          "reported_at",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "rent.payment.not_verified",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "invoice_id": "INV-DEMO",
+          "invoice_number": "INV-2026-001",
+          "billing_month": "2026-12",
+          "due_date": "2026-12-20",
+          "pending_amount": 7500,
+          "reason": "The reported reference could not be matched. Please contact administration.",
+          "reported_at": "2026-12-16T04:00:00+00:00",
+          "rejected_at": "2026-12-16T05:00:00+00:00"
+        }
+      }
+    },
+    {
+      "event_name": "booking.action_required",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "move_in_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "onboarded_tenant_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "booking_id": {
+            "type": "string"
+          },
+          "hold_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organization_name": {
+            "type": "string"
+          },
+          "applicant_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicant_name",
+          "booking_id",
+          "hold_until",
+          "move_in_date",
+          "organization_id",
+          "organization_name",
+          "property_id",
+          "property_name",
+          "status",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "booking.action_required",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "booking_id": "BOOK-DEMO",
+          "move_in_date": "2026-12-21",
+          "hold_until": "2026-12-21T18:29:59.999+00:00",
+          "status": "pending",
+          "applicant_name": "Example Applicant"
+        }
+      }
+    },
+    {
+      "event_name": "booking.status_changed",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "move_in_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "onboarded_tenant_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "booking_id": {
+            "type": "string"
+          },
+          "hold_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organization_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id",
+          "hold_until",
+          "move_in_date",
+          "organization_id",
+          "organization_name",
+          "property_id",
+          "property_name",
+          "status",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "booking.status_changed",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "booking_id": "BOOK-DEMO",
+          "move_in_date": "2026-12-21",
+          "hold_until": "2026-12-21T18:29:59.999+00:00",
+          "status": "confirmed"
+        }
+      }
+    },
+    {
+      "event_name": "occupancy.updated",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "property_name": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "source_property_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "joining_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "change": {
+            "type": "string"
+          },
+          "effective_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "organization_name": {
+            "type": "string"
+          },
+          "source_unit_id": {
+            "type": "string"
+          },
+          "planned_vacate_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "transfer_id": {
+            "type": "string"
+          },
+          "vacated_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "assignment_id": {
+            "type": "string"
+          },
+          "booking_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "change",
+          "organization_id",
+          "organization_name",
+          "property_id",
+          "property_name",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "occupancy.updated",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "assignment_id": "ASSIGN-DEMO",
+          "change": "assigned",
+          "joining_date": "2026-12-21"
+        }
+      }
+    },
+    {
+      "event_name": "portal.access_ready",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "login_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string"
+          },
+          "assignment_id": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "joining_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "organization_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "login_id",
+          "organization_id",
+          "organization_name",
+          "tenant_id"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "portal.access_ready",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "tenant_id": "RES-DEMO",
+          "login_id": "resident-demo@example.invalid",
+          "assignment_id": "ASSIGN-DEMO",
+          "joining_date": "2026-12-21"
+        }
+      }
+    },
+    {
+      "event_name": "maintenance.review_required",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "request_number": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "organization_name": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "organization_id",
+          "organization_name",
+          "priority",
+          "property_id",
+          "property_name",
+          "request_id",
+          "request_number",
+          "status",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "maintenance.review_required",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "request_id": "MR-DEMO",
+          "request_number": "MR-0001",
+          "priority": "high",
+          "category": "plumbing",
+          "status": "open"
+        }
+      }
+    },
+    {
+      "event_name": "maintenance.status_changed",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "request_number": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "organization_name": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "organization_id",
+          "organization_name",
+          "priority",
+          "property_id",
+          "property_name",
+          "request_id",
+          "request_number",
+          "status",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "maintenance.status_changed",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "request_id": "MR-DEMO",
+          "request_number": "MR-0001",
+          "priority": "high",
+          "category": "plumbing",
+          "status": "in_progress"
+        }
+      }
+    },
+    {
+      "event_name": "agreement.updated",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "agreement_id": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "agreement_number": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string"
+          },
+          "organization_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agreement_id",
+          "agreement_number",
+          "change",
+          "end_date",
+          "organization_id",
+          "organization_name",
+          "property_id",
+          "property_name",
+          "start_date",
+          "status",
+          "unit_id",
+          "unit_label"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "agreement.updated",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "agreement_id": "AGR-DEMO",
+          "agreement_number": "AGR-0001",
+          "start_date": "2026-01-15",
+          "end_date": "2027-01-14",
+          "status": "active",
+          "change": "issued"
+        }
+      }
+    },
+    {
+      "event_name": "announcement.published",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "announcement_id": {
+            "type": "string"
+          },
+          "property_id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string"
+          },
+          "organization_name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "announcement_id",
+          "message",
+          "organization_id",
+          "organization_name",
+          "target",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "sample_envelope": {
+        "external_tenant_id": "UNPROVISIONED_EXTERNAL_TENANT",
+        "event": "announcement.published",
+        "recipient": "<AUTHORIZED_E164_RECIPIENT>",
+        "data": {
+          "organization_id": "ORG-DEMO",
+          "organization_name": "Example Residences",
+          "property_id": "PROP-DEMO",
+          "property_name": "Example Hostel",
+          "unit_id": "UNIT-DEMO",
+          "unit_label": "201 / 2",
+          "announcement_id": "ANN-DEMO",
+          "title": "Water maintenance notice",
+          "message": "Water supply maintenance is planned for 18 December, 10:00\u201312:00. Contact administration for assistance.",
+          "target": "building"
+        }
+      }
+    }
+  ]
+}

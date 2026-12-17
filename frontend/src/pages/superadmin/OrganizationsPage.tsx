@@ -6,6 +6,11 @@ import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
 import { LogoUpload } from '../../components/branding/LogoUpload'
 import { formatDate, EmptyState, ErrorState, SkeletonCard, Modal } from '../../components/ui'
+import {
+  RentNotificationFields,
+  readRentReminderSettings,
+  toRentNotificationsPayload,
+} from '../../components/whatsapp/RentNotificationFields'
 import { useToast } from '../../contexts/ToastContext'
 import {
   Building,
@@ -22,7 +27,7 @@ import {
   Building2,
   Users,
   Home,
-  ExternalLink, UserRound, MessageCircle, Phone, Zap } from 'lucide-react'
+  ExternalLink, UserRound, MessageCircle, MessageSquare, Phone, Zap, CheckCircle2, Clock } from 'lucide-react'
 import { AxiosError } from 'axios'
 
 const STATUS_FILTERS = [
@@ -58,7 +63,9 @@ export default function OrganizationsPage() {
   const [ownerPhone, setOwnerPhone] = useState('')
   const [ownerPassword, setOwnerPassword] = useState('')
   const [createWhatsApp, setCreateWhatsApp] = useState(false)
+  const [createWhatsAppExternalId, setCreateWhatsAppExternalId] = useState('')
   const [createWhatsAppKey, setCreateWhatsAppKey] = useState('')
+  const [createRentReminders, setCreateRentReminders] = useState(() => readRentReminderSettings(null))
   const [logo, setLogo] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -85,7 +92,9 @@ export default function OrganizationsPage() {
   const closeCreateOrg = () => {
     setShowCreateModal(false)
     setCreateWhatsApp(false)
+    setCreateWhatsAppExternalId('')
     setCreateWhatsAppKey('')
+    setCreateRentReminders(readRentReminderSettings(null))
   }
 
   const handleCreateOrg = async (e: React.FormEvent) => {
@@ -106,7 +115,11 @@ export default function OrganizationsPage() {
         owner_phone: ownerPhone || undefined,
         owner_password: ownerPassword || undefined,
         logo_image: logo,
-        settings: { feature_whatsapp: createWhatsApp },
+        settings: {
+          feature_whatsapp: createWhatsApp,
+          ...(createWhatsApp ? { whatsapp_rent_notifications: toRentNotificationsPayload(createRentReminders) } : {}),
+        },
+        whatsapp_external_tenant_id: createWhatsApp && createWhatsAppExternalId.trim() ? createWhatsAppExternalId.trim() : undefined,
         whatsapp_api_key: createWhatsApp ? createWhatsAppKey.trim() : undefined,
       })
       success('Organization created successfully!')
@@ -450,12 +463,48 @@ export default function OrganizationsPage() {
             <label className="input-label flex items-center gap-2">
               <input type="checkbox" checked={createWhatsApp} onChange={event => {
                 setCreateWhatsApp(event.target.checked)
-                if (!event.target.checked) setCreateWhatsAppKey('')
+                if (!event.target.checked) {
+                  setCreateWhatsAppExternalId('')
+                  setCreateWhatsAppKey('')
+                }
               }} />
               WhatsApp Alerts
             </label>
             {createWhatsApp && (
-              <WhatsAppKeyField id="create-whatsapp-key" value={createWhatsAppKey} onChange={setCreateWhatsAppKey} />
+              <div style={{
+                marginTop: '0.5rem',
+                padding: '0.75rem',
+                borderRadius: '0.5rem',
+                background: 'rgb(var(--background))',
+                border: '1px solid rgb(var(--border))',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.5rem',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgb(var(--foreground))' }}>WhatsApp integration</span>
+                  <span className="badge badge-info">
+                    <Zap size={12} aria-hidden="true" /> Automatic discovery
+                  </span>
+                </div>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="input-label" htmlFor="create-whatsapp-external-id">External Tenant ID</label>
+                  <input
+                    id="create-whatsapp-external-id"
+                    type="text"
+                    className="input"
+                    maxLength={100}
+                    placeholder={`Defaults to Client Code (${code || 'e.g. ORG-APEX'})`}
+                    value={createWhatsAppExternalId}
+                    onChange={event => setCreateWhatsAppExternalId(event.target.value)}
+                  />
+                </div>
+                <WhatsAppKeyField id="create-whatsapp-key" value={createWhatsAppKey} onChange={setCreateWhatsAppKey} />
+                <RentNotificationFields value={createRentReminders} onChange={setCreateRentReminders} idPrefix="create-whatsapp" />
+                <p className="text-muted" style={{ fontSize: '0.75rem', margin: 0 }}>
+                  Credentials, authorized events, and compatibility are validated automatically on save. No manual event or variable mapping is required.
+                </p>
+              </div>
             )}
           </div>
 
@@ -574,108 +623,26 @@ export default function OrganizationsPage() {
   )
 }
 
-function WhatsAppKeyField({ id, value, onChange, configured = false }: {
+function WhatsAppKeyField({ id, value, onChange, configured = false, hint }: {
   id: string
   value: string
   onChange: (value: string) => void
   configured?: boolean
+  hint?: string
 }) {
   return (
-    <div className="form-group" style={{ marginTop: '0.5rem' }}>
+    <div className="form-group" style={{ marginBottom: 0 }}>
       <label className="input-label" htmlFor={id}>WhatsApp API Key{configured ? '' : ' *'}</label>
       <input id={id} type="password" className="input" autoComplete="new-password" spellCheck={false}
         required={!configured} maxLength={512} placeholder={configured ? '••••••••' : 'Enter WhatsApp API key'}
-        aria-describedby={configured ? id + '-status' : undefined}
+        aria-describedby={configured || hint ? id + '-status' : undefined}
         value={value} onChange={event => onChange(event.target.value)} />
-      {configured && (
-        <small id={id + '-status'} className="text-muted">Key configured. Enter a new key to replace it.</small>
+      {(configured || hint) && (
+        <small id={id + '-status'} className="text-muted">
+          {hint || 'Key configured. Enter a new key to replace it.'}
+        </small>
       )}
     </div>
-  )
-}
-
-const rentReminderOptions = [
-  { key: 'upcoming', label: 'Upcoming reminder', timing: 'days before due date', days: 3 },
-  { key: 'due_today', label: 'Due today reminder', timing: 'On the due date' },
-  { key: 'overdue', label: 'Overdue reminder', timing: 'days after due date', days: 2 },
-  { key: 'follow_up', label: 'Payment follow-up', timing: 'days after due date', days: 5 },
-] as const
-
-type RentReminderKey = typeof rentReminderOptions[number]['key']
-type RentReminderRule = { enabled: boolean; delivery_time: string; days: string }
-type RentReminderSettings = {
-  delivery_time: string
-  payment_confirmation: boolean
-  rules: Record<RentReminderKey, RentReminderRule>
-}
-
-function readRentReminderSettings(org: Organization): RentReminderSettings {
-  const saved = org.settings?.whatsapp_rent_notifications
-  return {
-    delivery_time: saved?.delivery_time ?? '09:00',
-    payment_confirmation: saved?.payment_confirmation ?? true,
-    rules: Object.fromEntries(rentReminderOptions.map(option => {
-      const rule = saved?.[option.key]
-      return [option.key, {
-        enabled: rule?.enabled ?? true,
-        delivery_time: rule?.delivery_time ?? '',
-        days: 'days' in option ? String(rule?.days ?? option.days) : '',
-      }]
-    })) as RentReminderSettings['rules'],
-  }
-}
-
-function RentNotificationFields({ value, onChange }: {
-  value: RentReminderSettings
-  onChange: React.Dispatch<React.SetStateAction<RentReminderSettings>>
-}) {
-  const patchRule = (key: RentReminderKey, patch: Partial<RentReminderRule>) =>
-    onChange(current => ({ ...current, rules: { ...current.rules, [key]: { ...current.rules[key], ...patch } } }))
-
-  return (
-    <fieldset style={{ minWidth: 0, border: '1px solid rgb(var(--border))', borderRadius: '0.625rem', padding: '0.75rem' }}>
-      <legend className="input-label">WhatsApp rent notifications</legend>
-      <p className="text-muted" style={{ fontSize: '0.75rem', margin: '0 0 0.75rem' }}>
-        Applies to all properties with WhatsApp alerts enabled. All reminder times are IST.
-      </p>
-      <div className="form-group">
-        <label className="input-label" htmlFor="whatsapp-default-time">Default reminder time</label>
-        <input id="whatsapp-default-time" className="input" type="time" required value={value.delivery_time}
-          onChange={event => onChange(current => ({ ...current, delivery_time: event.target.value }))} />
-      </div>
-      {rentReminderOptions.map(option => {
-        const rule = value.rules[option.key]
-        return (
-          <div className="form-group" key={option.key}>
-            <label className="input-label flex items-center gap-2">
-              <input type="checkbox" checked={rule.enabled}
-                onChange={event => patchRule(option.key, { enabled: event.target.checked })} />
-              {option.label}
-            </label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-              {'days' in option ? (
-                <label className="text-muted" style={{ flex: '1 1 8rem', fontSize: '0.75rem' }}>
-                  {option.timing}
-                  <input className="input" type="number" min={1} max={365} step={1} required value={rule.days}
-                    onChange={event => patchRule(option.key, { days: event.target.value })} />
-                </label>
-              ) : <span className="text-muted" style={{ flex: '1 1 8rem', fontSize: '0.75rem' }}>{option.timing}</span>}
-              <label className="text-muted" style={{ flex: '1 1 8rem', fontSize: '0.75rem' }}>
-                Time override (optional)
-                <input className="input" type="time" value={rule.delivery_time}
-                  onChange={event => patchRule(option.key, { delivery_time: event.target.value })} />
-              </label>
-            </div>
-          </div>
-        )
-      })}
-      <label className="input-label flex items-center gap-2">
-        <input type="checkbox" checked={value.payment_confirmation}
-          onChange={event => onChange(current => ({ ...current, payment_confirmation: event.target.checked }))} />
-        Payment confirmation
-      </label>
-      <small className="text-muted">Queued immediately after a recorded or verified payment.</small>
-    </fieldset>
   )
 }
 
@@ -690,6 +657,7 @@ function EditOrganizationModal({
   onClose: () => void
   onSuccess: () => void
 }) {
+  const navigate = useNavigate()
   const { success, error } = useToast()
   const [name, setName] = useState(org.name || '')
   const [plan, setPlan] = useState<OrganizationPlan>((org.plan as OrganizationPlan) || 'starter')
@@ -701,16 +669,22 @@ function EditOrganizationModal({
   const [ownerName, setOwnerName] = useState(org.owner_name || '')
   const [ownerEmail, setOwnerEmail] = useState(org.owner_email || '')
   const [ownerPhone, setOwnerPhone] = useState(org.owner_phone || '')
-  
+
   // Feature Entitlements
   const [featureWhatsApp, setFeatureWhatsApp] = useState(org.settings?.feature_whatsapp === true)
+  const initialExternalId = org.whatsapp_external_tenant_id || org.organization_code || ''
+  const [whatsAppExternalId, setWhatsAppExternalId] = useState(initialExternalId)
   const [whatsAppKey, setWhatsAppKey] = useState('')
-  const [rentReminders, setRentReminders] = useState(() => readRentReminderSettings(org))
+  const [rentReminders, setRentReminders] = useState(() =>
+    readRentReminderSettings(org.settings?.whatsapp_rent_notifications)
+  )
   const [featureUPI, setFeatureUPI] = useState(org.settings?.feature_upi ?? true)
   const [featureAgreements, setFeatureAgreements] = useState(org.settings?.feature_agreements ?? true)
   const [featureBIReports, setFeatureBIReports] = useState(org.settings?.feature_bi_reports ?? true)
 
   const [isLoading, setIsLoading] = useState(false)
+  const externalIdChanged = org.whatsapp_key_configured === true
+    && whatsAppExternalId.trim() !== (org.whatsapp_external_tenant_id || org.organization_code || '')
 
   const handlePlanSelect = (selectedPlan: OrganizationPlan) => {
     setPlan(selectedPlan)
@@ -732,9 +706,19 @@ function EditOrganizationModal({
       error('Organization name is required')
       return
     }
+    if (featureWhatsApp && !whatsAppExternalId.trim()) {
+      error('Assigned external tenant ID is required when WhatsApp Alerts is enabled')
+      return
+    }
+    if (featureWhatsApp && externalIdChanged && !whatsAppKey.trim()) {
+      error('Re-enter the WhatsApp API key when changing the assigned external tenant ID')
+      return
+    }
 
     setIsLoading(true)
     try {
+      const trimmedExternalId = whatsAppExternalId.trim()
+      const trimmedKey = whatsAppKey.trim()
       await superAdminApi.updateOrganization(org.id, {
         name: name.trim(),
         plan,
@@ -746,21 +730,13 @@ function EditOrganizationModal({
         owner_name: ownerName.trim() || undefined,
         owner_email: ownerEmail.trim() || undefined,
         owner_phone: ownerPhone.trim() || undefined,
-        whatsapp_api_key: featureWhatsApp ? whatsAppKey.trim() || undefined : undefined,
+        whatsapp_external_tenant_id: featureWhatsApp && (trimmedKey || externalIdChanged || !org.whatsapp_key_configured)
+          ? trimmedExternalId || undefined
+          : undefined,
+        whatsapp_api_key: featureWhatsApp ? trimmedKey || undefined : undefined,
         settings: {
           feature_whatsapp: featureWhatsApp,
-          whatsapp_rent_notifications: featureWhatsApp ? {
-            delivery_time: rentReminders.delivery_time,
-            payment_confirmation: rentReminders.payment_confirmation,
-            ...Object.fromEntries(rentReminderOptions.map(option => {
-              const rule = rentReminders.rules[option.key]
-              return [option.key, {
-                enabled: rule.enabled,
-                delivery_time: rule.delivery_time || null,
-                ...('days' in option ? { days: Number(rule.days) } : {}),
-              }]
-            })),
-          } : undefined,
+          ...(featureWhatsApp ? { whatsapp_rent_notifications: toRentNotificationsPayload(rentReminders) } : {}),
           feature_upi: featureUPI,
           feature_agreements: featureAgreements,
           feature_bi_reports: featureBIReports,
@@ -875,17 +851,17 @@ function EditOrganizationModal({
                   style={{
                     padding: '0.625rem 0.5rem',
                     borderRadius: '0.5rem',
-                    border: isSelected ? '2px solid #2563EB' : '1px solid #E2E8F0',
-                    background: isSelected ? '#EFF6FF' : '#FFFFFF',
+                    border: isSelected ? '2px solid rgb(var(--info))' : '1px solid rgb(var(--border))',
+                    background: isSelected ? 'rgb(var(--info-light))' : 'rgb(var(--card))',
                     cursor: 'pointer',
                     textAlign: 'center',
                     transition: 'all 0.15s ease',
                   }}
                 >
-                  <p style={{ fontWeight: 800, fontSize: '0.8125rem', margin: 0, color: isSelected ? '#1D4ED8' : '#0F172A' }}>
+                  <p style={{ fontWeight: 800, fontSize: '0.8125rem', margin: 0, color: isSelected ? 'rgb(var(--info-foreground))' : 'rgb(var(--foreground))' }}>
                     {p.label}
                   </p>
-                  <p style={{ fontSize: '0.6875rem', fontWeight: 700, color: isSelected ? '#2563EB' : '#059669', margin: '0.1rem 0' }}>
+                  <p style={{ fontSize: '0.6875rem', fontWeight: 700, color: isSelected ? 'rgb(var(--info))' : 'rgb(var(--success))', margin: '0.1rem 0' }}>
                     {p.price}
                   </p>
                   <p style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>
@@ -956,14 +932,14 @@ function EditOrganizationModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-ghost btn-sm"
-                style={{ flex: 1, background: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0', fontSize: '0.6875rem', textDecoration: 'none', justifyContent: 'center' }}
+                style={{ flex: 1, background: 'rgb(var(--success-light))', color: 'rgb(var(--success-foreground))', border: '1px solid rgb(var(--success) / 0.35)', fontSize: '0.6875rem', textDecoration: 'none', justifyContent: 'center' }}
               >
                 <MessageCircle size={15} aria-hidden="true" /> WhatsApp owner
               </a>
               <a
                 href={`tel:${ownerPhone}`}
                 className="btn btn-ghost btn-sm"
-                style={{ flex: 1, background: 'rgb(var(--background))', color: '#334155', border: '1px solid rgb(var(--border))', fontSize: '0.6875rem', textDecoration: 'none', justifyContent: 'center' }}
+                style={{ flex: 1, background: 'rgb(var(--background))', color: 'rgb(var(--foreground))', border: '1px solid rgb(var(--border))', fontSize: '0.6875rem', textDecoration: 'none', justifyContent: 'center' }}
               >
                 <Phone size={15} aria-hidden="true" /> Call owner
               </a>
@@ -989,9 +965,77 @@ function EditOrganizationModal({
               <span>UPI Payment Gateway</span>
             </label>
             {featureWhatsApp && (
-              <div style={{ gridColumn: '1 / -1' }}>
-                <WhatsAppKeyField id="edit-whatsapp-key" value={whatsAppKey} onChange={setWhatsAppKey}
-                  configured={org.whatsapp_key_configured} />
+              <div style={{
+                gridColumn: '1 / -1',
+                background: 'rgb(var(--background))',
+                border: '1px solid rgb(var(--border))',
+                borderRadius: '0.5rem',
+                padding: '0.75rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.625rem',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontWeight: 700, color: 'rgb(var(--foreground))', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <MessageSquare size={14} aria-hidden="true" /> WhatsApp Integration
+                  </span>
+                  <span className={`badge ${
+                    org.whatsapp_integration_status === 'ready'
+                      ? 'badge-active'
+                      : org.whatsapp_integration_status === 'partially_ready' || org.whatsapp_integration_status === 'connected' || org.whatsapp_integration_status === 'connecting'
+                      ? 'badge-pending'
+                      : org.whatsapp_integration_status === 'authentication_failed' || org.whatsapp_integration_status === 'incompatible_contract' || org.whatsapp_integration_status === 'central_platform_unavailable'
+                      ? 'badge-overdue'
+                      : org.whatsapp_verified
+                      ? 'badge-active'
+                      : 'badge-inactive'
+                  }`}>
+                    {org.whatsapp_verified ? <CheckCircle2 size={12} aria-hidden="true" /> : <Clock size={12} aria-hidden="true" />}
+                    {org.whatsapp_status_label || (org.whatsapp_verified ? 'Ready' : org.whatsapp_key_configured ? 'Connecting' : 'Setup required')}
+                  </span>
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="input-label" htmlFor="edit-whatsapp-external-id">External Tenant ID *</label>
+                  <input
+                    id="edit-whatsapp-external-id"
+                    type="text"
+                    className="input"
+                    required
+                    maxLength={100}
+                    placeholder={org.organization_code}
+                    value={whatsAppExternalId}
+                    onChange={event => setWhatsAppExternalId(event.target.value)}
+                  />
+                </div>
+
+                <WhatsAppKeyField
+                  id="edit-whatsapp-key"
+                  value={whatsAppKey}
+                  onChange={setWhatsAppKey}
+                  configured={org.whatsapp_key_configured === true && !externalIdChanged}
+                  hint={externalIdChanged ? 'Re-enter the WhatsApp API key for the new external tenant ID.' : undefined}
+                />
+
+                <RentNotificationFields value={rentReminders} onChange={setRentReminders} idPrefix="edit-whatsapp" />
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', paddingTop: '0.25rem' }}>
+                  <span className="text-muted" style={{ fontSize: '0.75rem' }}>
+                    {org.whatsapp_status_reason || (org.whatsapp_key_configured
+                      ? 'Events are discovered and validated automatically.'
+                      : 'Save credentials to automatically discover authorized events.')}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      onClose()
+                      navigate(`/super-admin/whatsapp?orgId=${org.id}`)
+                    }}
+                  >
+                    <MessageSquare size={13} aria-hidden="true" /> View Status &amp; Consent
+                  </button>
+                </div>
               </div>
             )}
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', background: 'rgb(var(--background))', padding: '0.35rem 0.5rem', borderRadius: '0.375rem', border: '1px solid rgb(var(--border))' }}>
@@ -1004,8 +1048,6 @@ function EditOrganizationModal({
             </label>
           </div>
         </div>
-
-        {featureWhatsApp && <RentNotificationFields value={rentReminders} onChange={setRentReminders} />}
 
         {/* Custom Subdomain */}
         <div className="form-group">

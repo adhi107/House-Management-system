@@ -42,6 +42,11 @@ EVENT_FIELDS = {
 
 
 def incompatible_mapping(event, schema):
+    from app.services.whatsapp_contracts import checked_schema
+    try:
+        checked_schema(schema)
+    except (ValueError, TypeError, RecursionError):
+        return {"$schema"}
     required, conditional = EVENT_FIELDS[event]
     guaranteed = required | SCOPE_FIELDS
     if event not in ("portal.access_ready", "announcement.published"):
@@ -57,7 +62,8 @@ def incompatible_mapping(event, schema):
         rules = properties[field]
         if isinstance(rules, dict) and rules.get("type"):
             expected_type = "number" if field in ("amount", "pending_amount") else "string"
-            if rules["type"] != expected_type:
+            allowed = rules["type"] if isinstance(rules["type"], list) else [rules["type"]]
+            if expected_type not in allowed or (field == "planned_vacate_date" and "null" not in allowed):
                 invalid.add(field)
     return invalid
 
@@ -100,6 +106,64 @@ def rent_notification_policy(org):
 
 def reminder_time(day, rule, policy):
     return datetime.combine(day, time.fromisoformat(rule.delivery_time or policy.delivery_time), INDIA_TIME)
+
+
+def property_whatsapp_state(org: dict | None, prop: dict | None) -> dict:
+    """Resolve effective property WhatsApp enablement with organization inheritance and opt-out preservation.
+
+    Rules:
+    - Organization OFF -> all properties blocked (effective_enabled=False).
+    - Organization ON -> properties with whatsapp_preference='inherit' (or new/unconfigured records) inherit ON.
+    - Explicit opt-out (whatsapp_preference='disabled') stays disabled even when org is ON.
+    - Legacy records with whatsapp_enabled=False and no whatsapp_preference are preserved as disabled
+      (legacy_ambiguous=True) rather than silently overriding potential intentional opt-outs.
+    """
+    org_enabled = bool(org and (org.get("settings") or {}).get("feature_whatsapp") is True)
+    if not prop:
+        return {
+            "effective_enabled": False,
+            "preference": "disabled",
+            "org_enabled": org_enabled,
+            "can_enable": org_enabled,
+            "legacy_ambiguous": False,
+        }
+    pref = prop.get("whatsapp_preference")
+    raw_enabled = prop.get("whatsapp_enabled")
+    if pref == "disabled":
+        return {
+            "effective_enabled": False,
+            "preference": "disabled",
+            "org_enabled": org_enabled,
+            "can_enable": org_enabled,
+            "legacy_ambiguous": False,
+        }
+    if pref == "inherit":
+        return {
+            "effective_enabled": org_enabled,
+            "preference": "inherit",
+            "org_enabled": org_enabled,
+            "can_enable": org_enabled,
+            "legacy_ambiguous": False,
+        }
+    if raw_enabled is False:
+        return {
+            "effective_enabled": False,
+            "preference": "disabled",
+            "org_enabled": org_enabled,
+            "can_enable": org_enabled,
+            "legacy_ambiguous": True,
+        }
+    return {
+        "effective_enabled": org_enabled,
+        "preference": "inherit",
+        "org_enabled": org_enabled,
+        "can_enable": org_enabled,
+        "legacy_ambiguous": False,
+    }
+
+
+def is_property_whatsapp_enabled(org: dict | None, prop: dict | None) -> bool:
+    return property_whatsapp_state(org, prop)["effective_enabled"]
 
 
 def scheduled_reminder_time(row, invoice, policy):
@@ -201,8 +265,16 @@ async def schedule_daily(db, now, config):
         {"owner_user_id": 1, "settings.whatsapp_rent_notifications": 1},
     ):
         scope = {"organization_id": str(org["_id"])}
+        integration = await db.whatsapp_integrations.find_one(
+            {"_id": scope["organization_id"]}, {"enabled_events": 1},
+        )
+        enabled_events = (integration or {}).get("enabled_events")
         policy = rent_notification_policy(org)
+
         for stage, rule, offset in policy.reminder_rules():
+            event_name = f"rent.reminder.{stage}"
+            if isinstance(enabled_events, dict) and enabled_events.get(event_name) is not True:
+                continue
             send_time = reminder_time(today, rule, policy)
             if not rule.enabled or now < send_time:
                 continue
@@ -213,10 +285,12 @@ async def schedule_daily(db, now, config):
             }):
                 if reminder_eligible(invoice):
                     await enqueue(db, "rent_invoices", invoice, intent(
-                        f"rent.reminder.{stage}", stage, version=value, when=send_time,
+                        event_name, stage, version=value, when=send_time,
                         due_date=value, recipient_id=invoice.get("tenant_id"),
                     ))
         if now < agreement_time:
+            continue
+        if isinstance(enabled_events, dict) and enabled_events.get("agreement.updated") is not True:
             continue
         end_date = (today + timedelta(days=30)).isoformat()
         async for agreement in db.rental_agreements.find({

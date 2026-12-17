@@ -12,6 +12,7 @@ from app.services.bootstrap import bootstrap_accounts, configured_bootstrap_acco
 from app.services.room_transfers import run_room_transfers
 from app.services.whatsapp_delivery import run_whatsapp
 from app.api.routes import auth, dashboard, properties, units, tenants, rent, maintenance, super_admin, smtp, bookings, whatsapp
+from app.api.routes import whatsapp_business
 from app.api.routes.misc import (
     router as document_router,
     expense_router,
@@ -87,6 +88,7 @@ if os.path.exists(settings.UPLOAD_DIR):
 API_PREFIX = "/api/v1"
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(whatsapp.router, prefix=API_PREFIX)
+app.include_router(whatsapp_business.router, prefix=API_PREFIX)
 app.include_router(super_admin.router, prefix=API_PREFIX)
 app.include_router(dashboard.router, prefix=API_PREFIX)
 app.include_router(bookings.router, prefix=API_PREFIX)

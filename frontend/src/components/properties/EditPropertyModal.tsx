@@ -37,7 +37,7 @@ export function EditPropertyModal({
     state: '',
     pincode: '',
     booking_contact_phone: '',
-    whatsapp_enabled: false,
+    whatsapp_preference: 'inherit' as 'inherit' | 'disabled',
     total_floors: '1',
     description: '',
   })
@@ -46,6 +46,14 @@ export function EditPropertyModal({
   useEffect(() => {
     if (property) {
       setLogo(property.logo_image ?? null)
+      const preference: 'inherit' | 'disabled' =
+        property.whatsapp_preference === 'disabled'
+          ? 'disabled'
+          : property.whatsapp_preference === 'inherit'
+            ? 'inherit'
+            : property.whatsapp_enabled === false
+              ? 'disabled'
+              : 'inherit'
       setForm({
         name: property.name || '',
         property_type: property.property_type ?? 'apartment',
@@ -54,7 +62,7 @@ export function EditPropertyModal({
         state: property.state || '',
         pincode: property.pincode || '',
         booking_contact_phone: property.booking_contact_phone ?? '',
-        whatsapp_enabled: property.whatsapp_enabled === true,
+        whatsapp_preference: preference,
         total_floors: String(property.total_floors || 1),
         description: property.description || '',
       })
@@ -80,6 +88,8 @@ export function EditPropertyModal({
 
     setIsLoading(true)
     try {
+      const orgWhatsappEnabled = property.org_whatsapp_enabled !== false
+      const effectiveWhatsapp = orgWhatsappEnabled && form.whatsapp_preference !== 'disabled'
       const payload = {
         name: form.name.trim(),
         property_type: form.property_type,
@@ -88,17 +98,20 @@ export function EditPropertyModal({
         state: form.state.trim(),
         pincode: form.pincode.trim(),
         booking_contact_phone: form.booking_contact_phone.trim() || null,
-        whatsapp_enabled: form.whatsapp_enabled,
+        whatsapp_preference: form.whatsapp_preference,
+        whatsapp_enabled: effectiveWhatsapp,
         total_floors: parseInt(form.total_floors) || 1,
         description: form.description.trim(),
         logo_image: logo,
       }
 
-      await propertyApi.update(property.id, payload)
+      const res = await propertyApi.update(property.id, payload)
+      const updated = res.data?.data
       success('Property updated successfully!')
       onSuccess({
         ...property,
         ...payload,
+        ...(updated || {}),
       })
       onClose()
     } catch (err) {
@@ -246,11 +259,32 @@ export function EditPropertyModal({
           <p className="input-hint" id="edit-booking-phone-hint">Shown on this building’s booking page. Leave blank to use the owner’s account phone.</p>
         </div>
 
-        <label className="input-label flex items-center gap-2">
-          <input type="checkbox" checked={form.whatsapp_enabled}
-            onChange={event => setForm(current => ({ ...current, whatsapp_enabled: event.target.checked }))} />
-          WhatsApp alerts
-        </label>
+        <div className="form-group">
+          <label className="input-label" htmlFor="edit-whatsapp-preference">WhatsApp alerts</label>
+          <select
+            id="edit-whatsapp-preference"
+            className="input"
+            value={form.whatsapp_preference}
+            onChange={event =>
+              setForm(current => ({
+                ...current,
+                whatsapp_preference: event.target.value as 'inherit' | 'disabled',
+              }))
+            }
+          >
+            <option value="inherit">
+              {property?.org_whatsapp_enabled === false
+                ? 'Inherit from organization (currently disabled)'
+                : 'Inherit from organization (enabled)'}
+            </option>
+            <option value="disabled">Disable for this property (opt out)</option>
+          </select>
+          <p className="input-hint">
+            {property?.org_whatsapp_enabled === false
+              ? 'Organization WhatsApp Alerts are disabled. Properties remain blocked from new WhatsApp submissions until organization alerts are enabled.'
+              : 'Properties follow organization WhatsApp Alerts unless explicitly opted out here.'}
+          </p>
+        </div>
 
         <LogoUpload label="Building logo (optional)" value={logo} onChange={setLogo} />
 

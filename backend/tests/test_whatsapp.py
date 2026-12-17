@@ -10,12 +10,29 @@ import pytest
 
 from app.config.settings import settings
 from app.core.security import create_access_token
-from app.database.connection import get_db
+from app.database.connection import close_db, connect_db, get_db
 from app.services.whatsapp_client import PLATFORM_BASE_URL, WhatsAppClient
 from app.services.whatsapp_delivery import process_delivery, track_delivery
 from app.services.whatsapp_events import PENDING, drain_intents, enqueue, intent, schedule_daily
 from app.utils.helpers import utcnow
-from tests.test_multitenancy import client, setup_db
+from tests.test_multitenancy import client
+
+WHATSAPP_TEST_DATABASE = "propertyhub_whatsapp_test"
+
+
+@pytest.fixture(autouse=True)
+async def setup_db(monkeypatch):
+    """Run WhatsApp tests against an isolated test database with clean outbox state."""
+    monkeypatch.setattr(settings, "MONGODB_DATABASE", WHATSAPP_TEST_DATABASE)
+    await connect_db()
+    database = get_db()
+    assert database.name == WHATSAPP_TEST_DATABASE
+    await database.whatsapp_outbox.delete_many({})
+    try:
+        yield
+    finally:
+        await database.whatsapp_outbox.delete_many({})
+        await close_db()
 
 
 def headers(user_id):
@@ -82,17 +99,19 @@ async def scenario(monkeypatch):
         "due_date": "2026-12-10", "total_amount": 8000, "paid_amount": 0, "pending_amount": 8000,
         "status": "pending", "created_at": now,
     })
-    yield SimpleNamespace(
-        db=db, org=org, org_id=org_id, property_a=property_a, property_b=property_b,
-        unit_a=unit_a, unit_b=unit_b, resident=resident, account=account, owner=owner, admin=admin,
-        invoice=invoice, external=unique, ref=ref,
-    )
-    for collection in ("users", "properties", "units", "tenants", "tenant_assignments", "rent_invoices",
-                       "payments", "notifications", "whatsapp_outbox", "whatsapp_recipients", "announcements",
-                       "maintenance_requests", "rental_agreements"):
-        await db[collection].delete_many({"organization_id": org_id})
-    await db.whatsapp_integrations.delete_one({"_id": org_id})
-    await db.organizations.delete_one({"_id": org})
+    try:
+        yield SimpleNamespace(
+            db=db, org=org, org_id=org_id, property_a=property_a, property_b=property_b,
+            unit_a=unit_a, unit_b=unit_b, resident=resident, account=account, owner=owner, admin=admin,
+            invoice=invoice, external=unique, ref=ref,
+        )
+    finally:
+        for collection in ("users", "properties", "units", "tenants", "tenant_assignments", "rent_invoices",
+                           "payments", "notifications", "whatsapp_outbox", "whatsapp_recipients", "announcements",
+                           "maintenance_requests", "rental_agreements"):
+            await db[collection].delete_many({"organization_id": org_id})
+        await db.whatsapp_integrations.delete_one({"_id": org_id})
+        await db.organizations.delete_one({"_id": org})
 
 
 async def record_payment(client, s, amount=3000):
@@ -415,28 +434,31 @@ async def test_mapping_verification_checks_discovery_and_resets_on_edit(client, 
     s = scenario
     from app.api.routes import whatsapp
     path = f"/api/v1/super-admin/organizations/{s.org}/whatsapp"
-    mapping = {
-        "external_tenant_id": s.external, "credential_ref": s.ref,
-        "events": {"rent.payment.confirmed": "platform.payment"},
-    }
-    result = await client.put(path, headers=headers(s.admin), json=mapping)
-    assert result.json()["verified"] is False
     schema = {"required": ["proof_url"]}
 
     async def health(client, mapping, secret):
         assert secret == "fixture-secret"
-        return {"available": True, "whatsapp_enabled": True, "whatsapp_configured": True}
+        return {"available": True, "whatsapp_enabled": True, "whatsapp_configured": True, "external_tenant_id": s.external}
 
     async def events(client, mapping, secret):
-        return {"events": [{"event_name": "platform.payment", "pinned_version": 1, "input_schema": schema}]}
+        return {"events": [{"event_name": "rent.payment.confirmed", "pinned_version": 1, "input_schema": schema}]}
 
     monkeypatch.setattr(whatsapp.WhatsAppClient, "health", health)
     monkeypatch.setattr(whatsapp.WhatsAppClient, "events", events)
-    invalid = await client.post(path + "/verify", headers=headers(s.admin))
-    assert invalid.status_code == 422 and "proof_url" in invalid.text
+    invalid = await client.post(path + "/sync", headers=headers(s.admin))
+    assert invalid.status_code == 200
+    invalid_body = invalid.json()
+    assert invalid_body["verified"] is False
+    assert invalid_body["readiness"]["integration_status"] == "incompatible_contract"
+    assert "proof_url" in json.dumps(invalid_body)
+
     schema["required"] = ["payment_id", "pending_amount"]
-    verified = await client.post(path + "/verify", headers=headers(s.admin))
-    assert verified.status_code == 200 and verified.json()["verified"] is True
+    verified = await client.post(path + "/sync", headers=headers(s.admin))
+    assert verified.status_code == 200
+    verified_body = verified.json()
+    assert verified_body["verified"] is True
+    assert verified_body["readiness"]["integration_status"] == "ready"
+    assert verified_body["readiness"]["live_delivery_ready"] is False
     assert settings.WHATSAPP_DELIVERY_ENABLED is False
 
 

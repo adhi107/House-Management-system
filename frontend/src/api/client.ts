@@ -284,3 +284,25 @@ export const smtpApi = {
   getOwnerLogs: () => api.get('/smtp/owner/logs'),
 }
 
+
+// Central WhatsApp configuration stays server-side; keys are never persisted by this client.
+const integrationPath = (orgId: string) => `/super-admin/organizations/${orgId}/whatsapp`
+export const whatsappApi = {
+  configuration: (orgId: string) => api.get(integrationPath(orgId)),
+  saveSettings: (
+    orgId: string,
+    payload: {
+      enabled_events?: Record<string, boolean>
+      rent_notifications?: Record<string, unknown>
+    }
+  ) => api.put(integrationPath(orgId), payload),
+  sync: (orgId: string) => api.post(`${integrationPath(orgId)}/sync`),
+  discover: (orgId: string) => api.get(`${integrationPath(orgId)}/platform/events`),
+  recipients: (orgId: string, role: string, search: string, page: number) => api.get(`${integrationPath(orgId)}/recipients`, { params: { role, search, page } }),
+  consent: (orgId: string, role: string, id: string, data: object) => api.put(`${integrationPath(orgId)}/recipients/${role}/${id}`, data),
+  deliveries: (params: object, orgId?: string) => api.get(orgId ? `${integrationPath(orgId)}/deliveries` : '/whatsapp/deliveries', { params }),
+  businessSettings: (orgId: string) => api.get(`${integrationPath(orgId)}/business-settings`),
+  saveBusinessSettings: (orgId: string, data: object) => api.put(`${integrationPath(orgId)}/business-settings`, data),
+  rotateLookupKey: (orgId: string) => api.post(`${integrationPath(orgId)}/lookup-key`, { days: 30 }),
+  revokeLookupKey: (orgId: string) => api.delete(`${integrationPath(orgId)}/lookup-key`),
+}

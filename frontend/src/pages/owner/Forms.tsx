@@ -98,6 +98,20 @@ export function AddPropertyPage() {
   const { success, error } = useToast()
   const [isLoading, setIsLoading] = useState(false)
   const [logo, setLogo] = useState<string | null>(null)
+  const [orgWhatsappEnabled, setOrgWhatsappEnabled] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    let active = true
+    propertyApi.list()
+      .then((res) => {
+        if (!active) return
+        if (typeof res.data?.org_whatsapp_enabled === 'boolean') {
+          setOrgWhatsappEnabled(res.data.org_whatsapp_enabled)
+        }
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
 
   // Form State
   const [form, setForm] = useState({
@@ -108,7 +122,7 @@ export function AddPropertyPage() {
     state: 'Telangana',
     pincode: '500081',
     booking_contact_phone: '',
-    whatsapp_enabled: false,
+    whatsapp_preference: 'inherit' as 'inherit' | 'disabled',
     total_floors: 4,
     description: '',
   })
@@ -177,7 +191,8 @@ export function AddPropertyPage() {
         state: form.state.trim(),
         pincode: form.pincode.trim(),
         booking_contact_phone: form.booking_contact_phone.trim() || undefined,
-        whatsapp_enabled: form.whatsapp_enabled,
+        whatsapp_preference: form.whatsapp_preference,
+        ...(form.whatsapp_preference === 'disabled' ? { whatsapp_enabled: false } : {}),
         total_floors: form.total_floors,
         first_floor: plan.firstFloor,
         inventory,
@@ -435,11 +450,31 @@ export function AddPropertyPage() {
             <p className="input-hint" id="prop-booking-phone-hint">Shown on this building’s booking page. Leave blank to use the owner’s account phone.</p>
           </FormField>
 
-          <label className="input-label flex items-center gap-2">
-            <input type="checkbox" checked={form.whatsapp_enabled}
-              onChange={event => setForm(current => ({ ...current, whatsapp_enabled: event.target.checked }))} />
-            WhatsApp alerts
-          </label>
+          <FormField label="WhatsApp alerts" id="prop-whatsapp-preference">
+            <select
+              id="prop-whatsapp-preference"
+              className="input"
+              value={form.whatsapp_preference}
+              onChange={(event) =>
+                setForm((current) => ({
+                  ...current,
+                  whatsapp_preference: event.target.value as 'inherit' | 'disabled',
+                }))
+              }
+            >
+              <option value="inherit">
+                {orgWhatsappEnabled === false
+                  ? 'Inherit from organization (currently disabled)'
+                  : 'Inherit from organization (enabled)'}
+              </option>
+              <option value="disabled">Disable for this property (opt out)</option>
+            </select>
+            <p className="input-hint">
+              {orgWhatsappEnabled === false
+                ? 'Organization WhatsApp Alerts are disabled. Properties remain paused until enabled at the organization level.'
+                : 'New properties automatically follow organization WhatsApp enablement unless you opt out here.'}
+            </p>
+          </FormField>
 
           {/* Quick Metro City Pills */}
           <div style={{ marginBottom: '0.875rem' }}>
@@ -1277,6 +1312,7 @@ export function OwnerMorePage() {
       title: 'Analytics & Account',
       items: [
         { label: 'Reports & Revenue Analytics', icon: <TrendingUp size={18} aria-hidden="true" />, to: '/owner/reports', desc: 'Export monthly profit/loss & occupancy' },
+        { label: 'WhatsApp delivery history', icon: <Bell size={18} aria-hidden="true" />, to: '/owner/whatsapp', desc: 'Review queued notifications, failures and delivery outcomes' },
         { label: 'Notifications Center', icon: <Bell size={18} aria-hidden="true" />, to: '/owner/notifications', desc: 'System alerts & payment receipts' },
         { label: 'Organization Settings', icon: <Settings size={18} aria-hidden="true" />, to: '/owner/settings', desc: 'Business profile, branding & policies' },
         { label: 'My Owner Profile', icon: <UserRound size={18} aria-hidden="true" />, to: '/owner/profile', desc: 'Account credentials & contact info' },

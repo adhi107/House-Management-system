@@ -131,6 +131,7 @@ async def _create_whatsapp_indexes(database):
     for collection in SOURCES:
         await database[collection].create_index(f"{PENDING}.0", sparse=True)
     await database.whatsapp_integrations.create_index("external_tenant_id", unique=True)
+    await database.whatsapp_integrations.create_index("sync_expires_at", sparse=True)
     integrations = database.whatsapp_integrations
     await integrations.create_index(
         "credential_ref", name="legacy_credential_ref", unique=True,
@@ -152,6 +153,7 @@ async def _create_whatsapp_indexes(database):
     await database.whatsapp_outbox.create_index([("organization_id", 1), ("property_id", 1), ("created_at", -1)])
     await database.whatsapp_outbox.create_index([("organization_id", 1), ("source_property_id", 1), ("created_at", -1)])
     await database.whatsapp_outbox.create_index([("organization_id", 1), ("source_id", 1), ("event", 1)])
+    await database.whatsapp_outbox.create_index([("organization_id", 1), ("external_tenant_id", 1), ("request_id", 1)])
     await database.rent_invoices.create_index([("organization_id", 1), ("due_date", 1)])
     await database.rent_invoices.create_index("pending_rent_payments.0", sparse=True)
     await database.rental_agreements.create_index([("organization_id", 1), ("end_date", 1)])

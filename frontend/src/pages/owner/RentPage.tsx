@@ -123,7 +123,7 @@ export default function RentPage() {
     setIsSendingReminders(true)
     try {
       const res = await rentApi.sendReminders({ all_overdue: true, property_id: selectedPropertyId || undefined })
-      success(`Sent payment reminders to ${res.data.data?.reminders_sent || 0} overdue tenant(s)!`)
+      success(`Created reminders for ${res.data.data?.reminders_queued || 0} tenant(s). Check WhatsApp delivery history for outcomes.`)
       load(activeTab, billingMonth, selectedPropertyId)
     } catch {
       error('Failed to send reminders')

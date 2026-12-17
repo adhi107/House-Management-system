@@ -216,3 +216,194 @@ async def business_data(db, row, source, now):
             return None
         return {"announcement_id": row["source_id"], **fields(source, "title", "message", "target")}
     return None
+
+
+def _put(target: dict, key: str, value, *, overwrite: bool = True) -> None:
+    if not overwrite and key in target:
+        return
+    if value is None:
+        return
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:
+            return
+    target[key] = value
+
+
+def _unit_display_label(unit: dict | None) -> str | None:
+    if not unit:
+        return None
+    if unit.get("room_number") and unit.get("bed_number") is not None:
+        return f"{unit['room_number']} / {unit['bed_number']}"
+    return unit.get("unit_number")
+
+
+async def build_canonical_business_data(db, row, org, legacy_data: dict) -> dict:
+    """Resolve canonical business field values strictly from authorized MongoDB documents."""
+    from app.services.whatsapp_contracts import PROPERTY_TYPE_LABELS
+
+    org_id = row["organization_id"]
+    role = row.get("role")
+    catalog_data = dict(legacy_data)
+
+    # Organization fields
+    _put(catalog_data, "organization_code", (org or {}).get("organization_code"))
+    org_contact = (org or {}).get("contact_details") or {}
+    _put(catalog_data, "organization_phone", org_contact.get("phone"))
+    _put(catalog_data, "organization_email", org_contact.get("email"))
+    _put(catalog_data, "organization_city", org_contact.get("city"))
+
+    source = await scoped(db, row["source"], org_id, row["source_id"]) or {}
+
+    # Owner details
+    owner_id = source.get("owner_id") if row["source"] == "room_bookings" else (org or {}).get("owner_user_id")
+    if owner_id and ObjectId.is_valid(owner_id):
+        organizations = [org_id, None] if owner_id == (org or {}).get("owner_user_id") else [org_id]
+        owner_doc = await db.users.find_one({
+            "_id": ObjectId(owner_id), "role": "owner", "organization_id": {"$in": organizations},
+        })
+        if owner_doc:
+            _put(catalog_data, "owner_id", str(owner_doc["_id"]))
+            _put(catalog_data, "owner_name", owner_doc.get("full_name"))
+            if role == "owner":
+                _put(catalog_data, "owner_phone", owner_doc.get("phone"))
+                _put(catalog_data, "owner_email", owner_doc.get("email"))
+
+    # Property & Unit details
+    prop_id = legacy_data.get("property_id")
+    unit_id = legacy_data.get("unit_id")
+    if prop_id:
+        prop = await scoped(db, "properties", org_id, prop_id)
+        if prop:
+            _put(catalog_data, "property_name", prop.get("name"))
+            ptype = prop.get("property_type")
+            _put(catalog_data, "property_type", ptype)
+            _put(catalog_data, "property_type_label", PROPERTY_TYPE_LABELS.get(ptype) if ptype else None)
+            _put(catalog_data, "property_city", prop.get("city"))
+            _put(catalog_data, "property_state", prop.get("state"))
+            _put(catalog_data, "property_address", prop.get("address"))
+            _put(catalog_data, "booking_contact_phone", prop.get("booking_contact_phone"))
+    if unit_id:
+        unit = await scoped(db, "units", org_id, unit_id)
+        if unit:
+            _put(catalog_data, "unit_label", _unit_display_label(unit))
+            _put(catalog_data, "unit_number", unit.get("unit_number"))
+            _put(catalog_data, "room_number", unit.get("room_number"))
+            if unit.get("bed_number") is not None:
+                _put(catalog_data, "bed_number", str(unit["bed_number"]))
+            _put(catalog_data, "floor_number", unit.get("floor_number"))
+            _put(catalog_data, "unit_type", unit.get("unit_type"))
+            _put(catalog_data, "unit_monthly_rent", unit.get("monthly_rent"))
+            _put(catalog_data, "unit_maintenance_charge", unit.get("maintenance_charge"))
+            _put(catalog_data, "unit_security_deposit", unit.get("security_deposit"))
+
+    # Tenant details
+    tenant_id = None
+    if row["source"] == "tenants":
+        tenant_id = row["source_id"]
+    elif row["source"] == "announcements":
+        tenant_id = row.get("recipient_id")
+    elif row["source"] == "room_bookings":
+        tenant_id = source.get("onboarded_tenant_id")
+    else:
+        tenant_id = source.get("tenant_id")
+    if tenant_id:
+        _put(catalog_data, "tenant_id", tenant_id)
+        tenant_doc = await scoped(db, "tenants", org_id, tenant_id)
+        if tenant_doc:
+            _put(catalog_data, "tenant_name", tenant_doc.get("full_name"))
+            _put(catalog_data, "customer_name", tenant_doc.get("full_name"))
+            _put(catalog_data, "tenant_occupation", tenant_doc.get("occupation"))
+            if role in ("tenant", "owner"):
+                _put(catalog_data, "tenant_phone", tenant_doc.get("phone"))
+                _put(catalog_data, "tenant_email", tenant_doc.get("email"))
+
+    # Collection-specific enrichment
+    if row["source"] == "rent_invoices":
+        preserve_snapshot = row["event"] == "rent.payment.confirmed"
+        for key in ("invoice_number", "due_date", "rent_amount", "maintenance_amount",
+                    "utility_amount", "other_charges", "discount", "total_amount", "paid_amount", "pending_amount"):
+            _put(catalog_data, key, source.get(key), overwrite=not (preserve_snapshot and key in catalog_data))
+        _put(catalog_data, "invoice_status", source.get("status"))
+        _put(catalog_data, "invoice_notes", source.get("notes"))
+        _put(catalog_data, "outstanding_amount", catalog_data.get("pending_amount"), overwrite=False)
+        if row["event"].startswith("rent.reminder.") or row["event"] == "rent.invoice.updated":
+            # Rent reminders/invoices have no payment transaction; expose outstanding due amount
+            # for central templates expecting `amount`, while payment events keep `amount` strictly
+            # as the actual/claimed payment amount.
+            _put(catalog_data, "amount", catalog_data.get("pending_amount"), overwrite=False)
+        if tenant_id:
+            open_invoices = await db.rent_invoices.find({
+                "organization_id": org_id, "tenant_id": tenant_id,
+                "status": {"$in": ["pending", "overdue", "partially_paid", "under_review"]},
+            }, {"pending_amount": 1}).to_list(None)
+            catalog_data["resident_outstanding_amount"] = sum(inv.get("pending_amount", 0) for inv in open_invoices)
+        if row["event"] == "rent.payment.confirmed":
+            pay_id = (row.get("context") or {}).get("payment_id")
+            payment = await scoped(db, "payments", org_id, pay_id) if pay_id else None
+            if payment:
+                _put(catalog_data, "payment_method", payment.get("payment_method"))
+                _put(catalog_data, "payment_date", payment.get("payment_date"))
+                _put(catalog_data, "transaction_reference", payment.get("transaction_reference"))
+                _put(catalog_data, "payment_notes", payment.get("notes"))
+        elif row["event"] in ("rent.payment.review_required", "rent.payment.not_verified"):
+            claim = source.get("claimed_payment") or {}
+            _put(catalog_data, "amount", claim.get("amount"))
+            _put(catalog_data, "payment_method", claim.get("payment_method"))
+            _put(catalog_data, "payment_date", claim.get("payment_date"))
+            _put(catalog_data, "transaction_reference", claim.get("transaction_reference"))
+
+    elif row["source"] == "room_bookings":
+        _put(catalog_data, "applicant_name", source.get("full_name"))
+        _put(catalog_data, "customer_name", source.get("full_name"), overwrite=False)
+        if role in ("owner", "applicant"):
+            _put(catalog_data, "applicant_phone", source.get("phone"))
+            _put(catalog_data, "applicant_email", source.get("email"))
+        for key in ("monthly_rent", "maintenance_charge", "security_deposit"):
+            _put(catalog_data, key, source.get(key))
+
+    elif row["source"] == "tenant_assignments":
+        for key in ("monthly_rent", "maintenance_charge", "security_deposit", "rent_due_day"):
+            _put(catalog_data, key, source.get(key))
+        booking_id = legacy_data.get("booking_id")
+        if booking_id:
+            booking = await scoped(db, "room_bookings", org_id, booking_id)
+            if booking:
+                _put(catalog_data, "applicant_name", booking.get("full_name"))
+        src_prop_id = legacy_data.get("source_property_id")
+        src_unit_id = legacy_data.get("source_unit_id")
+        if src_prop_id:
+            src_prop = await scoped(db, "properties", org_id, src_prop_id)
+            _put(catalog_data, "source_property_name", (src_prop or {}).get("name"))
+        if src_unit_id:
+            src_unit = await scoped(db, "units", org_id, src_unit_id)
+            _put(catalog_data, "source_unit_label", _unit_display_label(src_unit))
+
+    elif row["source"] == "tenants" and row["event"] == "portal.access_ready":
+        assignment_id = legacy_data.get("assignment_id")
+        if assignment_id:
+            assignment = await scoped(db, "tenant_assignments", org_id, assignment_id)
+            if assignment:
+                for key in ("monthly_rent", "maintenance_charge", "security_deposit", "rent_due_day"):
+                    _put(catalog_data, key, assignment.get(key))
+        booking_id = (row.get("context") or {}).get("booking_id")
+        if booking_id:
+            _put(catalog_data, "booking_id", booking_id)
+            booking = await scoped(db, "room_bookings", org_id, booking_id)
+            if booking:
+                _put(catalog_data, "applicant_name", booking.get("full_name"))
+
+    elif row["source"] == "maintenance_requests":
+        _put(catalog_data, "maintenance_title", source.get("title"))
+        _put(catalog_data, "maintenance_description", source.get("description"))
+        _put(catalog_data, "maintenance_notes", source.get("notes"))
+        _put(catalog_data, "assigned_to", source.get("assigned_to"))
+
+    elif row["source"] == "rental_agreements":
+        _put(catalog_data, "monthly_rent", source.get("monthly_rent"))
+        _put(catalog_data, "security_deposit", source.get("security_deposit"))
+
+    return catalog_data
+
+
+build_rule_business_data = build_canonical_business_data

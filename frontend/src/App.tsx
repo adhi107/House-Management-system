@@ -17,6 +17,7 @@ const OwnersPage = lazy(() => import('./pages/superadmin/OwnersPage'))
 const AuditLogsPage = lazy(() => import('./pages/superadmin/AuditLogsPage'))
 const SuperAdminSettingsPage = lazy(() => import('./pages/superadmin/SettingsPage'))
 const SuperAdminSmtpPage = lazy(() => import('./pages/superadmin/SmtpPage'))
+const SuperAdminWhatsAppPage = lazy(() => import('./pages/superadmin/WhatsAppConfigPage'))
 const SuperAdminMorePage = lazy(() => import('./pages/superadmin/SuperAdminMorePage'))
 
 // Owner pages
@@ -41,6 +42,7 @@ const AnnouncementsPage = lazy(() => import('./pages/owner/AnnouncementsPage'))
 const ReportsPage = lazy(() => import('./pages/owner/ReportsPage'))
 const GenerateRentPage = lazy(() => import('./pages/owner/GenerateRentPage'))
 const OwnerSmtpPage = lazy(() => import('./pages/owner/OwnerSmtpPage'))
+const WhatsAppDeliveriesPage = lazy(() => import('./pages/owner/WhatsAppDeliveriesPage'))
 
 // Shared pages
 const NotificationsPage = lazy(() => import('./pages/shared/NotificationsPage'))
@@ -87,6 +89,8 @@ function App() {
                 <Route path="dashboard" element={<SuperAdminDashboardPage />} />
                 <Route path="organizations" element={<OrganizationsPage />} />
                 <Route path="organizations/:orgId" element={<OrganizationDetailPage />} />
+                <Route path="organizations/:orgId/whatsapp" element={<SuperAdminWhatsAppPage />} />
+                <Route path="whatsapp" element={<SuperAdminWhatsAppPage />} />
                 <Route path="owners" element={<OwnersPage />} />
                 <Route path="smtp" element={<SuperAdminSmtpPage />} />
                 <Route path="audit-logs" element={<AuditLogsPage />} />
@@ -120,6 +124,7 @@ function App() {
                 <Route path="announcements" element={<AnnouncementsPage />} />
                 <Route path="reports" element={<ReportsPage />} />
                 <Route path="smtp" element={<OwnerSmtpPage />} />
+                <Route path="whatsapp" element={<WhatsAppDeliveriesPage />} />
                 <Route path="notifications" element={<NotificationsPage role="owner" />} />
                 <Route path="settings" element={<SettingsPage role="owner" />} />
                 <Route path="profile" element={<ProfilePage />} />

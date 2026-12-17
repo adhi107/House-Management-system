@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import json
 from urllib.parse import quote
+import re
 
 import httpx
 
@@ -31,6 +32,31 @@ class Submission:
     message_id: str | None = None
     delivery_status: str | None = None
     request_status: str | None = None
+    execution_status: str | None = None
+    callback_status: str | None = None
+    correlation_id: str | None = None
+    error_code: str | None = None
+
+    def metadata(self):
+        return {"error_code": self.error_code, **{key: getattr(self, key) for key in (
+            "execution_status", "callback_status", "correlation_id",
+        ) if getattr(self, key) is not None}}
+
+
+def optional_text(record, key):
+    value = record.get(key)
+    if value is not None and (not isinstance(value, str) or len(value) > 256):
+        raise PlatformError(retryable=True)
+    return value
+
+
+def lifecycle(record):
+    error = record.get("error")
+    code = error.get("code") if isinstance(error, dict) else record.get("error_code")
+    return {
+        **{key: optional_text(record, key) for key in ("execution_status", "callback_status", "correlation_id")},
+        "error_code": code if isinstance(code, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", code) else None,
+    }
 
 
 def retry_delay(value):
@@ -53,7 +79,7 @@ class WhatsAppClient:
     def envelope(mapping, row, phone, data):
         return {
             "external_tenant_id": mapping["external_tenant_id"],
-            "event": mapping["events"][row["event"]],
+            "event": row.get("central_event") or mapping["events"][row["event"]],
             "recipient": phone,
             "data": data,
         }
@@ -86,9 +112,11 @@ class WhatsAppClient:
         if too_large:
             raise PlatformError()
         result = await self.request("POST", "events", secret, key=key, body=envelope)
-        if not result.get("request_id"):
+        if not optional_text(result, "request_id"):
             raise PlatformError(retryable=True)
-        return Submission(request_id=result["request_id"], request_status=result.get("status"))
+        return Submission(request_id=result["request_id"], request_status=optional_text(result, "status"),
+                          message_id=optional_text(result, "message_id"),
+                          delivery_status=optional_text(result, "delivery_status"), **lifecycle(result))
 
     async def request_status(self, mapping, secret, request_id):
         result = await self.request(
@@ -99,8 +127,9 @@ class WhatsAppClient:
             raise PlatformError(retryable=True)
         return Submission(
             request_id=request["request_id"],
-            delivery_status=request.get("delivery_status"),
-            request_status=request.get("api_status"),
+            delivery_status=optional_text(request, "delivery_status"),
+            request_status=optional_text(request, "api_status"),
+            message_id=optional_text(request, "message_id"), **lifecycle(request),
         )
 
     async def message_status(self, mapping, secret, message_id):
@@ -111,20 +140,33 @@ class WhatsAppClient:
         if not isinstance(message, dict) or message.get("message_id") != message_id:
             raise PlatformError(retryable=True)
         return Submission(
-            request_id=message.get("request_id"), message_id=message["message_id"],
-            delivery_status=message.get("status"),
+            request_id=optional_text(message, "request_id"), message_id=message["message_id"],
+            delivery_status=optional_text(message, "status"), **lifecycle(message),
         )
 
     async def tracking(self, mapping, secret, row):
-        if row.get("message_id"):
+        if row.get("message_id") and not row.get("request_id"):
             return await self.message_status(mapping, secret, row["message_id"])
-        return await self.request_status(mapping, secret, row["request_id"])
+        result = await self.request_status(mapping, secret, row["request_id"])
+        if result.message_id and not result.delivery_status:
+            from dataclasses import replace
+            message = await self.message_status(mapping, secret, result.message_id)
+            return replace(result, delivery_status=message.delivery_status)
+        return result
 
     async def templates(self, mapping, secret):
         return await self.request("GET", "templates", secret, tenant=mapping["external_tenant_id"])
 
     async def events(self, mapping, secret):
-        return await self.request("GET", "events", secret, tenant=mapping["external_tenant_id"])
+        result = await self.request("GET", "events", secret, tenant=mapping["external_tenant_id"])
+        # Some discovery probes return only success; verification still fails closed.
+        events = result.get("events", [])
+        if not isinstance(events, list) or any(
+            not isinstance(event, dict) or not isinstance(event.get("event_name"), str)
+            or not isinstance(event.get("input_schema", {}), dict) for event in events
+        ):
+            raise PlatformError()
+        return result
 
     async def usage(self, mapping, secret):
         return await self.request("GET", "usage", secret, tenant=mapping["external_tenant_id"])

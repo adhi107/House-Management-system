@@ -45,10 +45,11 @@ class Settings(BaseSettings):
     # CORS
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
 
-    # Central WhatsApp integration
+    # Central WhatsApp integration (server-level emergency stop; org-level feature_whatsapp controls entitlement)
     WHATSAPP_DELIVERY_ENABLED: bool = False
     WHATSAPP_API_BASE_URL: str = "https://bot.skillscanjobs.site/api/v1/integrations/"
     WHATSAPP_MASTER_KEY: SecretStr | None = None
+    WHATSAPP_SYNC_INTERVAL_SECONDS: int = Field(default=300, ge=30, le=86400)
 
     @field_validator("WHATSAPP_API_BASE_URL")
     @classmethod

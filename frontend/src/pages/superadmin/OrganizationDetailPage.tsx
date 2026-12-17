@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { superAdminApi } from '../../api/client'
+import { superAdminApi, getApiErrorMessage } from '../../api/client'
 import { Organization } from '../../types'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Clock,
+  MessageSquare,
 } from 'lucide-react'
 
 export default function OrganizationDetailPage() {
@@ -137,6 +138,98 @@ export default function OrganizationDetailPage() {
           <div style={{ background: 'rgb(var(--muted) / 0.5)', padding: '0.5rem', borderRadius: 'var(--radius-sm)' }}>
             <p style={{ fontWeight: 800, fontSize: '1.125rem', margin: 0 }}>{org.invoices_count || 0}</p>
             <p style={{ fontSize: '0.625rem', color: 'rgb(var(--muted-foreground))', margin: 0 }}>Invoices</p>
+          </div>
+        </div>
+      </div>
+
+      {/* WhatsApp Integration Summary */}
+      <div className="card" style={{ padding: '1rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+          <h3 style={{ fontWeight: 700, fontSize: '0.9375rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.375rem', color: 'rgb(var(--foreground))' }}>
+            <MessageSquare size={16} aria-hidden="true" /> WhatsApp Integration
+          </h3>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <span className={`badge ${org.settings?.feature_whatsapp ? 'badge-active' : 'badge-inactive'}`}>
+              {org.settings?.feature_whatsapp ? 'Alerts Enabled' : 'Alerts Disabled'}
+            </span>
+            {org.settings?.feature_whatsapp && (
+              <span className={`badge ${
+                org.whatsapp_integration_status === 'ready' || org.whatsapp_verified
+                  ? 'badge-active'
+                  : org.whatsapp_integration_status === 'partially_ready' || org.whatsapp_integration_status === 'connected' || org.whatsapp_integration_status === 'connecting'
+                  ? 'badge-pending'
+                  : org.whatsapp_key_configured
+                  ? 'badge-overdue'
+                  : 'badge-inactive'
+              }`}>
+                {org.whatsapp_verified ? <CheckCircle2 size={12} aria-hidden="true" /> : <Clock size={12} aria-hidden="true" />}
+                {org.whatsapp_status_label || (org.whatsapp_verified ? 'Ready' : org.whatsapp_key_configured ? 'Connecting' : 'Not configured')}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.5rem', marginBottom: '0.875rem' }}>
+          <div style={{ background: 'rgb(var(--background))', border: '1px solid rgb(var(--border))', borderRadius: 'var(--radius-sm)', padding: '0.5rem 0.75rem' }}>
+            <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', display: 'block' }}>External Tenant ID</span>
+            <strong style={{ fontSize: '0.8125rem', color: 'rgb(var(--foreground))' }}>
+              {org.whatsapp_external_tenant_id || org.organization_code || '—'}
+            </strong>
+          </div>
+          <div style={{ background: 'rgb(var(--background))', border: '1px solid rgb(var(--border))', borderRadius: 'var(--radius-sm)', padding: '0.5rem 0.75rem' }}>
+            <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', display: 'block' }}>API Key</span>
+            <strong style={{ fontSize: '0.8125rem', color: 'rgb(var(--foreground))' }}>
+              {org.whatsapp_key_configured ? 'Configured' : 'Not configured'}
+            </strong>
+          </div>
+          <div style={{ background: 'rgb(var(--background))', border: '1px solid rgb(var(--border))', borderRadius: 'var(--radius-sm)', padding: '0.5rem 0.75rem' }}>
+            <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', display: 'block' }}>Discovered Events</span>
+            <strong style={{ fontSize: '0.8125rem', color: 'rgb(var(--foreground))' }}>
+              {org.whatsapp_compatible_count ?? 0} compatible / {org.whatsapp_discovered_count ?? 0} total
+            </strong>
+          </div>
+          <div style={{ background: 'rgb(var(--background))', border: '1px solid rgb(var(--border))', borderRadius: 'var(--radius-sm)', padding: '0.5rem 0.75rem' }}>
+            <span style={{ fontSize: '0.6875rem', color: 'rgb(var(--muted-foreground))', display: 'block' }}>Last Sync</span>
+            <strong style={{ fontSize: '0.8125rem', color: 'rgb(var(--foreground))' }}>
+              {org.whatsapp_last_synced_at ? formatDate(org.whatsapp_last_synced_at) : 'Pending'}
+            </strong>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <p className="text-muted" style={{ fontSize: '0.75rem', margin: 0 }}>
+            {org.whatsapp_status_reason || 'View automatic event discovery, rent schedules, recipient consent, and delivery logs.'}
+          </p>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {org.whatsapp_key_configured && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={isUpdating}
+                onClick={async () => {
+                  setIsUpdating(true)
+                  try {
+                    const next = !(org.settings?.feature_whatsapp === true)
+                    await superAdminApi.updateOrganization(org.id, { settings: { feature_whatsapp: next } })
+                    success(next ? 'WhatsApp alerts enabled' : 'WhatsApp alerts disabled')
+                    loadData()
+                  } catch (err) {
+                    error(getApiErrorMessage(err, 'Failed to update WhatsApp status'))
+                  } finally {
+                    setIsUpdating(false)
+                  }
+                }}
+              >
+                {org.settings?.feature_whatsapp ? 'Disable Alerts' : 'Enable Alerts'}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => navigate(`/super-admin/whatsapp?orgId=${org.id}`)}
+            >
+              <MessageSquare size={14} aria-hidden="true" /> View WhatsApp Integration
+            </button>
           </div>
         </div>
       </div>

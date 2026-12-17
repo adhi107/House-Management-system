@@ -34,6 +34,17 @@ export interface Organization {
   name: string
   organization_code: string
   whatsapp_key_configured?: boolean
+  whatsapp_external_tenant_id?: string | null
+  whatsapp_verified?: boolean
+  whatsapp_verified_at?: string | null
+  whatsapp_integration_status?: string | null
+  whatsapp_status_label?: string | null
+  whatsapp_status_reason?: string | null
+  whatsapp_discovered_count?: number
+  whatsapp_compatible_count?: number
+  whatsapp_incompatible_count?: number
+  whatsapp_last_synced_at?: string | null
+  whatsapp_live_delivery_ready?: boolean
   owner_user_id?: string
   owner_name?: string
   owner_email?: string
@@ -95,6 +106,9 @@ export interface Property {
   property_type?: string
   booking_contact_phone?: string | null
   whatsapp_enabled?: boolean
+  whatsapp_preference?: 'inherit' | 'disabled'
+  org_whatsapp_enabled?: boolean
+  whatsapp_legacy_ambiguous?: boolean
   logo_image?: string | null
   id: string
   name: string

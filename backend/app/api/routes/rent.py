@@ -679,8 +679,8 @@ async def send_rent_reminders(
 
     return {
         "success": True,
-        "message": f"Sent payment reminders to {sent_count} tenant(s).",
-        "data": {"reminders_sent": sent_count}
+        "message": f"Created reminders for {sent_count} tenant(s); WhatsApp delivery is tracked separately.",
+        "data": {"reminders_sent": sent_count, "reminders_queued": sent_count}
     }
 
 

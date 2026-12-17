@@ -27,6 +27,7 @@ import {
   ExternalLink,
   Sparkles,
   CheckCircle2,
+  MessageSquare,
 } from 'lucide-react'
 
 interface MenuItem {
@@ -101,6 +102,14 @@ export default function SuperAdminMorePage() {
     {
       title: 'Communication & Delivery Gateway',
       items: [
+        {
+          title: 'WhatsApp Notification Management',
+          subtitle: 'Discover authorized events, per-org flags, schedules & logs',
+          icon: MessageSquare,
+          to: '/super-admin/whatsapp',
+          color: 'rgb(var(--success-foreground))',
+          bg: 'rgb(var(--success-light))',
+        },
         {
           title: 'Mail SMTP Gateway & Dispatcher',
           subtitle: 'Configure platform relay & allocate quotas',

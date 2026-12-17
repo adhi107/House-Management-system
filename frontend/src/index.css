@@ -73,6 +73,57 @@
   --safe-top: env(safe-area-inset-top, 0px);
 }
 
+:root.dark {
+  color-scheme: dark;
+  --background: 15 23 42;
+  --foreground: 241 245 249;
+  --card: 30 41 59;
+  --card-foreground: 241 245 249;
+  --card-border: 51 65 85;
+
+  --primary: 56 189 248;
+  --primary-foreground: 15 23 42;
+  --primary-hover: 125 211 252;
+  --primary-light: 30 58 138;
+
+  --secondary: 51 65 85;
+  --secondary-foreground: 226 232 240;
+  --muted: 30 41 59;
+  --muted-foreground: 148 163 184;
+
+  --accent: 51 65 85;
+  --accent-foreground: 226 232 240;
+  --brass: 217 167 96;
+  --brass-light: 120 83 36;
+
+  --border: 51 65 85;
+  --input: 15 23 42;
+  --input-border: 71 85 105;
+  --ring: 56 189 248;
+
+  --success: 16 185 129;
+  --success-light: 6 78 59;
+  --success-foreground: 110 231 183;
+
+  --warning: 245 158 11;
+  --warning-light: 120 53 15;
+  --warning-foreground: 253 230 138;
+
+  --danger: 244 63 94;
+  --danger-light: 136 19 55;
+  --danger-foreground: 254 205 211;
+
+  --info: 56 189 248;
+  --info-light: 12 74 110;
+  --info-foreground: 186 230 253;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-sm: 0 3px 10px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.2);
+  --shadow-md: 0 8px 20px -4px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 16px 35px -8px rgb(0 0 0 / 0.55);
+  --shadow-xl: 0 24px 55px -12px rgb(0 0 0 / 0.65);
+}
+
 /* ================================================
    BASE STYLES
    ================================================ */
@@ -1079,7 +1130,7 @@ input, textarea, select {
    ================================================ */
 
 .card {
-  background: white;
+  background: rgb(var(--card));
   border: 1px solid rgb(var(--card-border));
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
@@ -1297,33 +1348,33 @@ input, textarea, select {
 }
 
 .badge-paid, .badge-active, .badge-resolved {
-  background: #ECFDF5;
-  color: #059669;
-  border: 1px solid #A7F3D0;
+  background: rgb(var(--success-light));
+  color: rgb(var(--success-foreground));
+  border: 1px solid rgb(var(--success) / 0.35);
 }
 
 .badge-pending, .badge-in_progress, .badge-growth {
-  background: #FEF3C7;
-  color: #B45309;
-  border: 1px solid #FDE68A;
+  background: rgb(var(--warning-light));
+  color: rgb(var(--warning-foreground));
+  border: 1px solid rgb(var(--warning) / 0.35);
 }
 
 .badge-overdue, .badge-suspended, .badge-urgent, .badge-danger {
-  background: #FFF1F2;
-  color: #E11D48;
-  border: 1px solid #FECDD3;
+  background: rgb(var(--danger-light));
+  color: rgb(var(--danger-foreground));
+  border: 1px solid rgb(var(--danger) / 0.35);
 }
 
 .badge-info, .badge-enterprise {
-  background: #EFF6FF;
-  color: #1E3A8A;
-  border: 1px solid #BFDBFE;
+  background: rgb(var(--info-light));
+  color: rgb(var(--info-foreground));
+  border: 1px solid rgb(var(--info) / 0.35);
 }
 
 .badge-inactive, .badge-closed {
-  background: #F1F5F9;
-  color: #64748B;
-  border: 1px solid #CBD5E1;
+  background: rgb(var(--secondary));
+  color: rgb(var(--muted-foreground));
+  border: 1px solid rgb(var(--border));
 }
 
 /* ================================================
@@ -1344,7 +1395,8 @@ input, textarea, select {
 }
 
 .modal {
-  background: white;
+  background: rgb(var(--card));
+  color: rgb(var(--foreground));
   border: 1px solid rgb(var(--card-border));
   border-radius: var(--radius-xl);
   width: 100%;
@@ -1481,29 +1533,29 @@ input, textarea, select {
   font-size: 0.8125rem;
   font-weight: 600;
   border-radius: var(--radius-full);
-  background: #FFFFFF;
-  color: #64748B;
-  border: 1px solid #E2E8F0;
+  background: rgb(var(--card));
+  color: rgb(var(--muted-foreground));
+  border: 1px solid rgb(var(--border));
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
   user-select: none;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--shadow-xs);
 }
 
 .tab-item:hover {
-  background: #F8FAFC;
-  color: #0F172A;
-  border-color: #CBD5E1;
+  background: rgb(var(--muted));
+  color: rgb(var(--foreground));
+  border-color: rgb(var(--border));
   transform: translateY(-1px);
 }
 
 .tab-item.active {
-  background: #0F172A;
-  color: #FFFFFF;
-  border-color: #0F172A;
+  background: rgb(var(--primary));
+  color: rgb(var(--primary-foreground));
+  border-color: rgb(var(--primary));
   font-weight: 700;
-  box-shadow: 0 4px 14px -1px rgba(15, 23, 42, 0.25);
+  box-shadow: var(--shadow-sm);
   transform: translateY(-1px);
 }
 

@@ -1,7 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from app.database.connection import get_db
 from app.api.dependencies.auth import require_super_admin, log_audit_event
-from app.services.whatsapp_credentials import credential_configured, prepare_credential, save_credential
+from app.services.whatsapp_credentials import (
+    credential_configured,
+    integration_readiness_summary,
+    prepare_credential,
+    save_credential,
+    sync_organization_events,
+)
+from app.services.whatsapp_events import PENDING as WHATSAPP_PENDING, SOURCES as WHATSAPP_SOURCES
 from pymongo.errors import DuplicateKeyError
 from app.schemas.organization import (
     WhatsAppRentNotifications,
@@ -23,6 +30,19 @@ from typing import Optional
 import secrets
 
 router = APIRouter(prefix="/super-admin", tags=["Super Admin"])
+
+
+async def _suppress_stale_whatsapp_queue(db, organization_id: str, reason: str, now) -> None:
+    """Suppress pending/retry outbox items and clear un-drained business intents on org WhatsApp transitions."""
+    await db.whatsapp_outbox.update_many(
+        {"organization_id": organization_id, "state": {"$in": ["queued", "retry", "sending"]}},
+        {"$set": {"state": "suppressed", "reason": reason, "suppressed_at": now}, "$unset": {"lease_token": ""}},
+    )
+    for collection in WHATSAPP_SOURCES:
+        await db[collection].update_many(
+            {"organization_id": organization_id, f"{WHATSAPP_PENDING}.0": {"$exists": True}},
+            {"$set": {WHATSAPP_PENDING: []}},
+        )
 
 
 # ================================================
@@ -119,7 +139,14 @@ async def list_organizations(
     mappings = {
         row["_id"]: row async for row in db.whatsapp_integrations.find(
             {"_id": {"$in": [str(org["_id"]) for org in orgs_raw]}},
-            {"encrypted_api_key": 1, "credential_ref": 1},
+            {
+                "encrypted_api_key": 1, "credential_ref": 1, "external_tenant_id": 1,
+                "verified": 1, "verified_at": 1, "integration_status": 1, "status_label": 1,
+                "status_reason": 1, "connection_status": 1, "discovered_count": 1,
+                "compatible_count": 1, "incompatible_count": 1, "unsupported_count": 1,
+                "last_synced_at": 1, "sync_expires_at": 1, "sync_error": 1,
+                "migration_status": 1, "migration_warnings": 1, "events": 1,
+            },
         )
     }
     result = []
@@ -127,7 +154,20 @@ async def list_organizations(
         data = serialize_doc(org)
         org_id = str(data.pop("_id", data.get("id")))
         data["id"] = org_id
-        data["whatsapp_key_configured"] = credential_configured(mappings.get(org_id))
+        mapping = mappings.get(org_id)
+        readiness = integration_readiness_summary(org, mapping)
+        data["whatsapp_key_configured"] = readiness["key_configured"]
+        data["whatsapp_external_tenant_id"] = readiness["external_tenant_id"]
+        data["whatsapp_verified"] = readiness["verified"]
+        data["whatsapp_verified_at"] = readiness["verified_at"]
+        data["whatsapp_integration_status"] = readiness["integration_status"]
+        data["whatsapp_status_label"] = readiness["status_label"]
+        data["whatsapp_status_reason"] = readiness["status_reason"]
+        data["whatsapp_discovered_count"] = readiness["discovered_count"]
+        data["whatsapp_compatible_count"] = readiness["compatible_count"]
+        data["whatsapp_incompatible_count"] = readiness["incompatible_count"]
+        data["whatsapp_last_synced_at"] = readiness["last_synced_at"]
+        data["whatsapp_live_delivery_ready"] = readiness["live_delivery_ready"]
 
         # Attach Owner info
         if data.get("owner_user_id"):
@@ -176,7 +216,10 @@ async def create_organization(
     enabled = data.settings.feature_whatsapp
     if data.whatsapp_api_key is not None and not enabled:
         raise HTTPException(422, "Enable WhatsApp Alerts before setting its API key")
-    credential = await prepare_credential(str(org_id), client_code, data.whatsapp_api_key) if enabled else None
+    credential = await prepare_credential(
+        str(org_id), client_code, data.whatsapp_api_key,
+        external_tenant_id=data.whatsapp_external_tenant_id,
+    ) if enabled else None
 
     org_doc = {
         "_id": org_id,
@@ -191,6 +234,8 @@ async def create_organization(
             "allow_tenant_portal": True,
             "rent_grace_period_days": 5,
             "feature_whatsapp": enabled,
+            **({"whatsapp_enabled_at": utcnow()} if enabled else {}),
+            **({"whatsapp_rent_notifications": data.settings.whatsapp_rent_notifications.model_dump()} if data.settings.whatsapp_rent_notifications else {}),
         },
         "created_at": utcnow(),
         "updated_at": utcnow(),
@@ -213,6 +258,10 @@ async def create_organization(
                 raise HTTPException(409, "Organization code or owner email is already registered") from None
             raise
 
+    readiness = None
+    if enabled and credential:
+        readiness = await sync_organization_events(db, str(org_id), force=True)
+
     # Audit log
     await log_audit_event(
         db=db,
@@ -229,7 +278,14 @@ async def create_organization(
     return {
         "success": True,
         "message": "Organization created successfully",
-        "data": {"id": str(org_id), "organization_code": org_doc["organization_code"]},
+        "data": {
+            "id": str(org_id),
+            "organization_code": org_doc["organization_code"],
+            **({"whatsapp_integration_status": readiness["integration_status"],
+                "whatsapp_status_label": readiness["status_label"],
+                "whatsapp_discovered_count": readiness["discovered_count"],
+                "whatsapp_compatible_count": readiness["compatible_count"]} if readiness else {}),
+        },
     }
 
 
@@ -251,9 +307,29 @@ async def get_organization(
     data["id"] = data.pop("_id", data.get("id"))
 
     mapping = await db.whatsapp_integrations.find_one(
-        {"_id": str(org["_id"])}, {"encrypted_api_key": 1, "credential_ref": 1},
+        {"_id": str(org["_id"])},
+        {
+            "encrypted_api_key": 1, "credential_ref": 1, "external_tenant_id": 1,
+            "verified": 1, "verified_at": 1, "integration_status": 1, "status_label": 1,
+            "status_reason": 1, "connection_status": 1, "discovered_count": 1,
+            "compatible_count": 1, "incompatible_count": 1, "unsupported_count": 1,
+            "last_synced_at": 1, "sync_expires_at": 1, "sync_error": 1,
+            "migration_status": 1, "migration_warnings": 1, "events": 1,
+        },
     )
-    data["whatsapp_key_configured"] = credential_configured(mapping)
+    readiness = integration_readiness_summary(org, mapping)
+    data["whatsapp_key_configured"] = readiness["key_configured"]
+    data["whatsapp_external_tenant_id"] = readiness["external_tenant_id"]
+    data["whatsapp_verified"] = readiness["verified"]
+    data["whatsapp_verified_at"] = readiness["verified_at"]
+    data["whatsapp_integration_status"] = readiness["integration_status"]
+    data["whatsapp_status_label"] = readiness["status_label"]
+    data["whatsapp_status_reason"] = readiness["status_reason"]
+    data["whatsapp_discovered_count"] = readiness["discovered_count"]
+    data["whatsapp_compatible_count"] = readiness["compatible_count"]
+    data["whatsapp_incompatible_count"] = readiness["incompatible_count"]
+    data["whatsapp_last_synced_at"] = readiness["last_synced_at"]
+    data["whatsapp_live_delivery_ready"] = readiness["live_delivery_ready"]
 
     # Owner details
     if data.get("owner_user_id"):
@@ -327,18 +403,35 @@ async def update_organization(
         updates.update({f"settings.{key}": value for key, value in patch_settings.items()})
     was_enabled = (org.get("settings") or {}).get("feature_whatsapp") is True
     enabled = patch_settings.get("feature_whatsapp", was_enabled)
-    if data.whatsapp_api_key is not None and not enabled:
+    if (data.whatsapp_api_key is not None or data.whatsapp_external_tenant_id is not None) and not enabled:
         raise HTTPException(422, "Enable WhatsApp Alerts before setting its API key")
-    if enabled and (not was_enabled or data.whatsapp_api_key is not None):
+    credential_updated = False
+    if enabled and (not was_enabled or data.whatsapp_api_key is not None or data.whatsapp_external_tenant_id is not None):
         organization_id = str(org["_id"])
         mapping = await db.whatsapp_integrations.find_one({"_id": organization_id})
-        credential = await prepare_credential(organization_id, org["organization_code"], data.whatsapp_api_key, mapping)
+        credential = await prepare_credential(
+            organization_id, org["organization_code"], data.whatsapp_api_key, mapping,
+            external_tenant_id=data.whatsapp_external_tenant_id,
+        )
         if credential:
             await save_credential(db, organization_id, credential, mapping)
+            credential_updated = True
 
     if updates:
-        updates["updated_at"] = utcnow()
+        transition_now = utcnow()
+        organization_id = str(org["_id"])
+        if "feature_whatsapp" in patch_settings and not enabled:
+            await _suppress_stale_whatsapp_queue(db, organization_id, "organization_disabled", transition_now)
+        elif "feature_whatsapp" in patch_settings and enabled and not was_enabled:
+            updates["settings.whatsapp_enabled_at"] = transition_now
+            await _suppress_stale_whatsapp_queue(db, organization_id, "stale_before_org_activation", transition_now)
+        updates["updated_at"] = transition_now
         await db.organizations.update_one({"_id": org["_id"]}, {"$set": updates})
+
+    if enabled and (not was_enabled or credential_updated):
+        await sync_organization_events(db, str(org["_id"]), force=True)
+    elif "feature_whatsapp" in patch_settings and not enabled:
+        await sync_organization_events(db, str(org["_id"]), force=True)
 
     # Audit log
     await log_audit_event(

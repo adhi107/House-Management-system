@@ -11,9 +11,9 @@ from app.config.settings import settings
 from app.core.security import create_access_token
 from app.database.connection import get_db
 from app.services import whatsapp_credentials
-from tests.test_multitenancy import client, setup_db
+from tests.test_multitenancy import client
 from tests.test_whatsapp import config as delivery_config
-from tests.test_whatsapp import record_payment, scenario
+from tests.test_whatsapp import record_payment, scenario, setup_db
 from app.services.whatsapp_delivery import process_delivery
 from app.services.whatsapp_events import drain_intents
 from app.utils.helpers import utcnow
@@ -21,17 +21,29 @@ from app.utils.helpers import utcnow
 
 @pytest.fixture
 async def organization_admin(monkeypatch):
+    """Provision an isolated Super Admin account and clean up created test records."""
     db = get_db()
-    admin = await db.users.find_one({"username": "superadmin", "role": "super_admin"})
-    headers = {"Authorization": f"Bearer {create_access_token({'sub': str(admin['_id'])})}"}
+    admin_id = ObjectId()
+    unique = uuid4().hex[:10]
+    await db.users.insert_one({
+        "_id": admin_id,
+        "username": f"superadmin-{unique}",
+        "email": f"superadmin-{unique}@example.com",
+        "role": "super_admin",
+        "is_active": True,
+    })
+    headers = {"Authorization": f"Bearer {create_access_token({'sub': str(admin_id)})}"}
     monkeypatch.setattr(settings, "WHATSAPP_MASTER_KEY", SecretStr(urlsafe_b64encode(bytes(range(32))).decode()))
     code = "KEYTEST-" + uuid4().hex[:10].upper()
-    yield db, headers, code
-    async for org in db.organizations.find({"organization_code": {"$in": [code, code + "-2"]}}):
-        identifier = str(org["_id"])
-        await db.whatsapp_integrations.delete_one({"_id": identifier})
-        await db.audit_logs.delete_many({"organization_id": identifier})
-        await db.organizations.delete_one({"_id": org["_id"]})
+    try:
+        yield db, headers, code
+    finally:
+        async for org in db.organizations.find({"organization_code": {"$in": [code, code + "-2"]}}):
+            identifier = str(org["_id"])
+            await db.whatsapp_integrations.delete_one({"_id": identifier})
+            await db.audit_logs.delete_many({"organization_id": identifier})
+            await db.organizations.delete_one({"_id": org["_id"]})
+        await db.users.delete_one({"_id": admin_id})
 
 
 def fake_status(monkeypatch, replies):

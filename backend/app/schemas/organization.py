@@ -16,24 +16,6 @@ class ContactDetails(BaseModel):
 WhatsAppAPIKey = Annotated[SecretStr, Field(min_length=1, max_length=512)]
 
 
-class OrganizationCreateSettings(BaseModel):
-    feature_whatsapp: StrictBool = False
-
-
-class OrganizationCreate(BaseModel):
-    logo_image: Optional[LogoImage] = None
-    name: str = Field(..., min_length=2, max_length=100)
-    organization_code: str = Field(..., min_length=2, max_length=20)
-    contact_details: Optional[ContactDetails] = None
-    plan: OrganizationPlan = OrganizationPlan.STARTER
-    owner_name: Optional[str] = None
-    owner_email: Optional[EmailStr] = None
-    owner_phone: Optional[str] = None
-    owner_password: Optional[str] = None
-    settings: OrganizationCreateSettings = Field(default_factory=OrganizationCreateSettings)
-    whatsapp_api_key: WhatsAppAPIKey | None = Field(default=None, exclude=True)
-
-
 DeliveryTime = Annotated[str, Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")]
 
 
@@ -67,6 +49,26 @@ class WhatsAppRentNotifications(BaseModel):
         )
 
 
+class OrganizationCreateSettings(BaseModel):
+    feature_whatsapp: StrictBool = False
+    whatsapp_rent_notifications: Optional[WhatsAppRentNotifications] = None
+
+
+class OrganizationCreate(BaseModel):
+    logo_image: Optional[LogoImage] = None
+    name: str = Field(..., min_length=2, max_length=100)
+    organization_code: str = Field(..., min_length=2, max_length=20)
+    contact_details: Optional[ContactDetails] = None
+    plan: OrganizationPlan = OrganizationPlan.STARTER
+    owner_name: Optional[str] = None
+    owner_email: Optional[EmailStr] = None
+    owner_phone: Optional[str] = None
+    owner_password: Optional[str] = None
+    settings: OrganizationCreateSettings = Field(default_factory=OrganizationCreateSettings)
+    whatsapp_api_key: WhatsAppAPIKey | None = Field(default=None, exclude=True)
+    whatsapp_external_tenant_id: str | None = Field(default=None, min_length=1, max_length=100, exclude=True)
+
+
 class OrganizationUpdate(BaseModel):
     logo_image: Optional[LogoImage] = None
     name: Optional[str] = None
@@ -74,6 +76,7 @@ class OrganizationUpdate(BaseModel):
     plan: Optional[OrganizationPlan] = None
     settings: Optional[Dict[str, Any]] = None
     whatsapp_api_key: WhatsAppAPIKey | None = Field(default=None, exclude=True)
+    whatsapp_external_tenant_id: str | None = Field(default=None, min_length=1, max_length=100, exclude=True)
 
 
 class OrganizationStatusUpdate(BaseModel):

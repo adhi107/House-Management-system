@@ -108,7 +108,7 @@ export default function InvoiceDetailModal({
   const handleSendReminder = async () => {
     try {
       await rentApi.sendReminders({ invoice_ids: [invoice.id] })
-      success(`Rent payment reminder sent to ${invoice.tenant_name || 'Resident'}!`)
+      success(`Reminder created for ${invoice.tenant_name || 'Resident'}. WhatsApp delivery is tracked separately.`)
     } catch {
       error('Failed to send reminder notification')
     }
