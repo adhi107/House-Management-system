@@ -4,6 +4,7 @@ import { ArrowRight, DoorOpen, Eye, EyeOff, LockKeyhole, UserRound } from 'lucid
 import { authApi, getApiErrorMessage } from '../../api/client'
 import { useAuth } from '../../contexts/AuthContext'
 import { PortalBrandMark } from '../../components/branding/PortalBrandMark'
+import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import type { PortalBrand } from '../../types'
 import './LoginPage.css'
 
@@ -64,6 +65,9 @@ export default function LoginPage() {
         <PortalBrandMark brand={brand} className="login-brand-bar" />
       </div>
       <div className="login-workspace">
+        <div className="login-toolbar">
+          <ThemeToggle variant="pill" />
+        </div>
         <section className="login-card" aria-labelledby="login-title">
           <h1 id="login-title" className="login-title">Sign in</h1>
           <form className="account-form login-form" onSubmit={submit}>

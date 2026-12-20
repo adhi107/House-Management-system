@@ -1,13 +1,15 @@
 import React, { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
+import { useTheme, type ThemeMode } from '../../contexts/ThemeContext'
 import { useToast } from '../../contexts/ToastContext'
 import { MobilePage } from '../../components/layout/AppShell'
 import { MobileHeader } from '../../components/navigation'
 import { ChangePasswordForm } from '../../components/auth/ChangePasswordForm'
-import { Settings, Lock, Bell, User, Shield, Moon, Check, Save } from 'lucide-react'
+import { Lock, Bell, User, Moon, Sun, Monitor } from 'lucide-react'
 
 export default function SettingsPage({ role }: { role?: 'owner' | 'tenant' | 'super_admin' }) {
   const { user } = useAuth()
+  const { theme, isDark, setTheme } = useTheme()
   const { success } = useToast()
 
   // Notification toggles
@@ -61,7 +63,7 @@ export default function SettingsPage({ role }: { role?: 'owner' | 'tenant' | 'su
         {/* Change Password Card */}
         <div className="card" style={{ padding: '1.25rem', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginBottom: '1rem', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.75rem' }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: '#FFFBEB', color: '#B45309', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgb(var(--warning-light))', color: 'rgb(var(--warning-foreground))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Lock size={18} />
             </div>
             <div>
@@ -73,10 +75,49 @@ export default function SettingsPage({ role }: { role?: 'owner' | 'tenant' | 'su
           <ChangePasswordForm />
         </div>
 
+        {/* Appearance Card */}
+        <div className="card" style={{ padding: '1.25rem', background: 'rgb(var(--card))' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginBottom: '1rem', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.75rem' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {isDark ? <Moon size={18} /> : <Sun size={18} />}
+            </div>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 800, color: 'rgb(var(--foreground))' }}>Appearance</h3>
+              <p style={{ margin: 0, fontSize: '0.75rem', color: 'rgb(var(--muted-foreground))' }}>Choose light, dark, or system theme</p>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.5rem' }} role="group" aria-label="Theme preference">
+            {([
+              { id: 'light', label: 'Light', icon: Sun },
+              { id: 'dark', label: 'Dark', icon: Moon },
+              { id: 'system', label: 'System', icon: Monitor },
+            ] as const).map(({ id, label, icon: Icon }) => {
+              const active = theme === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setTheme(id as ThemeMode)
+                    success(`Theme set to ${label}`)
+                  }}
+                  className={`tab-item ${active ? 'active' : ''}`}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', minHeight: 42, borderRadius: 'var(--radius-sm)' }}
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
         {/* Notifications & Alert Preferences */}
         <div className="card" style={{ padding: '1.25rem', background: 'rgb(var(--card))' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginBottom: '1rem', borderBottom: '1px solid rgb(var(--border))', paddingBottom: '0.75rem' }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: '#ECFDF5', color: '#047857', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgb(var(--success-light))', color: 'rgb(var(--success-foreground))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Bell size={18} />
             </div>
             <div>

@@ -90,11 +90,19 @@
 }
 
 .login-workspace {
+  position: relative;
   display: grid;
   align-content: center;
   justify-items: center;
   min-width: 0;
   padding: 3rem var(--login-gutter);
+}
+
+.login-toolbar {
+  position: absolute;
+  top: max(1rem, var(--safe-top));
+  inset-inline-end: var(--login-gutter);
+  z-index: 2;
 }
 
 .login-card {
@@ -223,6 +231,13 @@
     padding: 0 var(--login-gutter) max(1.25rem, var(--safe-bottom));
   }
 
+  .login-toolbar {
+    position: fixed;
+    top: max(1rem, var(--safe-top));
+    inset-inline-end: var(--login-gutter);
+    z-index: 20;
+  }
+
   .login-card {
     padding: clamp(1.25rem, 5vw, 2rem);
   }
@@ -244,3 +259,52 @@
 
 .login-book-room { display: flex; min-height: 2.75rem; gap: .5rem; align-items: center; justify-content: center; margin-top: .875rem; color: #75532b; font-weight: 700; font-size: .875rem; border: 1px solid #ded8ce; border-radius: .625rem; }
 .login-book-room:hover { background: #f6f3ed; }
+
+:root.dark .login-screen {
+  --login-ink: #f1f5f9;
+  --login-paper: #0f172a;
+  --login-border: #334155;
+  --login-brass: #d9a760;
+}
+
+:root.dark .login-card {
+  border-color: #334155;
+  background: #1e293b;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.45);
+}
+
+:root.dark .login-form .input {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+
+:root.dark .login-input > svg {
+  color: #94a3b8;
+}
+
+:root.dark .login-form .account-text-button {
+  color: #fbbf24;
+}
+
+:root.dark .login-form .login-submit {
+  background: #38bdf8;
+  color: #0f172a;
+}
+
+:root.dark .login-form .login-submit:hover:not(:disabled) {
+  background: #7dd3fc;
+}
+
+:root.dark .login-submit svg {
+  color: #0f172a;
+}
+
+:root.dark .login-book-room {
+  color: #fbbf24;
+  border-color: #334155;
+}
+
+:root.dark .login-book-room:hover {
+  background: #334155;
+}

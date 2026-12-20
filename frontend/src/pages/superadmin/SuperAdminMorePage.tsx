@@ -291,7 +291,7 @@ export default function SuperAdminMorePage() {
                   >
                     <Icon size={18} />
                   </div>
-                  <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#1E293B' }}>
+                  <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgb(var(--foreground))' }}>
                     {sc.label}
                   </span>
                 </button>
@@ -322,12 +322,12 @@ export default function SuperAdminMorePage() {
                       width: '100%',
                       background: 'none',
                       border: 'none',
-                      borderBottom: i < sec.items.length - 1 ? '1px solid #F1F5F9' : 'none',
+                      borderBottom: i < sec.items.length - 1 ? '1px solid rgb(var(--border))' : 'none',
                       cursor: 'pointer',
                       textAlign: 'left',
                       transition: 'background 0.15s ease',
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#F8FAFC')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgb(var(--muted))')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
                   >
                     <div
@@ -356,7 +356,7 @@ export default function SuperAdminMorePage() {
                               fontSize: '0.625rem',
                               fontWeight: 800,
                               background: 'rgb(var(--secondary))',
-                              color: '#475569',
+                              color: 'rgb(var(--secondary-foreground))',
                               padding: '0.1rem 0.4rem',
                               borderRadius: '999px',
                             }}
@@ -413,9 +413,9 @@ export default function SuperAdminMorePage() {
           onClick={handleLogout}
           className="btn btn-ghost btn-lg btn-full"
           style={{
-            color: '#E11D48',
-            border: '1px solid #FECDD3',
-            background: '#FFF1F2',
+            color: 'rgb(var(--danger-foreground))',
+            border: '1px solid rgb(var(--danger) / 0.35)',
+            background: 'rgb(var(--danger-light))',
             fontWeight: 700,
             borderRadius: '0.75rem',
             height: 48,

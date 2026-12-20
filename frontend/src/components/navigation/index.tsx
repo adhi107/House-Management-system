@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar } from '../ui'
+import { ThemeToggle } from '../ui/ThemeToggle'
 import { notificationApi } from '../../api/client'
 import { PortalBrandMark } from '../branding/PortalBrandMark'
 
@@ -285,19 +286,22 @@ export function AppTopBar() {
             <span className="app-account-context mobile-only">{user?.organization_name || portalName}</span>
           </span>
         </Link>
-        <Link
-          to={`/${portal}/notifications`}
-          className="app-notifications"
-          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-          title="Notifications"
-        >
-          <Bell size={20} aria-hidden="true" />
-          {unreadCount > 0 && (
-            <span className="app-notifications-count" aria-hidden="true">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
-          )}
-        </Link>
+        <div className="app-top-bar-action-group">
+          <ThemeToggle />
+          <Link
+            to={`/${portal}/notifications`}
+            className="app-notifications"
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+            title="Notifications"
+          >
+            <Bell size={20} aria-hidden="true" />
+            {unreadCount > 0 && (
+              <span className="app-notifications-count" aria-hidden="true">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </Link>
+        </div>
       </div>
     </header>
   )
@@ -331,7 +335,10 @@ export function MobileHeader({ title, showBack = true, onBack, rightAction }: Mo
         </button>
       )}
       <h1 className="mobile-header-title">{title}</h1>
-      {rightAction && <div className="mobile-header-actions">{rightAction}</div>}
+      <div className="mobile-header-actions">
+        <ThemeToggle />
+        {rightAction}
+      </div>
     </header>
   )
 }

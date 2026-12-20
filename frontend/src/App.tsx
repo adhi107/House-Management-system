@@ -2,6 +2,7 @@ import { House } from 'lucide-react'
 import React, { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
+import { ThemeProvider } from './contexts/ThemeContext'
 import { ToastProvider } from './contexts/ToastContext'
 import { OwnerShell, TenantShell, PageLoader } from './components/layout/AppShell'
 import { SuperAdminShell } from './components/layout/SuperAdminShell'
@@ -75,9 +76,10 @@ function NotFoundPage() {
 function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <ToastProvider>
-          <Suspense fallback={<PageLoader />}>
+      <ThemeProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <Suspense fallback={<PageLoader />}>
             <Routes>
               {/* Public */}
               <Route path="/login" element={<LoginPage />} />
@@ -154,6 +156,7 @@ function App() {
           </Suspense>
         </ToastProvider>
       </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   )
 }

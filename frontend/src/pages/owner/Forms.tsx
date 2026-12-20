@@ -1409,12 +1409,12 @@ export function OwnerMorePage() {
                     width: '100%',
                     background: 'none',
                     border: 'none',
-                    borderBottom: i < sec.items.length - 1 ? '1px solid #F1F5F9' : 'none',
+                    borderBottom: i < sec.items.length - 1 ? '1px solid rgb(var(--border))' : 'none',
                     cursor: 'pointer',
                     textAlign: 'left',
                     transition: 'background 0.15s ease',
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = '#F8FAFC')}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'rgb(var(--muted))')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
                 >
                   <div
@@ -1492,7 +1492,7 @@ function FormField({
           display: 'block',
           fontSize: '0.8125rem',
           fontWeight: 700,
-          color: '#334155',
+          color: 'rgb(var(--foreground))',
           marginBottom: '0.375rem',
         }}
       >

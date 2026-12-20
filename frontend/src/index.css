@@ -51,6 +51,7 @@
   --sidebar-gradient-start: 24 43 66;
   --sidebar-gradient-end: 15 27 44;
   --sidebar-foreground: 196 207 218;
+  --sidebar-ink: 255 250 241;
   --sidebar-active: 255 242 217;
 
   --radius-xs: 6px;
@@ -262,7 +263,7 @@ input, textarea, select {
 }
 
 .sidebar-brand-name {
-  color: rgb(var(--primary-foreground));
+  color: rgb(var(--sidebar-ink));
   font: 1.375rem/1.05 var(--display-font);
   letter-spacing: -0.025em;
   white-space: nowrap;
@@ -334,7 +335,7 @@ input, textarea, select {
 
 .sidebar-nav-item:hover {
   background: rgb(255 255 255 / 0.075);
-  color: rgb(var(--primary-foreground));
+  color: rgb(var(--sidebar-ink));
 }
 
 .sidebar-nav-item.active {
@@ -360,7 +361,7 @@ input, textarea, select {
 
 .sidebar-account-text > p {
   margin: 0;
-  color: rgb(var(--primary-foreground));
+  color: rgb(var(--sidebar-ink));
   font-size: 0.8125rem;
   font-weight: 700;
 }
@@ -383,7 +384,7 @@ input, textarea, select {
 
 .sidebar-sign-out:hover {
   background: rgb(255 255 255 / 0.08);
-  color: rgb(var(--primary-foreground));
+  color: rgb(var(--sidebar-ink));
 }
 
 .sidebar-collapse {
@@ -425,7 +426,7 @@ input, textarea, select {
 .module-header-title {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #0F172A;
+  color: rgb(var(--foreground));
   margin: 0;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -433,7 +434,7 @@ input, textarea, select {
 
 .module-header-subtitle {
   font-size: 0.825rem;
-  color: #64748B;
+  color: rgb(var(--muted-foreground));
   margin: 0.2rem 0 0;
   line-height: 1.4;
 }
@@ -528,11 +529,17 @@ input, textarea, select {
 
 .app-top-bar-desktop,
 .app-top-bar-actions,
+.app-top-bar-action-group,
 .app-account {
   display: flex;
   align-items: center;
   gap: 0.625rem;
   min-width: 0;
+}
+
+.app-top-bar-action-group {
+  flex: none;
+  gap: 0.5rem;
 }
 
 .app-top-bar-desktop {
@@ -638,6 +645,31 @@ input, textarea, select {
   font-variant-numeric: tabular-nums;
 }
 
+.theme-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 36px;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid rgb(var(--border));
+  border-radius: var(--radius-full);
+  background: rgb(var(--card));
+  color: rgb(var(--foreground));
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.theme-toggle-pill:hover {
+  background: rgb(var(--muted));
+}
+
+.theme-toggle-pill:focus-visible {
+  outline: 2px solid rgb(var(--ring));
+  outline-offset: 2px;
+}
+
 .app-account:hover,
 .app-notifications:hover,
 .header-icon-btn:hover {
@@ -672,6 +704,7 @@ input, textarea, select {
 .mobile-header-actions {
   display: flex;
   align-items: center;
+  gap: 0.5rem;
   flex: none;
 }
 
@@ -986,22 +1019,20 @@ input, textarea, select {
   justify-content: center;
   gap: 0.5rem;
   padding: 1rem 0.75rem;
-  background: #FFFFFF;
-  border: 1px solid #E2E8F0;
+  background: rgb(var(--card));
+  border: 1px solid rgb(var(--card-border));
   border-radius: var(--radius-lg);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
   width: 100%;
-  border: none;
-  background: white;
-  border: 1px solid #E2E8F0;
+  color: rgb(var(--foreground));
 }
 
 .quick-action-item:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px -2px rgba(15, 23, 42, 0.08);
-  border-color: #CBD5E1;
+  box-shadow: var(--shadow-md);
+  border-color: rgb(var(--ring) / 0.48);
 }
 
 .quick-action-item:active {
@@ -1012,8 +1043,9 @@ input, textarea, select {
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: #F8FAFC;
-  border: 1px solid #E2E8F0;
+  background: rgb(var(--accent));
+  border: 1px solid rgb(var(--border));
+  color: rgb(var(--accent-foreground));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1022,7 +1054,7 @@ input, textarea, select {
 
 .quick-action-item:hover .quick-action-icon {
   transform: scale(1.08);
-  background: #F1F5F9;
+  background: rgb(var(--accent));
 }
 
 /* ================================================
@@ -1232,7 +1264,7 @@ input, textarea, select {
 }
 
 .btn-secondary:hover {
-  background: #E2E8F0;
+  background: rgb(var(--muted));
   color: rgb(var(--foreground));
 }
 
@@ -1327,7 +1359,7 @@ input, textarea, select {
 
 .input-error {
   border-color: rgb(var(--danger));
-  background: #FFF1F2;
+  background: rgb(var(--danger-light));
 }
 
 /* ================================================
@@ -1454,6 +1486,11 @@ input, textarea, select {
   border-radius: var(--radius-sm);
 }
 
+:root.dark .skeleton {
+  background: linear-gradient(90deg, rgb(var(--card)) 25%, rgb(var(--secondary)) 50%, rgb(var(--card)) 75%);
+  background-size: 400% 100%;
+}
+
 .spinner {
   width: 18px;
   height: 18px;
@@ -1478,10 +1515,10 @@ input, textarea, select {
   justify-content: center;
   text-align: center;
   padding: 3.5rem 1.5rem;
-  background: white;
-  border: 1.5px dashed #CBD5E1;
+  background: rgb(var(--card));
+  border: 1.5px dashed rgb(var(--ring) / 0.5);
   border-radius: var(--radius-xl);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-xs);
   margin: 1rem 0;
   width: 100%;
   gap: 1.125rem;
@@ -1491,13 +1528,13 @@ input, textarea, select {
   width: 68px;
   height: 68px;
   border-radius: 22px;
-  background: #F8FAFC;
-  border: 1.5px solid #E2E8F0;
-  color: #0F172A;
+  background: rgb(var(--accent));
+  border: 1.5px solid rgb(var(--border));
+  color: rgb(var(--accent-foreground));
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 16px -2px rgba(15, 23, 42, 0.06);
+  box-shadow: var(--shadow-sm);
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -1580,13 +1617,13 @@ input, textarea, select {
   font-size: 1.25rem;
   font-weight: 800;
   margin: 0;
-  color: #0F172A;
+  color: rgb(var(--foreground));
   letter-spacing: -0.02em;
 }
 
 .page-subtitle {
   font-size: 0.8125rem;
-  color: #64748B;
+  color: rgb(var(--muted-foreground));
   margin: 0.2rem 0 0;
 }
 
